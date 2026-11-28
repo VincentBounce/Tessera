@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.981';
+const VERSION = '0.5.982';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23656,7 +23656,7 @@ function symmetricStart(seed) {
       for (const t of part) own[t] = i + 1;
     });
   for (let t = 0; t < seed.length; t++) {
-    // (its first live copy's, before it: as it is; a pattern laid on any of them, Famous's on a solid's part's second piece)
+    // (its first live copy's, before it: as it is; a pattern laid on any of them, Patterns' on a solid's part's second piece)
     const v =
       startCopies(t, sym)
         .sort((a, b) => a - b)
@@ -24263,7 +24263,7 @@ const plane = {
   seed: 1 + Math.floor(Math.random() * 999999999),
   number: '1/7',
   seedRadius: 2,
-}; // (seedRadius: Seed's patches' radius, see SEED_RADII; number: Formula's, see numberSeed; picks: Famous's and Anywhere's patterns, a colour each, as a link writes them, see choiceWord)  // a soup of its own each visit (a link keeps its seed)
+}; // (seedRadius: Seed's patches' radius, see SEED_RADII; number: Formula's, see numberSeed; picks: Patterns' and Anywhere's patterns, a colour each, as a link writes them, see choiceWord)  // a soup of its own each visit (a link keeps its seed)
 // Draw's brush: a cell or a pattern (squares only), turned by quarter turns and mirrored, in a colour
 // (0: the eraser)
 // view: View on, a click draws nothing, its brush kept (see drawsHere); at first off, Paint in hand
@@ -24807,7 +24807,7 @@ const DRAW_PATTERNS = [
   ],
   ['longkites-osc', 'kite', ['B3/S1247'], 'Oscillator', '10.A$6.A.A2.2A$A.A.A!', 'period 5 · 8 cells', 'Oscillator'],
   ['longkites-meth', 'kite', ['B3/S1247'], 'Methuselah', '7.A.2A$4.3A!', 'settles at gen 157 · 6 cells', 'Methuselah'],
-  // the new tilings: from a search of small starts in the app's page (tools/famoussearch.js), as found (not turned)
+  // the new tilings: from a search of small starts in the app's page (tools/patternsearch.js), as found (not turned)
   ['floretlife-osc', 'floret', ['B26/S3578/C3'], 'Oscillator', '5.A.B$3.B2.A!', 'period 3 · 4 cells', 'Oscillator'],
   [
     'floretlife-meth',
@@ -25728,7 +25728,7 @@ const DRAW_PATTERNS = [
     'settles at gen 863 · 6 cells',
     'Methuselah',
   ],
-  // the rules with none before (tools/tilings/famous.js, 2026-11-04: squares, triangles, Cairo and kites too, as the app lays
+  // the rules with none before (tools/tilings/patterns.js, 2026-11-04: squares, triangles, Cairo and kites too, as the app lays
   // them; each played in the app by Draw: its period the same, a methuselah's end counted as Life's, its ships taken away)
   ['tri-b346s01458-osc', 'tri', ['B346/S01458'], 'Oscillator', '2.A$A.A!', 'period 2 · 3 cells', 'Oscillator'],
   [
@@ -27847,7 +27847,7 @@ function picturePixel(text, P, face = 'sans') {
 }
 // Icon 12, 24, 48: Pixelarticons' (pixelarticons.js), N cells wide: their 24 × 24 pixels a cell each, 2 × 2 each (48), or
 // halved (12: a cell alive where 2 of its 4 pixels are). An icon on the grid's cells (iconLay: its colour's cells whose
-// middles fall on its pixels, at its colour's spot, on the plane or a surface): each colour's choices, every icon (as Famous's,
+// middles fall on its pixels, at its colour's spot, on the plane or a surface): each colour's choices, every icon (as Patterns',
 // see huntPlan), whole ones only; and those of plane.icons
 let iconMemo = null;
 // an icon's pixel (of its 24 × 24), on or off
@@ -27872,7 +27872,7 @@ const drawChoice = (c, random) => {
   for (let k; c.length;) if (c[(k = Math.floor(random() * c.length))]) return k;
   return -1;
 };
-// a pattern laid as a choice, its name with it (a Famous start titled by its patterns, see startTitle)
+// a pattern laid as a choice, its name with it (a Patterns start titled by its patterns, see startTitle)
 const patternNamed = (cells, name) => cells && Object.assign(cells, { name });
 const lazyList = (n, f) =>
   new Proxy([], {
@@ -28533,8 +28533,8 @@ function zoneWords(zone) {
   const K = lifeParts(),
     r = zoneRadius(zone),
     d = plane.density;
-  if (famousZone(zone))
-    return `${K === 1 ? 'A pattern of the rule' : 'Patterns of the rule, one for each colour'} ${zone === 'centred' ? `${K === 1 ? 'in the middle' : 'at its spot'}, ${onDisc() ? 'turned' : 'turned or mirrored'} at random` : onDisc() ? 'pivoted at random round the middle (a disc: no move keeps it, only its turns)' : 'anywhere, turned or mirrored at random'}`;
+  if (patternsZone(zone))
+    return `${K === 1 ? 'A pattern of the rule' : 'Patterns of the rule, one for each colour'} ${zone === 'patterns' ? `${K === 1 ? 'in the middle' : 'at its spot'}, ${onDisc() ? 'turned' : 'turned or mirrored'} at random` : onDisc() ? 'pivoted at random round the middle (a disc: no move keeps it, only its turns)' : 'anywhere, turned or mirrored at random'}`;
   if (zone === 'numbers')
     return `The binary digits of ${plane.number}, a digit a cell${K > 1 ? (teamsMixed() ? ', each live cell a colour at random' : ', each colour in its part') : ''}`;
   if (zone === 'full' && soupOnFaces()) return 'Each colour random cells on its face';
@@ -28553,7 +28553,7 @@ function zoneWords(zone) {
 // a Life start's title, what is played: its picture each colour (Punk #4409 vs Punk #4565), its zone and seed (Seed #7), its
 // number, its text, drawn, found
 // a Life start's title by its setup (its link), the bar's and a saved card's alike, never the game built's: a colour's word
-// each (π vs e); the number's symbol, a text, Drawn, Found (cells a hunt found: its ch), each colour's pattern (Famous,
+// each (π vs e); the number's symbol, a text, Drawn, Found (cells a hunt found: its ch), each colour's pattern (Patterns,
 // Anywhere) or picture (Icon, Punk), a number laid, else its zone's name and seed (Wild #7, Seed #7)
 function startWords(s) {
   const [kind, a, b] = String(popOf(s) ?? 'random').split('.'),
@@ -28565,7 +28565,7 @@ function startWords(s) {
   if (s.popFound) return ['Found'];
   const tab = !zoneOfWord(kind) && kind !== 'random' && START_TABS.find(([k]) => k === kind);
   if (tab) return [tab[2]]; // (a start of its own, no zone's: Elementary's One cell, Two cells, Half)
-  if (famousZone(zone)) return each.map((word) => word.split(':')[0]);
+  if (patternsZone(zone)) return each.map((word) => word.split(':')[0]);
   if (isIcon(zone)) {
     const set = iconSet(zone),
       word = HUNT_ZONES[zone][1].split(' ')[0];
@@ -28621,7 +28621,7 @@ function startFromSetup(s) {
         .slice(1)
         .map((name) => iconIndex(name)); // (pop=icon24.star.heart: each colour's)
     if (hunt.zone === 'numbers') plane.number = NUMBER_DRAWN.test(a) ? a : '1/7'; // (pop=formula.16/9, formula.sqrt(7))
-    plane.picks = famousZone(hunt.zone) ? String(popOf(s)).split('.').slice(1) : null; // (pop=famous.Glider.R-pentomino:2: each colour's)
+    plane.picks = patternsZone(hunt.zone) ? String(popOf(s)).split('.').slice(1) : null; // (pop=patterns.Glider.R-pentomino:2: each colour's)
   } else plane.start = ['draw', 'text', ...ELEMENTARY_STARTS].includes(kind) ? kind : 'random';
   if (kind === 'text') plane.text = String(popOf(s)).slice(5) || APP_TITLE;
   plane.font = readSetting(s, 'popFont', (f) => TEXT_FONTS[f]); // (Text's font, tf=)
@@ -29959,7 +29959,7 @@ let lifeTeams = LINK_DEFAULTS.teams,
   torusCut = LINK_DEFAULTS.torusCut,
   newcomer = LINK_DEFAULTS.popNewcomer === 1; // the teams: a new figure's the nearest to those before (see teamsOn); teamsMix: Mixed, the colours mixed in one place (see huntParts)
 // Mixed as it counts in a zone: on, colours to mix, and a zone of cells at random (Seed, Wild, Formula): the others lay
-// each colour's own picture or part (Icon, Punk, Emoji, Famous, Anywhere, Wild's Face), Mixed greyed there, kept for later
+// each colour's own picture or part (Icon, Punk, Emoji, Patterns, Anywhere, Wild's Face), Mixed greyed there, kept for later
 const mixable = (zone, variant = VARIANTS[tabVariant()], start = plane.start) =>
   !!variant.life &&
   !variant.loops &&
@@ -30054,7 +30054,7 @@ const newcomerWhere = (teams) =>
   `Not in Solo, Duel, Digits or Draw, nor where the teams picked have no birth of the missing colour (no mark in their corner)${teams > 2 && !teamsFit(teams - 1) ? `; ${TEAM_NAMES[teams - 1] ?? `${teams - 1} teams`} does not fit here` : ''}.`;
 // Mixed's greyed words (see mixable)
 const MIXED_WHERE =
-  "Not in Solo, Replicators, Text or Draw, nor in the hunt zones that lay each colour's own picture or part (Icon, Punk, Emoji, Famous, Anywhere, Wild's Face).";
+  "Not in Solo, Replicators, Text or Draw, nor in the hunt zones that lay each colour's own picture or part (Icon, Punk, Emoji, Patterns, Anywhere, Wild's Face).";
 const newcomerOn = () => newcomer && newcomerCan(lifeTeams, tabVariant());
 // a rule that turns an empty block full (Critters, Tron): every other generation shown negative, its dead cells alive (as
 // Margolus showed Critters: its picture then the same way round, its cells as particles that keep their count)
@@ -33504,7 +33504,7 @@ function pickGoal(goal) {
 }
 // The zones: a picture (Icon, Punk, Emoji), patches of a radius 1 to 8 round each spot (Seed, its slider's), each colour's face
 // or part, the whole grid (Wild, its parts or each colour's face), a number's digits (Formula), the rule's patterns
-// (Famous, Anywhere); their random starts each as dense as drawn between 10 and 70 % (the records often come from sparse
+// (Patterns, Anywhere); their random starts each as dense as drawn between 10 and 70 % (the records often come from sparse
 // starts, the long lives on average from dense ones: PATTERNS.md, Densities)
 const HUNT_ZONES = {
   icon24: [null, 'Icon 24'],
@@ -33515,11 +33515,11 @@ const HUNT_ZONES = {
   seed: ['zone2', 'Seed'], // (patches of plane.seedRadius round each spot, its slider's, see renderSeed)
   full: ['zoneAll', 'Wild'],
   numbers: ['barcode', 'Formula', 'formula'], // a number's digits, a fraction's or a root's, laid as the Digits start lays a number's (see numberSeed); its link's word its own (pop=digits: that start)
-  centred: [null, 'Famous'], // the rule's patterns, each at its colour's spot (see patternChoices)
-  patterns: [null, 'Anywhere'], // the same, mixed, anywhere in each colour's part
+  patterns: [null, 'Patterns'], // the rule's patterns, each at its colour's spot (see patternChoices)
+  anywhere: [null, 'Anywhere'], // the same, mixed, anywhere in each colour's part
   custom: ['link', 'Found'],
 }; // a start from a link with its cells (a hunt's result), from none of these: shown then only
-const famousZone = (zone) => zone === 'patterns' || zone === 'centred';
+const patternsZone = (zone) => zone === 'anywhere' || zone === 'patterns';
 const onDisc = () => !!cellsPlane() && inDisc(patternKind()); // (a grid in a disc: its patterns by their middles, see centredChoices; the pinwheel's triangle none, its patterns its disc's cells)
 // a set of pictures by number, from its list of names: how many, a number's name (a link's word), a name's number (unknown:
 // the first)
@@ -34841,11 +34841,11 @@ function huntPlan() {
       space: [DRAWN, 1],
     };
   } // (its starts: p/q, √n, each once)
-  if (famousZone(hunt.zone) || isIcon(hunt.zone)) {
+  if (patternsZone(hunt.zone) || isIcon(hunt.zone)) {
     // (patterns, icons: their choices, one a colour)
     const choices = isIcon(hunt.zone)
         ? iconChoices(iconSize(hunt.zone), iconSet(hunt.zone))
-        : patternChoices(hunt.zone === 'centred'),
+        : patternChoices(hunt.zone === 'patterns'),
       count = choices.reduce((m, c) => m * c.length, 1);
     const space = choices.every((c) => c.length === choices[0].length) ? [choices[0].length, K] : [count, 1]; // (its starts: a choice a colour)
     return {
@@ -34896,15 +34896,15 @@ function huntFits() {
   if (hunt.laidKey !== laid) {
     hunt.laidKey = laid;
     hunt.laid = {};
-  } // (Famous, Anywhere: whether some fit, once a grid, its colours and rule)
+  } // (Patterns, Anywhere: whether some fit, once a grid, its colours and rule)
   if (hunt.fitKey === key) return hunt.fits;
   // (its key kept once its fits are made: before v0.3.98 kept first, a throw on the way left them none for every call after, the page
   // stuck: the globe in Nonet)
   hunt.fits = Object.fromEntries(
     Object.keys(HUNT_ZONES).map((zone) => [
       zone,
-      famousZone(zone) ? (hunt.laid[zone] ??= zoneFits(zone, K)) : zoneFits(zone, K),
-    ]), // (Famous, Anywhere: once a grid, its colours, rule and places)
+      patternsZone(zone) ? (hunt.laid[zone] ??= zoneFits(zone, K)) : zoneFits(zone, K),
+    ]), // (Patterns, Anywhere: once a grid, its colours, rule and places)
   );
   hunt.fitKey = key;
   return hunt.fits;
@@ -34912,7 +34912,7 @@ function huntFits() {
 // whether a zone's start is laid whole on the figure shown, its K colours each at its place (placeNow)
 function zoneFits(zone, K) {
   if (frameless(walk.surface) && isIcon(zone)) return false; // (a globe, Boy's surface: no frame to lay a picture on, see patternPlace; its patterns from a tile's own heading, see headingHere; its patches round its parts' middles, see partMiddle)
-  if (famousZone(zone)) return patternsOn() && laidChoices(zone === 'centred', true).every((c) => c.length > 0); // (whether some, not them all)
+  if (patternsZone(zone)) return patternsOn() && laidChoices(zone === 'patterns', true).every((c) => c.length > 0); // (whether some, not them all)
   if (isIcon(zone)) return iconFits(iconSize(zone), iconSet(zone).P);
   if (zone === 'full' && hullColours(VARIANTS[walk.variant].surface, K)) {
     const p = huntParts(0, K, false, teamsMixed(zone)),
@@ -34940,8 +34940,8 @@ function fitsAtPlace(zone, k) {
 const zoneGreyed = (zone) =>
   isIcon(zone)
     ? 'It cannot fit here.'
-    : famousZone(zone)
-      ? 'The rule has no famous patterns, or they cannot fit.'
+    : patternsZone(zone)
+      ? 'The rule has no patterns, or they cannot fit.'
       : zone === 'full'
         ? "Not when hunting the highest peak (the soup is full already), nor on a solid of squares and triangles whose colours' parts differ."
         : zone === 'numbers'
@@ -35051,9 +35051,9 @@ function renderHunt() {
         ? K === 1
           ? `${iconSet(z).word[0].toUpperCase()}${iconSet(z).word.slice(1)} ${names}, ${N} cells wide`
           : `${iconSet(z).word[0].toUpperCase()}${iconSet(z).word.slice(1)}s ${names}, ${N} cells wide, one a colour`
-        : z === 'patterns'
+        : z === 'anywhere'
           ? `${K === 1 ? 'A pattern' : 'Patterns'} of the rule, anywhere${K > 1 ? ', one a colour' : ''} (${formatNumber(perColour)} ways and places)`
-          : z === 'centred'
+          : z === 'patterns'
             ? `${K === 1 ? 'A pattern of the rule, in the middle' : "Patterns of the rule, each at its colour's spot"} (${formatNumber(perColour)} of them)`
             : r
               ? `Random cells within ${r} step${r > 1 ? 's' : ''} of ${K === 1 ? 'the middle' : "each colour's spot"}, ${d} % of ${formatNumber(perColour)}${K > 1 ? ' each' : ''}`
@@ -35067,8 +35067,8 @@ function renderHunt() {
   const tried =
     N || z === 'emoji'
       ? 'pictures'
-      : famousZone(z)
-        ? 'patterns'
+      : patternsZone(z)
+        ? 'anywhere'
         : z === 'numbers'
           ? 'numbers'
           : z === 'full'
@@ -35175,7 +35175,7 @@ function playHuntResult(r) {
     return;
   } // (Formula: its number, the link's: formula.16/9)
   // (icons: by their names, pop=icon24.star.heart; an emoji's, pop=emoji.🙂)
-  setLifeSeed(Object.assign(r.seed, { names: r.names }), walk.life.colours === 1 ? 'hunt' : 'battle'); // (Famous: its patterns' names, its title's)
+  setLifeSeed(Object.assign(r.seed, { names: r.names }), walk.life.colours === 1 ? 'hunt' : 'battle'); // (Patterns: its patterns' names, its title's)
   renderHunt();
 }
 function stopHunt() {
@@ -35189,14 +35189,14 @@ function stopHunt() {
 function zoneSeed() {
   if (isIcon(hunt.zone)) return iconCells(iconSize(hunt.zone), iconSet(hunt.zone));
   if (hunt.zone === 'numbers') return numberSeed(plane.number, huntOwn()); // (its number: drawn by pickZone, a link's, a result's)
-  if (!zoneRadius(hunt.zone) && !famousZone(hunt.zone)) return null; // (Found: the link's, once)
+  if (!zoneRadius(hunt.zone) && !patternsZone(hunt.zone)) return null; // (Found: the link's, once)
   const next = seededRandom(plane.seed),
     random = () => next() / 4294967296; // (as dense as plane.density, drawn from plane.seed: a link's pop=bloom.30.7 the same start again)
   const { cells, copies, choices } = huntPlan(),
     seed = new Uint8Array(walk.life.seed.length),
     d = plane.density / 100;
   if (choices) {
-    // (Famous, Anywhere: each colour's pattern its pick, the link's, else drawn now and kept: the link's from then)
+    // (Patterns, Anywhere: each colour's pattern its pick, the link's, else drawn now and kept: the link's from then)
     const picks = choices.map((list, i) => {
       const c = plane.picks?.[i] === undefined ? -1 : choiceOfWord(list, plane.picks[i]);
       return c >= 0 ? c : drawChoice(list, Math.random);
@@ -35235,7 +35235,7 @@ function pickZone(zone) {
   renderTeams(); // (Mixed: greyed or not in it)
   plane.density = Math.round(100 * density()); // a new start each time, as dense as drawn (in whole percents), from a new seed
   plane.seed = 1 + Math.floor(Math.random() * 999999999);
-  plane.picks = null; // (Famous, Anywhere: drawn again as laid, see zoneSeed)
+  plane.picks = null; // (Patterns, Anywhere: drawn again as laid, see zoneSeed)
   plane.number = drawNumber(Math.random); // (Formula: a number at random)
   plane.icons = Array.from({ length: lifeParts() }, () => Math.floor(Math.random() * iconSet(hunt.zone).count())); // (an Icon or Punk zone: one at random a colour, as the hunt draws them)
   if (zone === 'full')
@@ -35932,7 +35932,7 @@ function patternAt(i, K, cells, partial = false, to = null, round = !partial) {
 }
 // whether a pattern laid on a surface (see patternFrom) keeps its shape: each of its cells laid, and every two side by side
 // on the plane side by side there (past a solid's corner, three or four faces round a point the plane has six or four round,
-// some are not: Anywhere's moves kept where it does); its plane's pairs once a pattern (Famous centred: smaller than a face,
+// some are not: Anywhere's moves kept where it does); its plane's pairs once a pattern (Patterns centred: smaller than a face,
 // at its middle, never by an edge, see fits)
 const shapePairs = remember('shapePairs', new Map());
 function keepsShape(cells, at) {
@@ -35956,7 +35956,7 @@ function keepsShape(cells, at) {
     shapePairs.get(key).every(([a, b]) => [...Array(k).keys()].some((e) => g.nbr[k * at[a] + e] === at[b]))
   );
 }
-// Famous on a sheet (a torus of hexagons, triangles or Cairo pentagons, a Möbius strip, a Klein bottle): the
+// Patterns on a sheet (a torus of hexagons, triangles or Cairo pentagons, a Möbius strip, a Klein bottle): the
 // pattern's cells from the plane's geometry brought to the sheet's units (hexagons: the plane's pointy ones
 // turned by 30°, as the sheets' flat ones), laid with the one nearest their middle on a tile near the spot
 // and every other one on a tile too (a tiling's cells of several kinds: the first tile that fits them all)
@@ -36005,7 +36005,7 @@ function sheetUnits(g, kind) {
 // the seam, a turned grid's, found from either side; till v0.5.591 a hair below it wrapped to 0 not turned over)
 const sheetPlace = (g, t) => (g.mobius ? mobiusLoop(g, t) : sheetMiddle(g, t));
 function sheetIndex(g) {
-  if (g.famousIndex) return g.famousIndex;
+  if (g.patternIndex) return g.patternIndex;
   const key = ([u, v]) => {
     if (g.mobius) u = ((u % (2 * g.L)) + 2 * g.L) % (2 * g.L);
     else {
@@ -36034,10 +36034,10 @@ function sheetIndex(g) {
     ]
       .map(([a, b]) => at.get(key([p[0] + a * 1e-4, p[1] + b * 1e-4])))
       .find((t) => t !== undefined);
-  return (g.famousIndex = { find });
+  return (g.patternIndex = { find });
 }
 // The grids that never repeat: patterns found at their middle (tools/tilings/centred.js; no lattice to move them on, so
-// Famous as Centered, one colour; Draw lays them at the middle), their cells as their middles' offsets from the patch's
+// Patterns as Centered, one colour; Draw lays them at the middle), their cells as their middles' offsets from the patch's
 // middle, each turned as the figure turns: [rule, what, cells [x, y, state], words]; Draw's patterns (see DRAW_PATTERNS)
 const CENTRED_OFF = {
   // (the same, 6 from the middle: with colours)
@@ -37145,7 +37145,7 @@ const CENTRED = {
     ['B39/S3457/C4', 'Seed', '3A8A5A2A6A14A17A26A', 'keeps spreading · 8 cells', 'Infinite_growth'],
   ],
 };
-// the discs' patterns among Draw's (one list for Draw, Famous and Centered), each its rule's, in the tables' order: their
+// the discs' patterns among Draw's (one list for Draw, Patterns and Centered), each its rule's, in the tables' order: their
 // cells read from their words (12A40A41B: cell 12 in state 1 (A), 40 in 1, 41 in 2), [cell, state] each
 const discPatternCells = (words) =>
   [...words.matchAll(/(\d+)([A-Z])/g)].map(([, t, v]) => [Number(t), v.charCodeAt(0) - 64]);
@@ -37269,7 +37269,7 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
           })
         : null,
     step = (2 * Math.PI) / n;
-  // Famous (not centred): all of them, the middle's and those off it, every way the figure turns them, each copy whole in its
+  // Patterns (not centred): all of them, the middle's and those off it, every way the figure turns them, each copy whole in its
   // colour's part
   const parts = !centred ? huntParts(0, K, undefined, false).map((p) => new Set(p)) : null,
     inPart = (cs, i) => !parts || cs.every((t, j) => j % 2 || parts[i].has(t));
@@ -37292,7 +37292,7 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
 // (the same shape once), anywhere in its part on the plane, else at its spot where they fit its block, as [cell, state…]
 // in its colour
 const choicesMemo = remember('choicesMemo', {}),
-  FAMOUS_ALL = 20000; // (Famous's, Centered's; see laidChoices)
+  PATTERNS_ALL = 20000; // (Patterns', Centered's; see laidChoices)
 // a colour's choices, each pattern's first by its name (see choiceWord; a big grid's lazy list says it itself)
 const namedChoices = (list) => {
   if (list.firstOf) return list;
@@ -37375,7 +37375,7 @@ function laidChoices(centred, any = false) {
   }
   // anywhere: every shape moved by whole steps (see translations) onto every cell of a colour's part (as Wild's), on that
   // cell's face (see cellPlace, patternFrame), kept where its first cell lands on that very cell (a move the grid allows
-  // there) and its cells all on cells of that part; few enough moves (FAMOUS_ALL at most, as a hunt tries them all), those
+  // there) and its cells all on cells of that part; few enough moves (PATTERNS_ALL at most, as a hunt tries them all), those
   // kept; more (a big grid), every move, laid when drawn (a lazy list, null where it does not fit: see drawChoice)
   if (!centred)
     return huntParts(0, K, undefined, false).map((part, i) => {
@@ -37404,13 +37404,13 @@ function laidChoices(centred, any = false) {
         move = (k) => lay(laid[Math.floor(k / part.length)], part[k % part.length]),
         anyMove = (k) => lay(laid[k % laid.length], part[Math.floor(k / laid.length)]), // (whether any: cell by cell, every shape at each, so one too big for every cell is not tried on all of them first)
         out = [];
-      for (let k = 0; k < moves && !((any || moves > FAMOUS_ALL) && out.length); k++) {
+      for (let k = 0; k < moves && !((any || moves > PATTERNS_ALL) && out.length); k++) {
         const f = (any ? anyMove : move)(k);
         if (f) out.push(f);
       }
       const firstShape = new Map();
       laid.forEach(([, name], k) => firstShape.has(name) || firstShape.set(name, k));
-      return moves > FAMOUS_ALL && !any && out.length
+      return moves > PATTERNS_ALL && !any && out.length
         ? Object.assign(lazyList(moves, move), {
             firstOf: (name) => (firstShape.has(name) ? firstShape.get(name) * part.length : undefined),
           })
@@ -37595,8 +37595,8 @@ function setLifeSeed(seed, how) {
   const L = walk.life;
   if (how) forgetDrawing(); // another start: no Undo (the Start's own again, an edit's: its history kept, as the plane's)
   L.seed.set(seed);
-  const picked = seed.pick && famousZone(hunt.zone); // (a hunt's Famous or Anywhere start: its patterns, its link's)
-  if (picked) plane.picks = seed.pick.map((c, i) => choiceWord(patternChoices(hunt.zone === 'centred')[i], c));
+  const picked = seed.pick && patternsZone(hunt.zone); // (a hunt's Patterns or Anywhere start: its patterns, its link's)
+  if (picked) plane.picks = seed.pick.map((c, i) => choiceWord(patternChoices(hunt.zone === 'patterns')[i], c));
   countSeed(L);
   championCode = how && !how.zone && !picked ? encodeCells(L.seed, walk.base) : null; // a hunt's, a battle's, a saved start, in its shortest form (a zone's or the grid's own, its patterns too: its pop says it, see getSetup)
   lifeStart = how;
@@ -37697,7 +37697,7 @@ function decodeCells(code, n) {
 }
 
 /* ---- 10.2 The setup object ---------------------------------------------------------------- */
-// a random start's word in a link: random (the soup), or its zone's (seed3, famous), with its density
+// a random start's word in a link: random (the soup), or its zone's (seed3, patterns), with its density
 // and seed (pop=bloom.30.7); a zone from a link's word, else none
 const wordOfZone = (z) =>
   z === 'seed' ? `seed${plane.seedRadius}` : (HUNT_ZONES[z][2] ?? HUNT_ZONES[z][1].toLowerCase().replace(/ /g, '')); // a zone's word in a link: its own, else its name's (Icon 24: icon24; Seed's with its radius, seed3)
@@ -37706,8 +37706,8 @@ const zoneWord = () =>
 // a zone's start in a link: its word, its density and seed (pop=bloom.30.7); an Icon zone's, its icons' names (pop=icon24.star.heart;
 // a Punk zone's, their numbers: pop=punk24.7804)
 const zonePop = () =>
-  famousZone(hunt.zone) && plane.picks
-    ? `${wordOfZone(hunt.zone)}.${plane.picks.join('.')}` // (Famous, Anywhere: its patterns, a hunt's too)
+  patternsZone(hunt.zone) && plane.picks
+    ? `${wordOfZone(hunt.zone)}.${plane.picks.join('.')}` // (Patterns, Anywhere: its patterns, a hunt's too)
     : isIcon(lifeStart?.zone ?? '')
       ? `${zoneWord()}.${plane.icons.map((i) => iconSet(lifeStart.zone).name(i)).join('.')}` // (the icons laid, see iconCells: never the game's colours counted, another variant's while one is built)
       : lifeStart?.zone === 'numbers'
@@ -38050,7 +38050,11 @@ const GALLERY_KEY = 'tessera.setups',
 // one card a setup (as its thumbnail's key: neither its version nor how it is looked at): a setup saved twice (imported, or by an
 // old version), its last saved only
 // (an entry whose words say no variant of the menu: not read)
-const readEntry = (x) => (x?.setup && setupVariant(x.setup) ? x : null);
+const readEntry = (x) => {
+  if (!x?.setup || !setupVariant(x.setup)) return null;
+  if (/^famous(\.|$)/.test(x.setup.popStart ?? '')) x.setup.popStart = x.setup.popStart.replace(/^famous/, 'patterns'); // (Famous's word before its zone was named Patterns, v0.5.982: a card kept since read anew)
+  return x;
+};
 // a value this browser keeps (localStorage), as JSON: none, or not read, `none`
 const readStored = (key, none) => {
   try {
@@ -45567,7 +45571,7 @@ stage.addEventListener('pointerleave', () => {
     drawGhost();
   }
 });
-// Draw's cards in the order of its tabs' types, then by their cells, the fewest first; DRAW_PATTERNS' own order kept (a Famous
+// Draw's cards in the order of its tabs' types, then by their cells, the fewest first; DRAW_PATTERNS' own order kept (a Patterns
 // link names its patterns by their place there)
 const patternCells = (p) => (discPattern(p) ? p[4].length : orientPattern(p[1], p[4], 0, false).length),
   byTypeThenSize = DRAW_PATTERNS.map((p) => [
@@ -45703,22 +45707,22 @@ $('huntZones').replaceChildren(
               ? pixelIcon(punkArt(PUNK_TILE), zone.endsWith('Max') ? 0 : 10)
               : pixelIcon('.....,.o.o.,.....,o...o,.ooo.', zone.endsWith('Max') ? 0 : 2)
             : pixelIcon(
-                zone === 'centred'
+                zone === 'patterns'
                   ? 'ooooooo,o.....o,o..o..o,o...o.o,o.ooo.o,o.....o,ooooooo'
                   : '.....,..o..,...o.,.ooo.',
               ),
       text: name,
-    }); // Famous: a glider (centred: in a frame); Icon: a face, as big as its size
+    }); // Patterns: a glider (centred: in a frame); Icon: a face, as big as its size
     b.dataset.zone = zone;
     if (zone === 'full') b.dataset.default = 'yes'; // (see hunt)
     b.title =
       zone === 'custom'
         ? 'A start found by a hunt, from a link'
         : `${
-            zone === 'centred'
+            zone === 'patterns'
               ? "The rule's patterns, one for each colour at its spot, turned or mirrored"
-              : zone === 'patterns'
-                ? "The rule's patterns, as Famous, one for each colour anywhere in its part, turned or mirrored (on a disc, only pivoted round its middle: no move keeps a disc)"
+              : zone === 'anywhere'
+                ? "The rule's patterns, as Patterns, one for each colour anywhere in its part, turned or mirrored (on a disc, only pivoted round its middle: no move keeps a disc)"
                 : zone === 'numbers'
                   ? 'A number at random, its binary digits laid a digit a cell, 1 alive (in colours, each colour alive in its part, as Wild; Mixed, a colour at random): half the time a fraction p/q (q from 2 to 999, p under it), else a root √n (n from 2 to 9,999, no square). The hunt tries each once, in a mixed order, its results each with its number'
                   : zone === 'emoji'
@@ -46155,7 +46159,7 @@ $('lifeRule').addEventListener('change', () => {
 // colours each cell's state as the app holds it (k alive of colour k, k + K × s dying, see parseRule), its rule the app's
 // (/Colours3: Golly has none). Squares are Golly's grid, hexagons its hexagonal one (see gollyRule: our grid mirrored top
 // to bottom, its neighbours then Golly's); another grid's cells as this one numbers them, said in a comment; a rectangle's
-// (see RECTS) as its slanted grid numbers them; from a whole lattice cell (its cells' kinds kept, as the Famous are); a
+// (see RECTS) as its slanted grid numbers them; from a whole lattice cell (its cells' kinds kept, as the Patterns are); a
 // sheet's (a torus's, a Möbius strip's, a Klein bottle's) unrolled, a square a cell (see pictureCells); Elementary's, its
 // first row (see elementaryRle)
 function lifeRle() {

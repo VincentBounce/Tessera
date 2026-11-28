@@ -2,7 +2,7 @@
 //   deno run --allow-read --allow-write stage1.js                  27,648 rules' soups → stage1.json
 //   deno run --allow-read --allow-write filter.js                  the Life-like ones → good1.json
 //   deno run --allow-read --allow-write stage2.js good1.json 36 24 stage2.json   their small starts: ships, oscillators (ships.js stage2.json: the rules with ships)
-//   deno run --allow-read --allow-write famous.js rules.json famous.json && deno run --allow-read --allow-write pick.js
+//   deno run --allow-read --allow-write patterns.js rules.json patterns.json && deno run --allow-read --allow-write pick.js
 //   deno run --allow-read --allow-write traces.js rules.json 24 12 traces.json && deno run --allow-read --allow-write rank.js traces.json   soups followed, scored against Life's
 // The engine: a soup until it repeats, small starts and what they leave, a pattern alone (a ship: back moved)
 // a rule's counts: B and S by c live neighbours and k of them by a corner only (c·4 + k); a digit alone, any k; a digit and
@@ -296,7 +296,7 @@ function trace(G, rule, seedv, d = 0.3, gens = 6000, at = [100, 200, 300, 500, 8
   }
   return { T, period, end, rho, pops };
 }
-// A methuselah's lifetime as Life counts it (as ../famoussearch.js, settleRun): until its debris repeat, the ships flying
+// A methuselah's lifetime as Life counts it (as ../patternsearch.js, settleRun): until its debris repeat, the ships flying
 // off taken away (every 10 generations, a group of 40 cells or fewer, no other live cell within 12 steps, that alone comes
 // back moved, once it is out of the box of all the rest, flying away from it); stopped if it reaches the grid's edges.
 // G.mid(t): a cell's middle in world units

@@ -190,7 +190,7 @@ A cellular automaton on the plane (squares, triangles, hexagons, Cairo pentagons
 - **Rules** in `B…/S…/C…` notation: Conway's Life, HighLife, Seeds, Brian's Brain, Star Wars, Maze, Day & Night…, rules found by scans that last long on hexagons, triangles and Cairo pentagons, or any rule typed (on hexagons, with Callahan's letters for where 2, 3 or 4 neighbours sit: `o` side by side, `m` one apart, `p` opposite). With C states a cell is `0` dead, `1` alive or `2`… dying: **States** counts them all, so C states are dead, alive and C − 2 dying stages (5 · 3 dying: a cell that fails to survive fades for 3 generations before it is dead, and cannot be born again meanwhile).
 - **Teams:** 1 to 12 colours that fight by the same rule, each starting in its part of the grid (see below). A cell keeps its colour while it lives and while it dies.
 - **Births in a battle** (under States, *Births by majority colour*, and in the player's description): a dead cell is born only if one colour has more live neighbours than any other, and takes it. On a tie, it takes the one colour missing around it if just one is, else it stays dead. So Life (B3/S23) with 2 colours never meets a tie (3 neighbours split 2 + 1, Immigration), with 4 colours is QuadLife (1 + 1 + 1 gives the 4th colour: the colours never change who lives); a birth on 2 neighbours with 3 colours gives the third on 1 + 1; 1 + 1 + 1 with 3 colours, or 1 + 1 with 2, gives none. Under States, the ties the rule meets with the colours chosen, and what they give.
-- **Where the colours start** (each colour its part of the grid; Wild fills the part, the other zones a patch at its middle, Famous a pattern there):
+- **Where the colours start** (each colour its part of the grid; Wild fills the part, the other zones a patch at its middle, Patterns a pattern there):
   - **the plane:** a grid of blocks, 2 × 1, 3 × 1, 2 × 2, 3 × 2, 4 × 2, 4 × 3 for 2, 3, 4, 6, 8, 12 colours;
   - **a torus:** blocks as square as can be on the doughnut, its ring 2.5 times its tube (12 colours 6 × 2); its rows any count (a count of colours greyed where its blocks don't divide them), its columns a whole count of blocks round the ring; each tile in the block its middle is in. On squares, when the blocks can be as many squares round as along with the ring at most 20 % longer or shorter, they are, and the tube follows, its squares always square (12 colours on 48 rows: 144 columns, blocks 24 × 24);
   - **a Klein bottle:** each colour a slice round the ring;
@@ -205,7 +205,7 @@ A cellular automaton on the plane (squares, triangles, hexagons, Cairo pentagons
     - **Mirror:** on a solid, two opposite faces each (where the colouring pairs them);
     - **Wild:** its whole part, the colours side by side;
     - **Icon, Punk:** a picture (a Pixelarticons icon, a punk drawn from the CryptoPunks sprites, CC0: one of 95,848,704, its number its name), 24 cells or as big as fits, one a colour; **Emoji** (the plane, one colour): as big as the grid;
-    - **Famous, Anywhere:** the rule's known patterns, turned and mirrored, at its part's middle or anywhere in it.
+    - **Patterns, Anywhere:** the rule's known patterns, turned and mirrored, at its part's middle or anywhere in it.
 
     Each random start is as dense as drawn between 10 and 70 %, each colour at least one cell alive; a zone with at most 20,000 possible starts has them all tried.
   - **Draw:** cells drawn by hand, or the rule's patterns.

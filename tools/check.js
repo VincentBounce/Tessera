@@ -1914,7 +1914,7 @@
   };
   // the discs that never repeat each one tiling cut to their sizes: every cell of a small disc in a large one, at its place
   // round the middle (Penrose's wheel cut n ≡ 1 mod 4 times; the hats', spectres' and pinwheel's built for the largest, see
-  // DISC_TOP): their famous patterns laid at every size
+  // DISC_TOP): their patterns laid at every size
   function checkDiscCuts(fail) {
     const keyOf = (P, o) =>
       P.map(([x, y]) => pointKey(x - o, y - o, 1e3))

@@ -1,4 +1,4 @@
-// Famous patterns for the tilings' rules: deno run --allow-read --allow-write famous.js rules.json out.json [workers] [wider]
+// Patterns for the tilings' rules: deno run --allow-read --allow-write patterns.js rules.json out.json [workers] [wider]
 // (wider: the starts that many times as wide and high, for rules whose small ones all die or fill the grid)
 // rules.json: [[tiling, rule], …]. For each: small random starts (2 × 2 and 3 × 2 lattice cells, many) run on a torus,
 // the longest-lived of 12 cells or fewer measured as Life counts a methuselah (../kitesearch/engine.js, settle: on a big

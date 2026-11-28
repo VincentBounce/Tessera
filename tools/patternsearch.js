@@ -1,4 +1,4 @@
-// Famous patterns for a rule on a grid, in the app's page (its rules, letters and neighbours): paste or fetch, then
+// Patterns for a rule on a grid, in the app's page (its rules, letters and neighbours): paste or fetch, then
 //   FS.run('tri', 'B3/S23', { trials: 200 })  → { ships, oscs, meths } as RLE (the app's plane coordinates)
 // Small random starts on a torus; what they leave, run alone: a ship if it comes back moved, an oscillator if in place;
 // the smallest starts that run longest before repeating, methuselahs.

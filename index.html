@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.993">
+  <link rel="stylesheet" href="style.css?v=0.5.994">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -132,7 +132,7 @@
             </div>
             <div class="draw-row"><span id="brushColours" class="colour-swatches"></span></div>
             <div class="tool-block">
-              <button id="startCells" type="button" class="wide" data-icon="trash" title="Clears the cells drawn">Clear</button>  <!-- the cells drawn cleared (see renderDrawTools) -->
+              <button id="startCells" type="button" class="wide" data-icon="trash" title="Every cell drawn taken away, back to gen 0 (Undo brings them back)">Clear</button>  <!-- the cells drawn cleared (see renderDrawTools) -->
             </div>
           </div>
           <div id="startDigits" class="start-panel" hidden></div>  <!-- Digits: the number whose digits lay the cells (see numberPicker) -->
@@ -350,11 +350,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.993"></script>
-  <script src="punkgen.js?v=0.5.993"></script>
-  <script src="loops.js?v=0.5.993"></script>
-  <script src="emoji.js?v=0.5.993"></script>
-  <script src="debug.js?v=0.5.993"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.993"></script>
+  <script src="pixelarticons.js?v=0.5.994"></script>
+  <script src="punkgen.js?v=0.5.994"></script>
+  <script src="loops.js?v=0.5.994"></script>
+  <script src="emoji.js?v=0.5.994"></script>
+  <script src="debug.js?v=0.5.994"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.994"></script>
 </body>
 </html>

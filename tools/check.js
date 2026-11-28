@@ -1138,7 +1138,7 @@
   // them) or its mode's (the same for each mode and its own choices there: a walk's kind, its side), none mixed; and the
   // variants as they were (VARIANTS_PRINT: their fields, the menu's places and order, the families, the page's options; the
   // variants made in any order)
-  const VARIANTS_PRINT = 562010654; // (v0.5.862: Pinwheel triangle after Pinwheel; v0.5.777: 2D squares named 2D boxed; v0.5.755: the pinwheel's triangle; v0.5.728: a getter by its kind, not its words: the ants' rule changed with the rule played; v0.5.653: the pinwheel rings, torus, Möbius strip and Klein bottle; v0.5.634: the pinwheel solids, v0.5.542, and the squares turned on a Möbius strip and a Klein bottle, v0.5.569; v0.5.530: Boy's surface, its variants by their links' words; v0.5.452: lattice's 'surface' gone)
+  const VARIANTS_PRINT = -353931160; // (v0.5.991: the Explore tab after Ant; v0.5.862: Pinwheel triangle after Pinwheel; v0.5.777: 2D squares named 2D boxed; v0.5.755: the pinwheel's triangle; v0.5.728: a getter by its kind, not its words: the ants' rule changed with the rule played; v0.5.653: the pinwheel rings, torus, Möbius strip and Klein bottle; v0.5.634: the pinwheel solids, v0.5.542, and the squares turned on a Möbius strip and a Klein bottle, v0.5.569; v0.5.530: Boy's surface, its variants by their links' words; v0.5.452: lattice's 'surface' gone)
   const variantsPrint = () => {
     const text = JSON.stringify([
       Object.keys(NAV)
@@ -1665,9 +1665,9 @@
         offered.push(TEAM_COUNTS.filter((k) => teamsFit(k)).join(','));
       }
       if (offered[0] !== offered[1]) fail(`${w}: colours offered ${offered[0]} in Solo, ${offered[1]} in Trio`);
-      if (w === 'lifeKleinBottleType15' && offered[0] !== '1,2,3,5,6,7,9,10')
+      if (w === 'lifeKleinBottleType15' && offered[0] !== '1,2,3,5,6,7')
         fail(
-          `${w}: colours offered ${offered[0]}, not 1,2,3,5,6,7,9,10 (its twist odd: an odd count along, twice one by its half turn, see TEAMS.md)`,
+          `${w}: colours offered ${offered[0]}, not 1,2,3,5,6,7 (its twist odd: an odd count along, twice one by its half turn, see TEAMS.md)`,
         ); // (v0.3.88 to 0.3.93: g.period left by the rename, every count offered)
       for (const K of [2, 3, 5].filter((k) => offered[0].split(',').includes(`${k}`))) {
         location.hash = toHash({ ...variantWords(w), teams: K });

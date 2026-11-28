@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.989';
+const VERSION = '0.5.990';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6351,7 +6351,7 @@ let canvasWidth = 0,
 /* ---- 3.1 Subtitle, colour menu and number of digits --------------------------------------- */
 function updateRuleText() {} // the rule is shown by describe (the Play card)
 
-// Game of Life needs one base-(K + 1) digit per cell; walks use the requested number of digits
+// Game of Life needs one base-2 digit per cell; walks use the requested number of digits
 function digitsNeeded() {
   const variant = VARIANTS[tabVariant()],
     size = randomPrimeSize();
@@ -9371,7 +9371,7 @@ const RIVAL_FIRSTS = [
 // a walker's formula field, the same for every walker (A's the Digits' own, then B's, C's… in a battle's Walkers, see
 // renderWalkTeams): its number at first, its words, ↵; A's Show digits in it (see showDigitsTip)
 const FORMULA_WORDS =
-  "Typed in base 10, then written in the base its use needs (the walk's, or Life's: K + 1, its colours and dead), as the chip beside it says. Any number as a formula: pi, e, phi, gamma, catalan, erdos, rho, sqrt(3), cbrt(2), root(x, k), ln(x), exp(x), log(x, b), zeta(k), 22/7, 2^pi, 8^(1/3), 2^127-1, primorial(p)+1, randprime(size, seed), and + − × ÷ ^ ( ). Digit sequences, used alone: random(seed), champernowne, copelanderdos, primebarcode, primegaps, liouville, kempner, moserdebruijn, dragon. Press Enter to compute";
+  "Typed in base 10, then written in the base its use needs (the walk's, or Life's: 2, alive or dead), as the chip beside it says. Any number as a formula: pi, e, phi, gamma, catalan, erdos, rho, sqrt(3), cbrt(2), root(x, k), ln(x), exp(x), log(x, b), zeta(k), 22/7, 2^pi, 8^(1/3), 2^127-1, primorial(p)+1, randprime(size, seed), and + − × ÷ ^ ( ). Digit sequences, used alone: random(seed), champernowne, copelanderdos, primebarcode, primegaps, liouville, kempner, moserdebruijn, dragon. Press Enter to compute";
 function formulaField(id, first) {
   const box = document.createElement('div');
   box.className = 'field formula-field';
@@ -12090,7 +12090,7 @@ function compute() {
   }
   const { sym, kind } = F;
   shownSymbol = sym;
-  const base = numberBaseOf(getSetup()); // (Life: K + 1, Digits mixed: 2)
+  const base = numberBaseOf(getSetup()); // (Life: 2)
   const key = digitsKey(F, base);
   $('copyNumber').innerHTML = icon('barcode');
   showDigitsTip($('copyNumber'), baseWords(base)); // (the Full number: the base the digits are written in)
@@ -23403,8 +23403,7 @@ function parseRule(text) {
   if (!B || !S || (byShare && (B.counts?.size || S.counts?.size)) || (B.iso && S.iso && B.iso !== S.iso)) return null; // (both by counts or both by shares, an empty one either; one kind of letters)
   // colours: civilisations, each newborn taking the colour most of its live neighbours have (2: Immigration),
   // apart from the states C (alive, the dying stages, dead). A cell: 0 dead, k alive of colour k (1 … K),
-  // k + K × s dying of colour k at stage s (1 … C − 2). A start has live cells only: one digit a cell in
-  // base K + 1 (one colour: base 2, dead or alive)
+  // k + K × s dying of colour k at stage s (1 … C − 2)
   const colours = m[4] ? 2 : m[5] ? Number(m[5]) : 1,
     C = m[3] ? Number(m[3]) : 2;
   if (C < 2 || C > 25 || colours > LIFE_COLOURS.length || colours * (C - 1) > 255) return null; // (a cell's state a byte)
@@ -23415,7 +23414,6 @@ function parseRule(text) {
     iso: B.iso || S.iso || false,
     share: byShare && { B: B.share || [], S: S.share || [] },
     counts: !byShare && { B: B.counts, S: S.counts },
-    base: colours + 1,
   };
   return Object.assign(rule, { B: ruleTable(rule, 'B'), S: ruleTable(rule, 'S'), text: ruleTextOf(rule) });
 }
@@ -23572,8 +23570,6 @@ const civColours = (K, C) => [
   ),
 ];
 
-// the base the number is written in for Life: K + 1, a digit a cell, 0 dead, k alive in colour k (a start has live cells only)
-
 // A cell's state, two ways, each coded and read back in one place: the engine's (see parseRule), colour k (1 … K) at stage s
 // (0 alive, then each dying stage) as k + K × s, one byte, its meaning K's; a drawing's (the population, its Undo, Draw's
 // brushes), k + 16 × s whatever the teams (12 at most), never stale as K changes (a Duel's red dying cell read yellow in Trio
@@ -23593,7 +23589,7 @@ const drawnState = (c, K, C) => {
   const [k, s] = drawnParts(c);
   return k > K ? 0 : engineState(k, Math.min(s, C - 2), K);
 };
-// A surface's start, as the Start says: its digits (one digit a cell in base K + 1: 0 dead, k alive in colour k), or a soup as dense as said, from its seed (in colours, each live cell's colour
+// A surface's start, as the Start says: its digits (one digit a cell in base 2, painted by startParts), or a soup as dense as said, from its seed (in colours, each live cell's colour
 // drawn too)
 function surfaceSeed(seq, n, K, C) {
   const seed = new Uint8Array(n);
@@ -23681,7 +23677,7 @@ const firstCell = ([x, y]) => {
 }; // (a cell drawn: as its grid places it, wrapped round a torus)
 function startParts(seed) {
   const K = lifeParts();
-  if (plane.start === 'digits' && teamsMixed()) paintOwn(seed, huntOwn()); // (Digits mixed: its digits in base 2, painted at random)
+  if (plane.start === 'digits' && K > 1) paintOwn(seed, huntOwn()); // (Digits: its digits in base 2, each alive in its part's colour, Mixed's at random, as Formula's, see numberSeed)
   if (plane.start === 'text') {
     const set = textSet();
     seed.fill(0);
@@ -23717,7 +23713,7 @@ function startParts(seed) {
   ).forEach((part, i) => part.forEach((t) => (seed[t] = i + 1)));
   lifeStart = null; // (Wild: the soup's)
 }
-// Life's colours for its grid, before anything is made of them (the digits' base, K + 1; the sizes; the tiles): from those
+// Life's colours for its grid, before anything is made of them (the sizes; the tiles): from those
 // before, those it has fair blocks or spots for (see teamsOn); on a surface, its size's mesh made for them (a torus's
 // columns their blocks', see ringColumns), its sizes again for them; a link's the same
 function fitLifeTeams(variant) {
@@ -24165,7 +24161,7 @@ function startLife(seq, rule, n, grid) {
     wx: one,
     wy: one,
     wz: one,
-    base: rule.base,
+    base: NUMBER_START_BASE, // (its number's: Life's digits in base 2, as Formula's)
   });
 }
 function buildLife(seq, variant) {
@@ -34933,7 +34929,7 @@ const nthNumber = (k) => {
 }; // (104,729, a prime not dividing DRAWN: every k under it a j of its own)
 const drawNumber = (random) => nthNumber(Math.floor(random() * DRAWN));
 const NUMBER_DRAWN = /^(\d+)\/(\d+)$|^sqrt\((\d+)\)$/; // (p/q, sqrt(n): a link's)
-const NUMBER_START_BASE = 2; // (a Formula start's number laid in base 2: alive or dead, a colour each its part's)
+const NUMBER_START_BASE = 2; // (a Life start's number, Digits' or Formula's, laid in base 2: alive or dead, a colour each its part's)
 function numberSeed(x, own) {
   const n = walk.life.seed.length,
     B = NUMBER_START_BASE,
@@ -37741,7 +37737,7 @@ function setLifeSeed(seed, how) {
   const picked = seed.pick && patternsZone(hunt.zone); // (a hunt's Patterns or Anywhere start: its patterns, its link's)
   if (picked) plane.picks = seed.pick.map((c, i) => choiceWord(patternChoices(hunt.zone === 'patterns')[i], c));
   countSeed(L);
-  championCode = how && !how.zone && !picked ? encodeCells(L.seed, walk.base) : null; // a hunt's, a battle's, a saved start, in its shortest form (a zone's or the grid's own, its patterns too: its pop says it, see getSetup)
+  championCode = how && !how.zone && !picked ? encodeCells(L.seed, L.colours + 1) : null; // a hunt's, a battle's, a saved start, in its shortest form (a zone's or the grid's own, its patterns too: its pop says it, see getSetup)
   lifeStart = how;
   describe(walk.base);
   restart();
@@ -38325,11 +38321,11 @@ const setupWords = (x) => {
     .join(' · ');
 };
 // The base a setup's number is read in, digit by digit, its one source (its digits computed in it, see compute; its bar's
-// chip; a card's words): a walk's, its rule's commands; a creature's, its variant's; a Game of Life's, its colours + 1 (Digits
-// mixed: 2, painted at random, see paintOwn)
+// chip; a card's words): a walk's, its rule's commands; a creature's, its variant's; a Game of Life's, 2 (alive or dead, its
+// colours painted by their parts, as Formula's: see startParts)
 const numberBaseOf = (s) => {
   const m = VARIANTS[setupVariant(s)];
-  if (m.life) return popOf(s) === 'digits' && Number(s.popMixed) === 1 ? 2 : (Number(s.teams) || 1) + 1;
+  if (m.life) return NUMBER_START_BASE;
   return m.net ? walkTakes(m, ruleWords(s).code).length : m.base;
 };
 // whether its start reads its number's digits: a walk's always, a creature's by the digits, a Game of Life's Digits

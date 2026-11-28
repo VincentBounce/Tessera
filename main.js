@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.994';
+const VERSION = '0.5.995';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -36021,8 +36021,8 @@ const latticeNear = (kind, e) => {
 };
 // colour i's cells [cell, pattern state], the pattern moved by whole steps (see translations: its shape kept) to lie its
 // middle nearest its part's (see patternFrame), or to, a place there; each cell the one at its place (partial, an icon's,
-// a brush's: those there only; else all, or none)
-function patternAt(i, K, cells, partial = false, to = null, round = !partial) {
+// a brush's: those there only; else all, or none); F: colour i's frame, given where it is asked for many (see laidChoices)
+function patternAt(i, K, cells, partial = false, to = null, round = !partial, F = patternFrame(i, K)) {
   // round: round a torus (else cut off at its edges: an icon)
   if (!cells.length) return []; // (an icon with no cell at that size)
   const kind = patternKind(),
@@ -36032,8 +36032,7 @@ function patternAt(i, K, cells, partial = false, to = null, round = !partial) {
     const at = patternOnCell(null, cells, partMiddle(i, K), mid); // (no frame: its box's middle on its part's middle cell, by that cell's own heading, see headingHere)
     return at.every((t) => t >= 0) && keepsShape(cells, at) ? cells.map((c, k) => [at[k], c[2]]) : [];
   }
-  if (!patternFrame(i, K)) return []; // (no place, see patternPlace)
-  const F = patternFrame(i, K);
+  if (!F) return []; // (no place, see patternPlace)
   const p = F.from(to ?? F.centre),
     d = latticeNear(kind, [p[0] - mid[0], p[1] - mid[1]]);
   const out = [];
@@ -37530,15 +37529,16 @@ function laidChoices(centred, any = false) {
           })
         : out; // (a big grid's: one fits, so a draw ends; each pattern's moves in a row, see choiceWord)
     });
-  // centred: a shape kept where it lays whole for every colour, at its spot (a sheet's: see patternAt)
-  const laid = shapes
-    .map((cells) =>
-      Object.assign(
-        Array.from({ length: K }, (_, i) => patternAt(i, K, cells)),
-        { name: cells.name },
-      ),
-    )
-    .filter((per) => per.every((cs) => cs.length));
+  // centred: a shape kept where it lays whole for every colour, at its spot (a sheet's: see patternAt), each colour's frame
+  // made once (as Anywhere's frameOf); any: the first one only
+  const frames = Array.from({ length: K }, (_, i) => patternFrame(i, K)),
+    laid = [];
+  for (const cells of shapes) {
+    const per = frames.map((F, i) => patternAt(i, K, cells, false, null, true, F));
+    if (!per.every((cs) => cs.length)) continue;
+    laid.push(Object.assign(per, { name: cells.name }));
+    if (any) break;
+  }
   return Array.from({ length: K }, (_, i) =>
     laid.map((per) =>
       patternNamed(Int32Array.from(per[i].flatMap(([t, v]) => [t, engineState(i + 1, v - 1)])), per.name),

@@ -198,6 +198,13 @@ While the checks run unattended (a night, a meal), also audit what they cannot s
   function, table, test or count they added, grep main.js for its notion (its words, its numbers) and read what answers
   it already; two found: keep one, its callers moved to it, the other removed, in its own commit (v0.5.333:
   `faceAdjective` measured a face's diagonals where the solid's declaration knew it).
+- **Each time away, Claude's rustines over the clean features**: read the day's commits for every place where Claude
+  paraphrased the code with a patch (a memo, a cache, a flag, a special case, a check by hand) instead of using the
+  construction the app already has for it, or making a path work as its sibling does. Compare each new piece with the
+  feature next to it that works (the fast case, the case that fits): if that one has no such patch, the patch is a rustine;
+  redo it the sibling's way, in its own commit, its solde given (v0.5.995: Patterns' first click 1.8 s on the cube "fixed"
+  by a global memo of every colour's frame, +9, where Anywhere, instant, already made each frame once and stopped at the
+  first fit: Patterns built the same way, +2).
 - **Each time away, code grown for nothing (« pourrissement »)**: read the day's commits whose solde grew for a move, a
   rename or a look (`python3 tools/lines.py vA vB` on each), and redo each with the construction already there, at the
   least cost: v0.5.559 moved Clear under Open and Export as a `tile({…})` with its click inside (+9, Prettier's 14 lines)

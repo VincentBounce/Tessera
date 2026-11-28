@@ -490,7 +490,7 @@
       size: d.getElementById('sizeLabel').closest('[hidden]') ? '' : d.getElementById('sizeLabel').innerText,
       plane: d.getElementById('planeLabel').closest('[hidden]') ? '' : d.getElementById('planeLabel').innerText,
       tiles: row('#torusTiles button'),
-      colours: row('#colourBlocks button'),
+      colours: row('#colourBlocks button, #teamsSwitches button'),
       zones: row('#huntZones button'),
       rules: row('#navRules button'),
       ...panel(d, apart),
@@ -826,7 +826,7 @@
       [4, clickIn('#navShapes button')],
       [2, clickIn('#torusTiles button')],
       [2, clickIn('#navRules > button')],
-      [2, clickIn('#colourBlocks button')],
+      [2, clickIn('#colourBlocks button, #teamsSwitches button')],
       [2, clickIn('#huntZones button')],
       [2, clickIn('#ruleCards button')],
       [1, clickIn('#lifeStartTabs button, #antStartTabs button')],
@@ -960,7 +960,7 @@
         await play(`${w} a rule of your own`);
         await how(`${w} a rule of your own`);
       }
-      for (const b of [...$('colourBlocks').children].filter((x) => !x.disabled)) {
+      for (const b of [...$('colourBlocks').children, ...$('teamsSwitches').children].filter((x) => !x.disabled)) {
         b.click();
         await look(`${w} colours ${b.textContent.trim()}`);
       }

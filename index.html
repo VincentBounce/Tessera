@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.990">
+  <link rel="stylesheet" href="style.css?v=0.5.991">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -172,7 +172,7 @@
 
       <section id="huntSection">  <!-- every mode's hunt, one block shown at most (its own condition), the section with none hidden (style.css) -->
         <h2 data-icon="search">Hunt</h2>
-        <div id="huntRow" hidden>  <!-- Life, in 1 to 12 colours: a hunt for the longest life, or long, even battles -->
+        <div id="huntRow" hidden>  <!-- Life, in 1 to 7 colours: a hunt for the longest life, or long, even battles -->
           <div id="huntGoals" class="nav-shapes"></div>  <!-- what the hunt looks for, over its button -->
           <button id="huntBtn" type="button" class="wide"></button>  <!-- its words in its tooltip: the hunt and the zone (see renderHunt) -->
           <p id="huntStatus" class="muted"></p>
@@ -347,11 +347,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.990"></script>
-  <script src="punkgen.js?v=0.5.990"></script>
-  <script src="loops.js?v=0.5.990"></script>
-  <script src="emoji.js?v=0.5.990"></script>
-  <script src="debug.js?v=0.5.990"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.990"></script>
+  <script src="pixelarticons.js?v=0.5.991"></script>
+  <script src="punkgen.js?v=0.5.991"></script>
+  <script src="loops.js?v=0.5.991"></script>
+  <script src="emoji.js?v=0.5.991"></script>
+  <script src="debug.js?v=0.5.991"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.991"></script>
 </body>
 </html>

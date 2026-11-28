@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.990';
+const VERSION = '0.5.991';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -1023,12 +1023,10 @@ const GRADIENT = [],
   DIGIT_COLORS = [],
   LIFE_TRAIL = [],
   DIRECTION_COLOURS = {};
-// Life's colours (civilisations), as bright as the walks' rainbow in each theme (its saturation and
-// lightness), in an order that keeps them apart: up to 8 (red, blue, gold, green, violet, cyan, magenta, orange: the
-// lime too near the green below 12); the 12 bring close ones (lime, pink, indigo, teal), in the
-// order that keeps the fewest close ones side by side in all the ways 12 are laid: in turn round a Möbius
-// strip, 6 × 2 round a torus (the last pair next to the first), 3 × 4 on a square torus, 4 × 3 on the plane
-const LIFE_HUES = [2, 222, 48, 135, 275, 185, 318, 25, 90, 340, 245, 160],
+// Life's colours (civilisations), one a team (Septet's 7 at most, see TEAM_COUNTS), as bright as the walks' rainbow in
+// each theme (its saturation and lightness), in an order that keeps them apart: red, blue, gold, green, violet, cyan,
+// magenta
+const LIFE_HUES = [2, 222, 48, 135, 275, 185, 318],
   LIFE_COLOURS = [];
 let GREY;
 // a ramp of #rrggbb stops read at f, 0 its first, 1 its last
@@ -10480,10 +10478,10 @@ VARIANTS.elementarySquares = {
 VARIANT_ICONS.elementarySquares = VARIANT_ICONS.lifeSquares;
 NAV.elementarySquares = ['Elementary', NAV.lifeSquares[1], NAV.lifeSquares[2], 'Wolfram', ''];
 const MODE_TABS = [
-  ['Explore', 'search', "Life's grids to look at, each cell coloured by its neighbours, its sides or its distance"],
   ['Life', 'glider', 'Cells born and dying by their neighbours, generation after generation'],
   ['Walk', 'compass', "A path, each step the number's next digit"],
   ['Ant', 'ant', "A creature on the cells, turned by each cell's colour, by its rule or by the digits"],
+  ['Explore', 'search', "Life's grids to look at, each cell coloured by its neighbours, its sides or its distance"],
   ['Rewind', 'reversible', 'Rules on blocks of cells that play backwards as well: nothing is ever lost'],
   [
     'Replicators',
@@ -20518,7 +20516,7 @@ function buildCellsWalk(seq, variant, ahead = new Uint8Array(0)) {
  * with one walker left, the winner (none: a draw), or as the digits end: the longest wins (as long: a draw). Along the edges
  * a body is drawn as a line along its edges, as a walk's path. The walks are made as the battle is first played
  * (battlePlayer), then replayed to the step shown. */
-let walkTeams = 1; // a walk's teams: 1 Solo, 2 Duel, 3 Trio… 12 Dozen (as Life's, see renderTeams; which, see battleCounts)
+let walkTeams = 1; // a walk's teams: 1 Solo, 2 Duel, 3 Trio… 7 Septet (as Life's, see renderTeams; which, see battleCounts)
 let battleRule = 0; // a battle's way with an enemy's body as picked: its place in BATTLE_RULES, 0 the first, by default; the one played, see battleRuleInUse
 // its choice (one tab group under the teams), in the tab's order (its place its number: a link's br=, pe= before v0.4.458): its word, its name, its picture (a red head and a blue body
 // or land), its words; Cut, Land and Land no collision anywhere (Land along the edges lines, on cells painted), the other
@@ -23544,21 +23542,8 @@ function countSeed(L) {
   }
   L.seedBlue = L.seedByColour[2] ?? 0;
 }
-// the civilisations' colours (1, 2… : red, blue, gold, green, violet, orange) and their names
-const LIFE_COLOUR_NAMES = [
-  'red',
-  'blue',
-  'gold',
-  'green',
-  'violet',
-  'cyan',
-  'magenta',
-  'orange',
-  'lime',
-  'pink',
-  'indigo',
-  'teal',
-]; // (see LIFE_HUES)
+// the civilisations' colours' names (1, 2… : red, blue, gold, green, violet, cyan, magenta)
+const LIFE_COLOUR_NAMES = ['red', 'blue', 'gold', 'green', 'violet', 'cyan', 'magenta']; // (see LIFE_HUES)
 // in colours, the colour of each state from 1: alive in its colour, then fainter at each dying stage
 // a dying cell's share of its colour left at its stage (1 … C − 2), faded towards the ground: its light going out with it
 // (see lampLight), Solo's as a team's
@@ -29101,15 +29086,14 @@ function planeShape(kind, W, outline = outlineOf(kind)) {
   const near = [...mids.keys()].filter((t) => size(mids[t]) <= R).sort((p, q) => size(mids[p]) - size(mids[q])),
     out = new Set([...mids.keys()].filter((t) => size(mids[t]) > R));
   const rings = [],
-    cells = []; // (rings: each its first, its cells, 1 if its first is on the corner's way: its mirror's, see planeSlices; how far out)
+    cells = []; // (rings: each its first, its cells, how far out)
   near.forEach((t, i) => {
-    if (!i || size(mids[t]) - size(mids[near[i - 1]]) > 1e-4) rings.push([i, 0, 0, size(mids[t])]);
+    if (!i || size(mids[t]) - size(mids[near[i - 1]]) > 1e-4) rings.push([i, 0, size(mids[t])]);
     rings.at(-1)[1]++;
   });
   for (const g of rings) {
     const ring = near.slice(g[0], g[0] + g[1]).sort((p, q) => way(p) - way(q));
     cells.push(...ring);
-    g[2] = way(ring[0]) < 2e-4 ? 1 : 0;
   }
   const inside = new Set(cs.flatMap((P, t) => (out.has(t) ? [] : P.map((p) => pointKey(...p)))));
   const walls = [...out]
@@ -30215,9 +30199,9 @@ const lifeRuleNow = () => {
   const body = ruleBody(lifeRuleAsked());
   return parseRule(lifeTeams === 1 ? body : `${body}${lifeTeams === 2 ? '/Immigration' : `/Colours${lifeTeams}`}`);
 };
-// The colours, as blocks: one (black), or 2, 3, 4, 5, 6, 7, 8, 9, 10, 12 civilisations, each block its colours in
+// The colours, as blocks: one (black), or 2 to 7 civilisations, each block its colours in
 // a cols × rows grid; a block greyed when the figure has no fair spots for that many (see teamsFit)
-const TEAM_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+const TEAM_COUNTS = [1, 2, 3, 4, 5, 6, 7];
 // out of the menu's graph (see OFF_GRAPH): a team count, Life's or a battle's, no edge since v0.5.690; its search went
 // through every other setup, 7 s a first hover on Octet (2026-11-26)
 for (const k of TEAM_COUNTS)
@@ -30231,10 +30215,6 @@ const TEAM_GRID = {
   5: [5, 1],
   6: [3, 2],
   7: [7, 1],
-  8: [4, 2],
-  9: [3, 3],
-  10: [5, 2],
-  12: [4, 3],
 };
 // a torus's colour blocks: a round the ring, b round the tube, as square as can be on the torus as seen (its
 // ring 1 / TORUS_TUBE times as long as its tube): 12 colours 6 × 2 rather than 4 × 3; of those whose b divides its rows
@@ -30312,7 +30292,7 @@ const fitTeams = () => {
 };
 const teamBlock = (k, newcomer = false, cs = k === 1 ? [LIFE_ALIVE] : LIFE_COLOURS.slice(0, k)) => {
   // (its colours squares all, as many a row as their blocks, else as near a square: 5, 3 and 2, a hole; newcomer: its last one's outline only, Newcomer's; cs: other colours, Earth's)
-  const cols = { 5: 3, 7: 4, 10: 4 }[k] ?? TEAM_GRID[k][0],
+  const cols = { 5: 3, 7: 4 }[k] ?? TEAM_GRID[k][0],
     rows = Math.ceil(k / cols);
   return `<svg viewBox="0 0 ${cols} ${rows}" aria-hidden="true">${cs.map((c, i) => (newcomer && i === k - 1 ? `<rect x="${(i % cols) + 0.1}" y="${Math.floor(i / cols) + 0.1}" width="0.8" height="0.8" fill="none" stroke="${c}" stroke-width="0.2"/>` : `<rect x="${i % cols}" y="${Math.floor(i / cols)}" width="1" height="1" fill="${c}"/>`)).join('')}</svg>`;
 };
@@ -30324,10 +30304,6 @@ const TEAM_NAMES = {
   5: 'Quintet',
   6: 'Sextet',
   7: 'Septet',
-  8: 'Octet',
-  9: 'Nonet',
-  10: 'Decet',
-  12: 'Dozen',
 }; // one colour, then battles
 // a disc's first mirror's way, by its construction: de Bruijn's multigrids' (Ammann's, Rhombs 12 and 14: a family's
 // normal's half, π over its turns, see DEBRUIJN), Penrose's wheel's spokes' (see PENROSE_SPOKE); its slices start there
@@ -30510,7 +30486,7 @@ function renderTeams() {
       ]
         .map(
           ([x, y], i) =>
-            `<rect x="${x}" y="${y}" width="1" height="1" fill="${LIFE_COLOURS[[0, 4, 2, 6, 5, 1, 7, 3][i]]}"/>`,
+            `<rect x="${x}" y="${y}" width="1" height="1" fill="${LIFE_COLOURS[(3 * i) % LIFE_COLOURS.length]}"/>`, // (a stride prime to their count: each colour once, the first again last)
         )
         .join('')}</svg>`,
       text: 'Mixed',
@@ -33309,7 +33285,7 @@ function bordersOf(L, a) {
  */
 
 /* ---- 9.1 The hunt's runs, its zones, its results ------------------------------------------ */
-/* Life in 1 to 12 colours, on any grid, one hunt: on and on until stopped, one start in 3 at random in
+/* Life in 1 to 7 colours, on any grid, one hunt: on and on until stopped, one start in 3 at random in
  * the zone, the others a tweak of one of the 8 best (1 to 3 cells changed; patterns: one colour's);
  * the 8 best kept. The zone: see huntPlan (the whole grid as dense as said, patches of a radius,
  * patterns), each colour in its part. A zone with at most 20,000 starts has them all tried (the true
@@ -34206,7 +34182,7 @@ const patchSpots = (surface, K) => {
 // each cell to its nearest spot. Spots: on the plane, the middles of a lattice of k blocks (or, for
 // a rule whose colours must start side by side, touching patches round the middle); on a torus, a
 // lattice; on a solid, its colouring's spots (see colouring); one colour, the middle or the front
-// With dead edges and 3, 6, 8 or 12 colours (not halves or quarters; in a circle or a hexagon, any): slices round the middle, the cells by their
+// With dead edges and 3, 5, 6 or 7 colours (not halves or quarters; in a circle or a hexagon, any): slices round the middle, the cells by their
 // angle from it, as many in each (a colour from the middle out to the wall, as much wall as the others); a slice's
 // spot: its cell nearest halfway out along its middle angle. Kept per grid
 let sliceMemo = null;
@@ -34253,23 +34229,15 @@ function planeSlices(K) {
   // the cells on the lines between them no one's either: all as many)
   const halves = shape && figureTurns(kind) % K !== 0,
     byCells = !shape || figureTurns(kind) === 1; // (no turns, a hat's, a spectre's, a pinwheel's: as many cells each, round its middle)
-  const byRings = shape?.rings && !across && (6 % K === 0 || K === 12),
+  const byRings = shape?.rings && !across && 6 % K === 0,
     off = byRings && ((Math.round((from + 1e-4 - shape.corner) / (Math.PI / 3)) % 6) + 6) % 6;
   if (byRings) {
     // a hexagon's, by its rings (see planeShape): a slice its sixths' share of each, from the sixth from's corner starts (off)
     part.fill(-1);
-    for (const [a, len, on] of shape.rings)
+    for (const [a, len] of shape.rings)
       for (let i = 0, s = len / 6; len > 1 && i < len; i++) {
-        const j = (i - off * s + len) % len,
-          q = Math.floor(j / s),
-          c = (j % s) - on,
-          cnt = s - on; // (its sixth; in it, past its cell on the corner's way)
-        part[a + i] =
-          K <= 6
-            ? Math.floor((q * K) / 6)
-            : c < 0 || (cnt % 2 && c === (cnt - 1) / 2)
-              ? -1
-              : 2 * q + (c < cnt / 2 ? 0 : 1); // (12: each sixth's halves, its cells on their lines no one's)
+        const sixth = Math.floor(((i - off * s + len) % len) / s); // (from the sixth from's corner)
+        part[a + i] = Math.floor((sixth * K) / 6);
       }
   } else if (!byCells)
     angle.forEach((a, t) => {
@@ -34288,7 +34256,7 @@ function planeSlices(K) {
   }
   // the patches' spots evenly round the middle, a slice's angle apart (not each in its slice: on a grid far from round,
   // its slices' middles bunch up), the cell nearest each; a hexagon's, its slices' middles on its first ring halfway out
-  const half = byRings && shape.rings.find((g) => g[3] >= shape.rings.at(-1)[3] / 2);
+  const half = byRings && shape.rings.find((g) => g[2] >= shape.rings.at(-1)[2] / 2);
   const spots = Array.from({ length: K }, (_, i) => {
     if (half) {
       const [a, len] = half;
@@ -34642,7 +34610,7 @@ const FIGURE_PARTS = {
       return (walk.plane.pieces ??= typedOf(Int32Array, n, (t) => Math.floor((t * K) / n))); // (once a grid: its middles kept by it, see partMiddles)
     },
   },
-  // a walled grid in a hexagon or a disc, or of 3, 6, 8 or 12 colours: its slices round the middle (see planeSlices)
+  // a walled grid in a hexagon or a disc, or of 3, 5, 6 or 7 colours: its slices round the middle (see planeSlices)
   slices: { fits: (K, { variant }) => wallFits(K, variant.plane), parts: (K) => planeSlices(K).part },
   // a walled rectangle: its blocks, cols × rows (see teamGrid)
   blocks: {
@@ -42674,8 +42642,8 @@ function stepPalette(D) {
   D.keys.pal = key;
 }
 function battlePalette(D) {
-  const colours = Array.from({ length: 12 }, (_, s) => teamColour(s)),
-    key = `battle|${colours}`; // (as the theme makes them: a battle's 12 at most)
+  const colours = LIFE_COLOURS.map((_, s) => teamColour(s)),
+    key = `battle|${colours}`; // (as the theme makes them: a team each)
   if (D.keys.pal === key) return;
   const pal = new Uint8Array(4 * 256);
   colours.forEach((c, k) => pal.set([...rgbCached(c), 255], 4 * k));

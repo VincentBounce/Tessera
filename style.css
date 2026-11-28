@@ -1412,7 +1412,7 @@ button.active .bubble.active {
 } /* a hunt result's light: green, orange, red */
 .colour-blocks button svg {
   border-radius: 3px;
-} /* 1 to 12 colours: a block each, as the shapes' tiles */
+} /* 1 to 7 colours: a block each, as the shapes' tiles */
 .colour-blocks button:disabled {
   opacity: 0.3;
 }

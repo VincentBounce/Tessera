@@ -15,10 +15,10 @@ Every rule below binds the new one as much as its parts alike:
 - **A colour's block square, never stretched** (`ringLength`): every ring's length is the one that makes each colour's
   block as long round as across, when that is 20 % shorter to 60 % longer than its usual, else its usual; then a whole
   count of its tiling's copies, as its twist allows.
-  - Torus: blocks a × b as square as can be on the torus as seen (12: 6 × 2, not 4 × 3), b dividing its rows first
+  - Torus: blocks a × b as square as can be on the torus as seen, b dividing its rows first
     (`torusBlocks`).
-  - Möbius strip: its K stretches of its loop (2L) each W long (`stripSteps`); its width `MOBIUS_WIDTH` = 1.05 ≈ 4π / 12,
-    so that Dozen's 12 stretches are square unstretched; a reversible rule's length even.
+  - Möbius strip: its K stretches of its loop (2L) each W long (`stripSteps`); its width `MOBIUS_WIDTH` = 1.05 ≈ 4π / 12
+    (set for Dozen's 12 stretches, till v0.5.990); a reversible rule's length even.
   - Klein bottle: its K slices along, each square (`kleinLength`).
 - **Globe:** each band a multiple of K, at least K × ⌈12 / K⌉ columns, no cell narrower than 1 / √2 of its height
   (`globeBands`).
@@ -149,7 +149,7 @@ tiling, as `ringColours` makes it today) and round its tube by a whole period ac
   the equator swapping the two discs: **K divides n, or twice a divisor** (Flower 6: 2, 3, 6 measured, and 4, 12 with the half turn, to measure). Today every K is
   offered by lunes dealt out as many cells each:
   [Flower 6 sphere in 5](http://localhost:8321/#mode=life&shape=rosettes&tiling=flower6&teams=5), lunes of 93 and 94
-  cells, alike in number only, and long: Dozen's 12 lunes, pole to pole, are thin as threads.
+  cells, alike in number only, and long.
 
 <p align="center"><br>* * *</p>
 
@@ -168,7 +168,7 @@ The same rule, the plane's groups:
 
 Today (`teamsFairOwn`, `teamsFair`, `planeSlices`, `TEAM_GRID`): on a torus, blocks `TEAM_GRID` (cols × rows); with walls,
 halves and quarters in blocks (2 and 4), else slices round the middle, K dividing the grid's n or K = 2n where it
-mirrors, then 8, 10 and 12 from their halves. Measured in the app (2026-11-19, v0.5.403):
+mirrors. Measured in the app (2026-11-19, v0.5.403):
 
 - **Torus, blocks stretched.** `TEAM_GRID` sets 2, 3, 5 and 7 as 1 row, 10 as 5 × 2:
   [Squares in 7](http://localhost:8321/#mode=life&shape=squares&teams=7) are 7 strips of 49 × 7 cells (343 each), 7 times
@@ -178,11 +178,6 @@ mirrors, then 8, 10 and 12 from their halves. Measured in the app (2026-11-19, v
 - **Offered, not alike:**
   - [Hexagons in a rectangle, Trio](http://localhost:8321/#mode=life&shape=hex&gridWalls=1&gridOutline=square&teams=3),
     3 slices of 780 cells (Sextet too): the rectangle has no third turn, so they are alike in number only.
-  - [Florets walled, Dozen](http://localhost:8321/#mode=life&shape=florets&gridWalls=1&teams=12), 12 slices of 135
-    cells, and Snub tri, Twist tri and Demi 20 the same: chiral, no mirror, so no group of 12; 12 comes from 6 by the
-    halving of `teamsFair`, each half the mirror of the next.
-  - [Pythagoras walled, Octet](http://localhost:8321/#mode=life&shape=pythagoras&gridWalls=1&teams=8), 281 to 282 cells,
-    and Snub square and Dual 16 the same: chiral, C4, 8 from 4 by that halving.
   - [Hats in 5](http://localhost:8321/#mode=life&shape=hats&teams=5) (370 and 369 cells), and every K on Spectre,
     Pinwheel and Tübingen: no turn at all, so Solo only by the rule; dealt out as many cells. **Kept as the one admitted
     exception** (decided 2026-11-19): a grid with no turn takes any K, its parts slices of as many cells round its
@@ -192,11 +187,8 @@ mirrors, then 8, 10 and 12 from their halves. Measured in the app (2026-11-19, v
     across the middle, a quarter between them (the six-fold mirrored grids alike).
   - [Penrose, Duel](http://localhost:8321/#mode=life&shape=penrose&teams=2) (and Kites & darts): one mirror, its two
     halves.
-  - [Rhombs 12, Octet](http://localhost:8321/#mode=life&shape=rhombs12&teams=8): D4 in its D12.
-- **Never possible on a walled grid that repeats: 9** (no turn of order 9 nor 3 × 3): never offered there, right.
 
-The parts of a walled figure are slices from the middle to the wall: the gathered shape for its turns. Dozen's are long,
-30° each, as any group of 12 turns makes them.
+The parts of a walled figure are slices from the middle to the wall: the gathered shape for its turns.
 
 <p align="center"><br>* * *</p>
 

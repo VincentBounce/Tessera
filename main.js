@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.992';
+const VERSION = '0.5.993';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -33877,14 +33877,16 @@ const PART_CHOICES = {
       if (!SOLIDS.includes(surface)) return 'Only on a solid.';
       if (k <= 1 && s.start === 'random' && s.zone === 'numbers')
         return "Not with Formula: its digits fill each colour's part.";
-      if (k === 0 && soup && !colourFaces(surface, K, apart, false))
-        return "Only where the colours' faces can lie side by side, alike.";
+      // (its colours' spots at that place: Wild's faces, else its colouring's, see fairSpots; Side by side's and Face to face's
+      // judged alike, for every start)
+      const spots = (facing) =>
+        soup
+          ? colourFaces(surface, K, apart, facing)
+          : colouring(surface, K, false, apart)?.[facing ? 'facing' : 'patch'];
+      if (k === 0 && !spots(false)) return "Only where the colours' faces can lie side by side, alike.";
       if (k === 1 && hull)
         return "Not on the irregular polyhedra: each colour's face its colouring's own (Side by side).";
-      if (
-        k === 1 &&
-        (K % 2 || !(soup ? colourFaces(surface, K, apart, true) : colouring(surface, K, false, apart)?.facing))
-      )
+      if (k === 1 && (K % 2 || !spots(true)))
         return 'Only with an even count of colours whose faces can stand across the centre from one another, alike.';
       if (k === 2 && !oppositeAllowed(surface, K))
         return 'Only on a solid whose colours can each lie in two opposite pieces.';

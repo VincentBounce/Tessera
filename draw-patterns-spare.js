@@ -1,6 +1,7 @@
 // Draw's patterns found and checked in the app (tools/catagolue.py, its checkPatterns), not taken in: DRAW_PATTERNS' own
-// format (see main.js), a line each, its source after it. This file is never loaded by the app: a pattern is taken in by
-// moving its line to the end of DRAW_PATTERNS (never before others: a Famous link names a rule's patterns by their place).
+// format (see main.js), a line each, its source after it. Never loaded by the app (no page, no bundle): kept beside it for
+// the searches it holds. A pattern is taken in by moving its line to the end of DRAW_PATTERNS (never before others: a Famous
+// link names a rule's patterns by their place).
 const DRAW_PATTERNS_SPARE = [
   [
     'b3s23-new-gun',

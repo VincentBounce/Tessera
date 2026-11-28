@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1003';
+const VERSION = '0.5.1004';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -18001,12 +18001,16 @@ function shapeAt(g, m) {
           y = g.verts[3 * v + 1],
           z = g.verts[3 * v + 2],
           s = 1 + m * (R0 / Math.hypot(x, y, z) - 1);
-        moved.set([x * s, y * s, z * s], 3 * v);
+        moved[3 * v] = x * s;
+        moved[3 * v + 1] = y * s;
+        moved[3 * v + 2] = z * s;
       }
-    for (let t = 0; t < n; t++) {
-      for (let q = 0; q < k; q++)
-        corners.set(moved.subarray(3 * g.poly[k * t + q], 3 * g.poly[k * t + q] + 3), 3 * (k * t + q));
-    }
+    for (let q = 0; q < k * n; q++) {
+      const c = 3 * g.poly[q];
+      corners[3 * q] = moved[c];
+      corners[3 * q + 1] = moved[c + 1];
+      corners[3 * q + 2] = moved[c + 2];
+    } // (plain numbers, as a sheet's: no array a corner, at every frame of a morph)
   }
   // per tile: centre, normal (Newell's, see newellNormal), the farthest corner; plain numbers, no arrays,
   // as this runs at every frame of a morph
@@ -42039,8 +42043,13 @@ function gpuSurface(paint, path) {
     n = g.n;
   const surfaceKey = `${n}|${k}|${R}|${sh.m}|${g.verts.length}|${walk.surface.torus ? g.nu + 'x' + g.nv : ''}`;
   if (D.keys.surface !== surfaceKey || D.keys.surfaceMesh !== g) {
-    const pos = new Float32Array(3 * k * n),
-      nrm = new Float32Array(3 * k * n);
+    // (its arrays kept from one frame to the next while their sizes are the same: written to the card at once, see gpuBuffer;
+    // made again at each frame of a morph, tens of MB thrown away a frame on the globe till v0.5.1004)
+    const kept = (name, length) =>
+      D.cpu[name]?.length === length ? D.cpu[name] : (D.cpu[name] = new Float32Array(length));
+    D.cpu ??= {};
+    const pos = kept('pos', 3 * k * n),
+      nrm = kept('nrm', 3 * k * n);
     for (let t = 0; t < n; t++)
       for (let q = 0; q < k; q++) {
         const i = 3 * (k * t + q);
@@ -42056,9 +42065,9 @@ function gpuSurface(paint, path) {
     gpuBuffer('nrm', nrm);
     const edges = surfaceEdges(g),
       E = edges.length / 4,
-      ends = new Float32Array(6 * E),
-      n1 = new Float32Array(ends.length),
-      n2 = new Float32Array(ends.length);
+      ends = kept('ends', 6 * E),
+      n1 = kept('n1', 6 * E),
+      n2 = kept('n2', 6 * E);
     for (let e = 0; e < E; e++) {
       // (plain numbers, no arrays: this runs at every frame of a morph, a million edges and more)
       const i = 3 * edges[4 * e],

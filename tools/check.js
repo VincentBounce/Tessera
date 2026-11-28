@@ -337,7 +337,7 @@
       return `${p[1]}|${forms.sort()[0]}`;
     };
     const seen = new Map();
-    for (const p of DRAW_PATTERNS.filter((q) => typeof q[4] === 'string')) {
+    for (const p of LIFE_PATTERNS.filter((q) => typeof q[4] === 'string')) {
       const k = form(p),
         q = seen.get(k),
         both = q?.[2].filter((rule) => p[2].includes(rule)) ?? [];

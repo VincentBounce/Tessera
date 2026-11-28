@@ -1,7 +1,7 @@
 # Draw's patterns for the app's square rules, from outside: Catagolue's census (apgsearch's objects found in random soups,
 # https://catagolue.hatsya.com) for the ships, and Golly's pattern folders for the guns, methuselahs and replicators; the small
 # ones only (40 cells, a 20 × 20 box at most; Golly's 60 and 40). Each a candidate, checked in the app before it joins
-# DRAW_PATTERNS (see tools/patternsCheck.js).
+# LIFE_PATTERNS (see tools/patternsCheck.js).
 #   python3 tools/catagolue.py [rule …]   (the app's square rules by default; out: _To delete/catagolue-candidates.json)
 import json, os, re, sys, urllib.request
 
@@ -122,7 +122,7 @@ def golly_file(path):
     return rule, cells
 
 KINDS = [('Gun', r'gun'), ('Replicator', r'replicat'), ('Methuselah', r'methuselah|/Methuselahs/'),
-         ('Spaceship', r'ship|glider|/Spaceships/'), ('Puffer', r'puffer|/Puffers/'), ('Infinite_growth', r'seed|grow|/Breeders/')]  # (LifeWiki's titles, as DRAW_PATTERNS' types)
+         ('Spaceship', r'ship|glider|/Spaceships/'), ('Puffer', r'puffer|/Puffers/'), ('Infinite_growth', r'seed|grow|/Breeders/')]  # (LifeWiki's titles, as LIFE_PATTERNS' types)
 
 def golly(rules):
     out = []

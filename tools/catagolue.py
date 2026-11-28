@@ -1,7 +1,7 @@
-# Draw's patterns for the app's square rules, from outside: Catagolue's census (apgsearch's objects found in random soups,
-# https://catagolue.hatsya.com) for the ships, and Golly's pattern folders for the guns, methuselahs and replicators; the small
-# ones only (40 cells, a 20 × 20 box at most; Golly's 60 and 40). Each a candidate, checked in the app before it joins
-# LIFE_PATTERNS (see tools/patternsCheck.js).
+# Life's patterns for the app's square rules, from outside: Catagolue's census (apgsearch's objects found in random soups,
+# https://catagolue.hatsya.com) for the ships, oscillators and still lifes, and Golly's pattern folders for the guns,
+# methuselahs and replicators; the small ones only (40 cells, a 20 × 20 box at most; Golly's 60 and 40). Each a candidate, checked in the app before it joins
+# LIFE_PATTERNS (see checkPatterns in tools/check.js).
 #   python3 tools/catagolue.py [rule …]   (the app's square rules by default; out: _To delete/catagolue-candidates.json)
 import json, os, re, sys, urllib.request
 
@@ -58,8 +58,9 @@ def rle(cells):
 def box(cells):
     return max(max(c[0] for c in cells) - min(c[0] for c in cells), max(c[1] for c in cells) - min(c[1] for c in cells)) + 1
 
-# a rule's census objects of a class (xq: its spaceships; xp: its oscillators), the most found first, the small ones only
-KIND_OF_CLASS = {'xq': 'Spaceship', 'xp': 'Oscillator'}
+# a rule's census objects of a class (xq: its spaceships; xp: its oscillators; xs: its still lifes), the most found first, the
+# small ones only
+KIND_OF_CLASS = {'xq': 'Spaceship', 'xp': 'Oscillator', 'xs': 'Still_life'}
 def census_objects(rule, cls):
     try:
         text = urllib.request.urlopen(f'https://catagolue.hatsya.com/textcensus/{census_name(rule)}/C1', timeout=60).read().decode()
@@ -72,7 +73,7 @@ def census_objects(rule, cls):
         if cells and len(cells) <= SHIP_CELLS and box(cells) <= SHIP_BOX:
             found.append((int(count), code, cells))
     found.sort(key=lambda f: -f[0])
-    return [{'rule': rule, 'kind': KIND_OF_CLASS[cls], 'period': int(code[2:code.index('_')]), 'name': object_name(rule, code),
+    return [{'rule': rule, 'kind': KIND_OF_CLASS[cls], 'period': 1 if cls == 'xs' else int(code[2:code.index('_')]), 'name': object_name(rule, code),
              'source': f'Catagolue {code} (found {count:,} times)', 'cells': len(cells), 'rle': rle(cells)}
             for count, code, cells in found[:SHIPS_A_RULE]]
 

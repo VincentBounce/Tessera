@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.996';
+const VERSION = '0.5.997';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -25786,6 +25786,29 @@ const LIFE_PATTERNS = [
   ['b3s23-tub', 'square', ['B3/S23'], 'Tub', '.A$A.A$.A!', '', 'Still_life'], // (LifeWiki's archive, checked in the app: period 1)
   ['b3s23-pond', 'square', ['B3/S23'], 'Pond', '.2A$A2.A$A2.A$.2A!', '', 'Still_life'], // (LifeWiki's archive, checked in the app: period 1)
   ['b3s23-long-boat', 'square', ['B3/S23'], 'Long boat', '.A$A.A$.A.A$2.2A!', '', 'Still_life'], // (LifeWiki's archive, checked in the app: period 1)
+  ['b36s23-block', 'square', ['B36/S23'], 'Block', '2A$2A!', '', 'Still_life'], // (Catagolue xs4_33, found 5,147,810,660 times; checked in the app: period 1)
+  ['b36s23-tub', 'square', ['B36/S23'], 'Tub', '.A$A.A$.A!', '', 'Still_life'], // (Catagolue xs4_252, found 276,087,395 times; checked in the app: period 1)
+  ['b3s2-i34q-block', 'square', ['B3/S2-i34q'], 'Block', '2A$2A!', '', 'Still_life'], // (Catagolue xs4_33, found 10,193,099,846 times; checked in the app: period 1)
+  ['b2i34cs2-i3-block', 'square', ['B2i34c/S2-i3'], 'Block', '2A$2A!', '', 'Still_life'], // (Catagolue xs4_33, found 134,781,093 times; checked in the app: period 1)
+  ['g4b2s345-xs5-272', 'square', ['B2/S345/C4'], 'Still life', '.A$3A$.A!', '', 'Still_life'], // (Catagolue xs5_272, found 1,478 times; checked in the app: period 1)
+  ['b36s23-boat', 'square', ['B36/S23'], 'Boat', '.2A$A.A$.A!', '', 'Still_life'], // (Catagolue xs5_253, found 1,265,793,539 times; checked in the app: period 1)
+  ['b3s2-i34q-boat', 'square', ['B3/S2-i34q'], 'Boat', '.2A$A.A$.A!', '', 'Still_life'], // (Catagolue xs5_253, found 1,228,666,342 times; checked in the app: period 1)
+  ['b2i34cs2-i3-boat', 'square', ['B2i34c/S2-i3'], 'Boat', '.2A$A.A$.A!', '', 'Still_life'], // (Catagolue xs5_253, found 23,269,775 times; checked in the app: period 1)
+  ['b36s23-beehive', 'square', ['B36/S23'], 'Beehive', '.A$A.A$A.A$.A!', '', 'Still_life'], // (Catagolue xs6_696, found 2,229,702,184 times; checked in the app: period 1)
+  ['b3s2-i34q-beehive', 'square', ['B3/S2-i34q'], 'Beehive', '.A$A.A$A.A$.A!', '', 'Still_life'], // (Catagolue xs6_696, found 5,375,371,330 times; checked in the app: period 1)
+  ['b2i34cs2-i3-beehive', 'square', ['B2i34c/S2-i3'], 'Beehive', '.A$A.A$A.A$.A!', '', 'Still_life'], // (Catagolue xs6_696, found 68,671,336 times; checked in the app: period 1)
+  ['b2i34cs2-i3-ship', 'square', ['B2i34c/S2-i3'], 'Ship', '2A$A.A$.2A!', '', 'Still_life'], // (Catagolue xs6_356, found 8,653,057 times; checked in the app: period 1)
+  ['b36s23-loaf', 'square', ['B36/S23'], 'Loaf', '.2A$A2.A$.A.A$2.A!', '', 'Still_life'], // (Catagolue xs7_2596, found 1,278,376,883 times; checked in the app: period 1)
+  ['b3s2-i34q-loaf', 'square', ['B3/S2-i34q'], 'Loaf', '.2A$A2.A$.A.A$2.A!', '', 'Still_life'], // (Catagolue xs7_2596, found 1,902,190,338 times; checked in the app: period 1)
+  ['b2i34cs2-i3-loaf', 'square', ['B2i34c/S2-i3'], 'Loaf', '.2A$A2.A$.A.A$2.A!', '', 'Still_life'], // (Catagolue xs7_2596, found 20,114,755 times; checked in the app: period 1)
+  ['g4b2s345-xs8-27e4', 'square', ['B2/S345/C4'], 'Still life', '.A$3A$.3A$2.A!', '', 'Still_life'], // (Catagolue xs8_27e4, found 14 times; checked in the app: period 1)
+  ['b36s23-pond', 'square', ['B36/S23'], 'Pond', '.2A$A2.A$A2.A$.2A!', '', 'Still_life'], // (Catagolue xs8_6996, found 94,874,437 times; checked in the app: period 1)
+  ['b3s2-i34q-mango', 'square', ['B3/S2-i34q'], 'Mango', '.A$A.A$A2.A$.A.A$2.A!', '', 'Still_life'], // (Catagolue xs8_69ic, found 845,337,992 times; checked in the app: period 1)
+  ['b3s2-i34q-pond', 'square', ['B3/S2-i34q'], 'Pond', '.2A$A2.A$A2.A$.2A!', '', 'Still_life'], // (Catagolue xs8_6996, found 811,431,656 times; checked in the app: period 1)
+  ['b2i34cs2-i3-pond', 'square', ['B2i34c/S2-i3'], 'Pond', '.2A$A2.A$A2.A$.2A!', '', 'Still_life'], // (Catagolue xs8_6996, found 8,045,525 times; checked in the app: period 1)
+  ['g4b2s345-xs10-272272', 'square', ['B2/S345/C4'], 'Still life', '.A2.A$6A$.A2.A!', '', 'Still_life'], // (Catagolue xs10_272272, found 4 times; checked in the app: period 1)
+  ['g4b2s345-xs12-4ere4', 'square', ['B2/S345/C4'], 'Still life', '2.A$.3A$2A.2A$.3A$2.A!', '', 'Still_life'], // (Catagolue xs12_4ere4, found 3 times; checked in the app: period 1)
+  ['g4b2s345-xs14-2viz4f4', 'square', ['B2/S345/C4'], 'Still life', '.A$3A$.A$.A$.2A$.A$.A$3A$.A!', '', 'Still_life'], // (Catagolue xs14_2viz4f4, found 2 times; checked in the app: period 1)
 ];
 // whether a solid's start can be copied through its centre (Doubled, see START_PLACES): in colours, each colour's copy on its
 // own part, by the colouring its parts are of (a hull solid's, its colours each holding their faces' opposites, see

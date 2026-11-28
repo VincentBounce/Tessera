@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1002';
+const VERSION = '0.5.1003';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23783,30 +23783,59 @@ function dsatur(count, eachNeighbour) {
   const order = [],
     colour = new Uint8Array(count),
     seen = new Uint32Array(count), // (each node's neighbours' colours so far, as bits)
-    bound = Array.from({ length: 33 }, () => new Set()); // (the nodes not coloured, by how many colours their neighbours have)
+    bound = dsaturBuckets(count, 33); // (the nodes not coloured, by how many colours their neighbours have)
   const colours = (bits) => {
     let k = 0;
     for (; bits; bits &= bits - 1) k++;
     return k;
   };
-  for (let a = 0; a < count; a++) bound[0].add(a);
+  for (let a = 0; a < count; a++) bound.add(0, a);
   for (let most = 0; order.length < count;) {
-    while (most > 0 && !bound[most].size) most--;
-    const a = bound[most].values().next().value;
-    bound[most].delete(a);
+    while (most > 0 && !bound.size[most]) most--;
+    const a = bound.first(most);
+    bound.delete(a);
     order.push(a);
     let k = 1;
     while (seen[a] & (1 << k)) k++;
     colour[a] = k;
     eachNeighbour(a, (b) => {
       if (colour[b] || seen[b] & (1 << k)) return;
-      bound[colours(seen[b])].delete(b);
+      bound.delete(b);
       seen[b] |= 1 << k;
-      bound[colours(seen[b])].add(b);
+      bound.add(colours(seen[b]), b);
       most = Math.max(most, colours(seen[b]));
     });
   }
   return { order, colour };
+}
+// DSatur's buckets: each a list of nodes in the order they came in, as a Set's (its first the one there the longest), its
+// first found at once: a node's entries stamped, an entry stale once its node left or came in again (dropped as the list's
+// head passes it). Sets' first after many deletions walks past every deleted one: 6.7 s on the Menger sponge's 336,384
+// cells till v0.5.1003, 0.1 s so
+function dsaturBuckets(count, n) {
+  const queue = Array.from({ length: n }, () => []),
+    head = new Int32Array(n),
+    size = new Int32Array(n),
+    where = new Int8Array(count).fill(-1),
+    stamp = new Uint32Array(count);
+  return {
+    size,
+    add(s, a) {
+      where[a] = s;
+      queue[s].push(a, ++stamp[a]);
+      size[s]++;
+    },
+    delete(a) {
+      if (where[a] < 0) return;
+      size[where[a]]--;
+      where[a] = -1;
+    },
+    first(s) {
+      const q = queue[s];
+      while (where[q[head[s]]] !== s || stamp[q[head[s]]] !== q[head[s] + 1]) head[s] += 2;
+      return q[head[s]];
+    },
+  };
 }
 // a small graph's colours, 1 to P, no two neighbours alike: in DSatur's order, each node its first colour free of those
 // before it, back to the last with another free when none is (a search, complete, as long as the graph is small: a solid's

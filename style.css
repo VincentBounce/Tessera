@@ -1381,6 +1381,9 @@ button.active .bubble.active {
 .stage.drawing.refused {
   cursor: not-allowed;
 } /* (the brush cannot go there, see surfaceGhost) */
+.stage.drawing.shift-held {
+  cursor: grab;
+} /* (Shift held: the view moves, nothing drawn: the hand over any of the brush's cursors, so the last of them) */
 .draw-row {
   display: flex;
   align-items: center;

@@ -2,8 +2,8 @@
 // only classified by a simulation where its line says so (Still_life, Oscillator, Spaceship: play it before taking it in).
 // Sorted as Draw's cards: by type (PATTERN_TYPES, see main.js), then by cells, the fewest first. LIFE_PATTERNS' own
 // format (see main.js), a line each, its source after it. Never loaded by the app (no page, no
-// bundle): kept beside it for the searches it holds. A pattern is taken in by moving its line to the end of LIFE_PATTERNS
-// (never before others: a Patterns link names a rule's patterns by their place).
+// bundle): kept beside it for the searches it holds. A pattern is taken in by moving its line to its place in LIFE_PATTERNS (by type, then cells: see
+// checkPatternsOnce).
 const LIFE_PATTERNS_SPARE = [
   ['b3s23-lwss', 'square', ['B3/S23'], 'LWSS', '.A2.A$A$A3.A$4A!', 'flies, period 4', 'Spaceship'], // (LifeWiki lwss.cells: classified by a simulation, not yet played in the app)
   ['b3s23-mwss', 'square', ['B3/S23'], 'MWSS', '3.A$.A3.A$A$A4.A$5A!', 'flies, period 4', 'Spaceship'], // (LifeWiki mwss.cells: classified by a simulation, not yet played in the app)

@@ -344,6 +344,16 @@
       if (both.length) fail(`Draw's patterns: ${q[0]} and ${p[0]} alike in ${both.join(', ')}`);
       if (!q) seen.set(k, p);
     }
+    // and in their order on each grid: by type (PATTERN_TYPES), then cells (Draw shows them so, see LIFE_PATTERNS)
+    const last = new Map();
+    for (const p of LIFE_PATTERNS) {
+      const at = [PATTERN_TYPES.indexOf(p[6]), patternCells(p)],
+        before = last.get(p[1]);
+      if (at[0] < 0) fail(`Draw's patterns: ${p[0]}'s type ${p[6]} not in PATTERN_TYPES`);
+      if (before && (at[0] < before[0] || (at[0] === before[0] && at[1] < before[1])))
+        fail(`Draw's patterns: ${p[0]} out of order on ${p[1]} (by type, then cells)`);
+      last.set(p[1], at);
+    }
     return 1;
   }
   // every function declared once in each script: a second one of the same name replaces the first with no word (battleScore,

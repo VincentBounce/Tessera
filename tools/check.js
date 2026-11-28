@@ -2040,17 +2040,42 @@
     if (!(outs[350 + P] > outs[350])) return { words: '', why: `its box beats every ${P} gens, but nothing goes out` };
     return { words: `shoots every ${P} gens · ${formatNumber(c.cells)} cells`, why: '' };
   };
+  // cells [x, y, state] of a grid where they lie: its link's popCells (its box's top left, then its rows' RLE: A alive, B C…
+  // dying)
+  const popCellsOf = (cells) => {
+    const x0 = Math.min(...cells.map((c) => c[0])),
+      y0 = Math.min(...cells.map((c) => c[1])),
+      at = new Map(cells.map(([x, y, v]) => [`${x},${y}`, v])),
+      x1 = Math.max(...cells.map((c) => c[0])),
+      y1 = Math.max(...cells.map((c) => c[1])),
+      rows = [];
+    for (let y = y0; y <= y1; y++) {
+      let row = '';
+      for (let x = x0; x <= x1; x++) row += at.has(`${x},${y}`) ? String.fromCharCode(64 + at.get(`${x},${y}`)) : '.';
+      rows.push(row.replace(/\.+$/, '').replace(/(.)\1+/g, (m, ch) => `${m.length}${ch}`));
+    }
+    return `${x0},${y0}:${rows.join('$')}!`;
+  };
   window.checkPatterns = async (candidates) => {
     const out = [];
     for (const c of candidates) {
       // (what leaves a trail, a puffer, a rake, a gun, a growth: on a walled plane of 256 from its middle, its trail never coming round a
       // torus onto it, as it did on 96: the Puffer train settled at 732; 200 gens, before a c/2 one meets the wall, ~270)
+      // (c.shape: its grid's word, squares by default; its RLE the lattice's, laid as Draw lays it: the grid's own cells, a
+      // hexagons' rectangle's, see orientPattern)
       const trail = ['Puffer', 'Rake', 'Gun', 'Infinite_growth'].includes(c.kind),
-        link = trail
-          ? `#mode=life&shape=squares&playRule=${c.rule}&teams=1&gridSize=256&gridWalls=1&popCells=120,120:${c.rle}&popStart=draw`
-          : `#mode=life&shape=squares&playRule=${c.rule}&teams=1&gridSize=96&gridWalls=0&popCells=40,40:${c.rle}&popStart=draw`;
+        shape = c.shape ?? 'squares',
+        grid = trail
+          ? `#mode=life&shape=${shape}&playRule=${c.rule}&teams=1&gridSize=256&gridWalls=1`
+          : `#mode=life&shape=${shape}&playRule=${c.rule}&teams=1&gridSize=96&gridWalls=0`,
+        at = trail ? 120 : 40;
       await openLife('#mode=life&shape=squares&playRule=B36/S23&teams=1&gridSize=32&gridWalls=1&popStart=draw'); // (a game of its own: the same grid and rule again kept the one before's generations, its gens read again)
-      await openLife(link);
+      await openLife(`${grid}&popStart=draw`);
+      const { kind, xy } = walk.plane,
+        laid = patternAt(0, 1, orientPattern(kind, c.rle, 0, false), true, cellMiddle(kind, at, at), true).map(
+          ([t, v]) => [...xy(t), v],
+        ); // (laid as Draw lays it: moved by whole steps of its lattice, its shape kept, see brushAt)
+      await openLife(`${grid}&popCells=${popCellsOf(laid)}&popStart=draw`);
       const L = walk.life,
         start = L.seedAlive;
       lifeReset();

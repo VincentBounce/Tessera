@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.986';
+const VERSION = '0.5.987';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -12668,6 +12668,36 @@ function rotateView(w) {
   needsFull = true;
 }
 
+// the hint's lines, each [action, gesture], one that does not apply false and left out: in Draw first the mouse on the grid
+// (a click puts, a drag paints with Paint, a right-click turns the brush); then the view: Pan by the right button in 2D as
+// in 3D (a drag pans in 2D too, Shift+drag in 3D: one gesture told for all), with Shift in Draw (a drag draws there); then
+// the keys: F or a double-click fits (in Draw a double-click is two cells: F only), Escape Draw's View
+function hintLines(zoom) {
+  const draws = drawsHere(),
+    fit = draws ? 'F' : 'double-click';
+  return [
+    draws && [
+      ['Put', 'click'],
+      brush.id === 'cell' ? ['Paint', 'drag'] : !$('brushTurn').disabled && ['Turn', 'right-click'],
+    ],
+    [
+      [`Zoom ${zoom}`, 'wheel'],
+      walk.is3d && ['Rotate', draws ? 'Shift+drag' : 'drag'],
+      ['Pan', draws ? 'Shift+right-drag' : 'right-drag'],
+    ],
+    [
+      ...(walk.is3d
+        ? [
+            ['Center', fit],
+            [centersPattern() ? 'Centered pattern' : 'Default view', `${fit} again`],
+          ]
+        : [['Auto-fit', fit]]),
+      draws && ['View', 'Escape'],
+    ],
+  ]
+    .filter(Boolean)
+    .map((line) => line.filter(Boolean));
+}
 // On a solid, a walk's pattern to keep in front (see faceWalk); elsewhere the camera's default view
 const centersPattern = () => {
   const variant = VARIANTS[tabVariant()];
@@ -12817,33 +12847,11 @@ document.addEventListener('mouseover', (e) => {
     ); // (no words of its own: its name and its default; else its name, then its words under it)
   $('hint').hidden = !!el || !(e.target.tagName === 'CANVAS' && e.target.parentElement.id === 'stage'); // (the view's own layers, not a box's canvas over it)
 });
-// the hint, as the tooltips (each action in bold, then its gesture): the zoom first, against the view framed (×1: all of
-// it in view, see viewFor; ×2 twice as near), with the mouse's; the double-click's on the next line (see .hint); Pan by the
-// right button in 2D as in 3D (a drag pans there too: told the 3D way, one gesture for both)
+// the hint, as the tooltips (each action in bold, then its gesture), a line each (see hintLines): the zoom against the view
+// framed (×1: all of it in view, see viewFor; ×2 twice as near)
 function showZoom() {
   const z = view.scale / viewFor(bounds).scale,
-    x = `×${z >= 9.95 ? Math.round(z) : z.toFixed(1).replace(/\.0$/, '')}`;
-  const draws = drawsHere(), // (Draw: Shift its own, the view still while it lays)
-    lines = walk.is3d
-      ? [
-          [
-            [`Zoom ${x}`, 'wheel'],
-            ['Rotate', 'drag'],
-            ['Pan', draws ? 'right-drag' : 'right-drag or Shift+drag'],
-          ],
-          [
-            ['Center', 'double-click'],
-            [centersPattern() ? 'Centered pattern' : 'Default view', 'double-click again'],
-          ],
-        ]
-      : [
-          [
-            [`Zoom ${x}`, 'wheel'],
-            ['Pan', 'right-drag'],
-          ],
-          [['Auto-fit', 'double-click']],
-        ];
-  if (draws) lines.push([['Draw, the view still', 'Shift+click']]);
+    lines = hintLines(`×${z >= 9.95 ? Math.round(z) : z.toFixed(1).replace(/\.0$/, '')}`);
   const key = JSON.stringify(lines);
   if ($('hint').dataset.key === key) return; // (each frame of a walk: its fit grows with it)
   $('hint').dataset.key = key;
@@ -24297,7 +24305,14 @@ const DRAW_STEPS = [
 // colour) or at it
 // (a methuselah's end counted as Life counts it, its ships flying off taken away: they are named after it, as they
 // come round a torus and meet the rest, the end later there)
-const BRUSH_CELL = ['cell', '', [], 'Paint (Shift+drag)', 'o!', 'one cell, again to change its state'];
+const BRUSH_CELL = [
+  'cell',
+  '',
+  [],
+  'Paint',
+  'o!',
+  'one cell, again to change its state; a drag paints, Shift+drag moves the view',
+];
 // Paste a pattern: the pattern copied (an RLE or a plaintext file, Golly's, LifeWiki's: see rleRead) as a brush, read at each click
 // (see pasteBrush), its grid then its file's (squares, or hexagons for an RLE in H), any rule; none read yet, its card alone
 const BRUSH_PASTED = ['pasted', '', [], 'Paste a pattern', 'o!', 'an RLE or .cells copied, as the brush'];
@@ -26314,6 +26329,94 @@ const DRAW_PATTERNS = [
   ['b3s23-beacon', 'square', ['B3/S23'], 'Beacon', '2A$A$3.A$2.2A!', 'period 2 · 6 cells', 'Oscillator'], // (LifeWiki beacon.cells)
   ['b3s23-clock', 'square', ['B3/S23'], 'Clock', '2.A$A.A$.A.A$.A!', 'period 2 · 6 cells', 'Oscillator'], // (LifeWiki clock.cells)
   ['b3s23-toad', 'square', ['B3/S23'], 'Toad', '.3A$3A!', 'period 2 · 6 cells', 'Oscillator'], // (LifeWiki toad.cells)
+  ['b36s23-blinker', 'square', ['B36/S23'], 'Blinker', 'A$A$A!', 'period 2 · 3 cells', 'Oscillator'], // (Catagolue xp2_7)
+  ['b36s23-toad', 'square', ['B36/S23'], 'Toad', 'A$2A$2A$.A!', 'period 2 · 6 cells', 'Oscillator'], // (Catagolue xp2_7e)
+  ['b36s23-beacon', 'square', ['B36/S23'], 'Beacon', '2A$A$3.A$2.2A!', 'period 2 · 6 cells', 'Oscillator'], // (Catagolue xp2_318c)
+  ['b36s23-p10', 'square', ['B36/S23'], 'P10', '3A$2.A2$A.A$.2A!', 'period 10 · 8 cells', 'Oscillator'], // (Catagolue xp10_9hr)
+  [
+    'b2s345c4-oscillator',
+    'square',
+    ['B2/S345/C4'],
+    'Oscillator',
+    '.A$B.A$C3A$2.A!',
+    'period 12 · 9 cells',
+    'Oscillator',
+  ], // (Catagolue xp12_05e4_6_2)
+  [
+    'b2s345c4-oscillator-13',
+    'square',
+    ['B2/S345/C4'],
+    'Oscillator',
+    '.BC$A.A$.3A$C.A$.BA!',
+    'period 12 · 13 cells',
+    'Oscillator',
+  ], // (Catagolue xp12_24u4_8h1_0h)
+  [
+    'b2s345c4-oscillator-13-13',
+    'square',
+    ['B2/S345/C4'],
+    'Oscillator',
+    'A.A$B3AC$C.A.B$3.A!',
+    'period 12 · 13 cells',
+    'Oscillator',
+  ], // (Catagolue xp12_127a_6x6_2x4)
+  [
+    'b2s345c4-oscillator-18',
+    'square',
+    ['B2/S345/C4'],
+    'Oscillator',
+    '.A.A$B.A.B$C3AC$2.2A$2.ACB!',
+    'period 5 · 18 cells',
+    'Oscillator',
+  ], // (Catagolue xp5_05ud_6wgm_2xi)
+  ['b3s2i34q-toad', 'square', ['B3/S2-i34q'], 'Toad', 'A$2A$2A$.A!', 'period 2 · 6 cells', 'Oscillator'], // (Catagolue xp2_7e)
+  ['b3s2i34q-clock', 'square', ['B3/S2-i34q'], 'Clock', '2.A$2A$2.2A$.A!', 'period 2 · 6 cells', 'Oscillator'], // (Catagolue xp2_2a54)
+  ['b3s2i34q-p160', 'square', ['B3/S2-i34q'], 'P160', '2A$2A$.A$.A$.A!', 'period 160 · 7 cells', 'Oscillator'], // (Catagolue xp160_3v)
+  [
+    'b3s2i34q-cap-oscillator',
+    'square',
+    ['B3/S2-i34q'],
+    'Cap oscillator',
+    '.2A$A.A$A.A$.2A!',
+    'period 4 · 8 cells',
+    'Oscillator',
+  ], // (Catagolue xp4_69f)
+  [
+    'b2i34cs2i3-oscillator',
+    'square',
+    ['B2i34c/S2-i3'],
+    'Oscillator',
+    'A$A$2A$.A$.A!',
+    'period 66 · 6 cells',
+    'Oscillator',
+  ], // (Catagolue xp66_7s)
+  ['b2i34cs2i3-beacon', 'square', ['B2i34c/S2-i3'], 'Beacon', '2A$A$3.A$2.2A!', 'period 2 · 6 cells', 'Oscillator'], // (Catagolue xp2_318c)
+  ['b2i34cs2i3-toad', 'square', ['B2i34c/S2-i3'], 'Toad', 'A$2A$2A$.A!', 'period 2 · 6 cells', 'Oscillator'], // (Catagolue xp2_7e)
+  [
+    'b2i34cs2i3-oscillator-7',
+    'square',
+    ['B2i34c/S2-i3'],
+    'Oscillator',
+    '.A$2A$2.2A$2.2A!',
+    'period 4 · 7 cells',
+    'Oscillator',
+  ], // (Catagolue xp4_23cc)
+  [
+    'hexclassic-ship',
+    'hex',
+    ['B2/S34'],
+    'Spaceship',
+    '5.A$4.2A$3.A$4.A$3.A$.A2.A2$2.A$.A$2.A$A!',
+    'flies, period 14 · 12 cells',
+    'Spaceship',
+  ], // (Catagolue xq14_0ig5l3z102, on hexagons)
+  ['hexclassic-p2', 'hex', ['B2/S34'], 'P2', 'A$A!', 'period 2 · 2 cells', 'Oscillator'], // (Catagolue xp2_3, on hexagons)
+  ['hexclassic-shiplet', 'hex', ['B2/S34'], 'Shiplet', '2.A$A$.A!', 'period 2 · 3 cells', 'Oscillator'], // (Catagolue xp2_142, on hexagons)
+  ['hexclassic-p4', 'hex', ['B2/S34'], 'P4', '.A2$A$.A!', 'period 4 · 3 cells', 'Oscillator'], // (Catagolue xp4_29, on hexagons)
+  ['hexclassic-p3', 'hex', ['B2/S34'], 'P3', '.2A$A.A$2A!', 'period 3 · 6 cells', 'Oscillator'], // (Catagolue xp3_356, on hexagons)
+  ['hexlife-p2', 'hex', ['B24/S35'], 'P2', 'A$A!', 'period 2 · 2 cells', 'Oscillator'], // (Catagolue xp2_3, on hexagons)
+  ['hexlife-shiplet', 'hex', ['B24/S35'], 'Shiplet', '2.A$A$.A!', 'period 2 · 3 cells', 'Oscillator'], // (Catagolue xp2_142, on hexagons)
+  ['hexlife-p4', 'hex', ['B24/S35'], 'P4', '2A$.A$.2A!', 'period 4 · 5 cells', 'Oscillator'], // (Catagolue xp4_1eg, on hexagons)
 ];
 // whether a solid's start can be copied through its centre (Doubled, see START_PLACES): in colours, each colour's copy on its
 // own part, by the colouring its parts are of (a hull solid's, its colours each holding their faces' opposites, see
@@ -28886,7 +28989,6 @@ function renderDrawTools() {
     why = "Away from gen 0: its start's cells are drawn there.";
   drawToolsAway = away;
   stage.classList.toggle('drawing', drawsHere()); // (the crosshair: a click draws, see drawsHere)
-  showZoom(); // (its hint: Draw's Shift, see showZoom)
   drawGhost(); // (the brush under the pointer as a click draws now: the plane's; a surface's with its frame, see surfaceGhost)
   statsDirty = true;
   const grey = (b, own = false, ownWhy = '', on = b.classList.contains('active'), whyNot = null) =>
@@ -28913,6 +29015,7 @@ function renderDrawTools() {
 
   for (const [id, , , , from, , why] of DRAW_STEPS) grey($(id), !drawHistory[from].length, why);
   setTile($('startCells'), { greyed: population.size ? '' : 'No cell is drawn.' }); // (at any generation: back to gen 0)
+  showZoom(); // (its hint: Draw's gestures, Turn as ↻ is greyed, see hintLines)
 }
 // a disc pattern's card: its picture (see discIcon; made as it first shows, not 535 at the start)
 function discCard(b, p) {
@@ -45317,10 +45420,9 @@ stage.addEventListener(
 );
 
 let drag = null;
-stage.addEventListener('contextmenu', (e) => e.preventDefault()); // the right button drags the view
+stage.addEventListener('contextmenu', (e) => e.preventDefault()); // the right button drags the view (in Draw, turns the brush)
 stage.addEventListener('pointerdown', (e) => {
   stage.setPointerCapture(e.pointerId);
-  if (drawsHere() && e.button === 0 && e.shiftKey && !startsStroke(e)) return; // (Draw with Shift: the view still, a click lays its pattern however the pointer moved, see the click below)
   if (startsStroke(e))
     return void (stroke = {
       from: [e.clientX, e.clientY],
@@ -45330,7 +45432,8 @@ stage.addEventListener('pointerdown', (e) => {
       path: [],
       done: new Set(),
     }); // (Draw's Paint held: it paints, see strokeTo, strokeToTiles)
-  drag = { x: e.clientX, y: e.clientY, pan: !walk.is3d || e.shiftKey || e.button === 2 }; // in 3D, Shift or the right button pans
+  if (drawsHere() && !e.shiftKey) return; // (Draw: the view moved with Shift only, a click or a drag lays, see the click below)
+  drag = { x: e.clientX, y: e.clientY, pan: !walk.is3d || e.button === 2 || (e.shiftKey && !drawsHere()) }; // in 3D, the right button pans, Shift too out of Draw
   stage.classList.add('dragging');
 });
 stage.addEventListener('pointermove', (e) => {
@@ -45422,13 +45525,13 @@ const cellUnder = (x, y) => {
     ...turnPoint([(x - r.left - view.ox) / view.scale, (y - r.top - view.oy) / view.scale], -planeTurn()),
   );
 };
-// Draw's Paint held and moved (the left button; on a surface with Shift, the left alone still turning the view): a stroke,
+// Draw's Paint held and moved (the left button, without Shift: with it, the view moves): a stroke,
 // each cell it crosses painted once in the brush's colour (the eraser: dead), none skipped however fast: on the plane along
 // its way by a third of a cell, on a surface from tile to tile by the shortest way (see strokeToTiles, strokePath); a click still turns
-// one cell's state, the right button still pans
+// one cell's state
 let stroke = null;
 const startsStroke = (e) =>
-  drawsHere() && brush.id === 'cell' && e.button === 0 && (!!walk.plane || (!!walk.surface && e.shiftKey));
+  drawsHere() && brush.id === 'cell' && e.button === 0 && !e.shiftKey && (!!walk.plane || !!walk.surface);
 function strokeTo(x, y) {
   const [x0, y0] = stroke.at,
     steps = Math.ceil(Math.hypot(x - x0, y - y0) / (view.scale / 3));
@@ -45593,7 +45696,7 @@ $('drawHistoryTools').append(
   ),
 );
 $('brushTurns').append(
-  tile({ id: 'brushTurn', row: true, text: '↻ 0°', title: 'A quarter turn more' }),
+  tile({ id: 'brushTurn', row: true, text: '↻ 0°', title: 'A notch more (a right-click on the grid)' }),
   tile({ id: 'brushFlip', row: true, toggle: true, text: '⇋ Mirror', title: 'Mirrored' }),
 );
 // Clear: at any generation, back to gen 0 with no cell
@@ -45807,10 +45910,11 @@ function emojiDrawn(e) {
 let emojiList = null;
 const emojisDrawn = () => (emojiList ??= EMOJIS.filter(emojiDrawn));
 stage.addEventListener('pointerdown', (e) => {
-  drawFrom = drawsHere() && e.button === 0 ? [e.clientX, e.clientY] : null;
-}); // (its start's cells: at gen 0 only)
+  drawFrom = drawsHere() && !e.shiftKey && e.button === 0 ? [e.clientX, e.clientY] : null;
+}); // (its start's cells: at gen 0 only; with Shift, the view moves)
 stage.addEventListener('pointerup', (e) => {
-  if (!drawFrom || (!e.shiftKey && Math.hypot(e.clientX - drawFrom[0], e.clientY - drawFrom[1]) > 4)) return; // (moved: a drag of the view, but with Shift, the view still)
+  if (drawsHere() && e.button === 2 && !e.shiftKey && !$('brushTurn').disabled) return void $('brushTurn').click(); // (a right-click: the brush turned a notch)
+  if (!drawFrom || (brush.id === 'cell' && Math.hypot(e.clientX - drawFrom[0], e.clientY - drawFrom[1]) > 4)) return; // (Paint moved: a stroke, painted as it went; a pattern laid however the pointer moved)
   if (walk.surface) {
     // a surface: the tile under the pointer (see pickedTile): a cell as the plane's, a pattern laid on its face (see
     // patternOnCell; none on a cell folded over an edge, see cellPlace)

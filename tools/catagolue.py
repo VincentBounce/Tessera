@@ -58,9 +58,9 @@ def rle(cells):
 def box(cells):
     return max(max(c[0] for c in cells) - min(c[0] for c in cells), max(c[1] for c in cells) - min(c[1] for c in cells)) + 1
 
-# the ships of a rule's census: the most found first (the glider, then Life's three spaceships: a period holds several), the
-# small ones only
-def ships(rule):
+# a rule's census objects of a class (xq: its spaceships; xp: its oscillators), the most found first, the small ones only
+KIND_OF_CLASS = {'xq': 'Spaceship', 'xp': 'Oscillator'}
+def census_objects(rule, cls):
     try:
         text = urllib.request.urlopen(f'https://catagolue.hatsya.com/textcensus/{census_name(rule)}/C1', timeout=60).read().decode()
     except OSError:
@@ -68,11 +68,11 @@ def ships(rule):
     found = []
     for line in text.splitlines()[1:]:
         code, count = [p.strip('"') for p in line.split(',')]
-        cells = decode(code, int(rule.split('/C')[1]) if '/C' in rule else 2) if code.startswith('xq') else None
+        cells = decode(code, int(rule.split('/C')[1]) if '/C' in rule else 2) if code.startswith(cls) else None
         if cells and len(cells) <= SHIP_CELLS and box(cells) <= SHIP_BOX:
             found.append((int(count), code, cells))
     found.sort(key=lambda f: -f[0])
-    return [{'rule': rule, 'kind': 'Spaceship', 'period': int(code[2:code.index('_')]), 'name': object_name(rule, code),
+    return [{'rule': rule, 'kind': KIND_OF_CLASS[cls], 'period': int(code[2:code.index('_')]), 'name': object_name(rule, code),
              'source': f'Catagolue {code} (found {count:,} times)', 'cells': len(cells), 'rle': rle(cells)}
             for count, code, cells in found[:SHIPS_A_RULE]]
 
@@ -145,7 +145,7 @@ def golly(rules):
     return out
 
 rules = sys.argv[1:] or RULES
-candidates = [c for r in rules for c in ships(r)] + golly(set(rules))
+candidates = [c for r in rules for cls in KIND_OF_CLASS for c in census_objects(r, cls)] + golly(set(rules))
 out = os.path.join(ROOT, '_To delete', 'catagolue-candidates.json')
 json.dump(candidates, open(out, 'w'), indent=1)
 for r in rules:

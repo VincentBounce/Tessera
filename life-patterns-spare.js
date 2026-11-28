@@ -7370,4 +7370,60 @@ const LIFE_PATTERNS_SPARE = [
     'still · 40 cells',
     'Still_life',
   ], // (LifeWiki omnibus.cells: classified by a simulation, not yet played in the app)
+  ['b36s23-p7', 'square', ['B36/S23'], 'P7', '2A.A$.A$5.A$3.A.2A!', 'period 7 · 8 cells', 'Oscillator'], // (Catagolue xp7_13090c8)
+  ['b36s23-oscillator', 'square', ['B36/S23'], 'Oscillator', '3.A.A$4A.A$3.A.A!', 'period 2 · 9 cells', 'Oscillator'], // (Catagolue xp2_222707)
+  [
+    'b2s345c4-oscillator-21',
+    'square',
+    ['B2/S345/C4'],
+    'Oscillator',
+    '.BA$ACA.C$B.3AB$ACA.C$.BA!',
+    'period 4 · 21 cells',
+    'Oscillator',
+  ], // (Catagolue xp4_a0v44_4rwa4_4hx4)
+  [
+    'b2s345c4-oscillator-24',
+    'square',
+    ['B2/S345/C4'],
+    'Oscillator',
+    '.BC.A$A.3A.C$.2A.2AB$C.3A.A$.B.A$2.A!',
+    'period 4 · 24 cells',
+    'Oscillator',
+  ], // (Catagolue xp4_24eqf48zw1_8h1x6_0hy04)
+  ['b3s2i34q-bipole', 'square', ['B3/S2-i34q'], 'Bipole', '2A$A.A2$2.A.A$3.2A!', 'period 2 · 8 cells', 'Oscillator'], // (Catagolue xp2_31ago)
+  [
+    'b3s2i34q-oscillator',
+    'square',
+    ['B3/S2-i34q'],
+    'Oscillator',
+    'A3.A$.A.2A$.2A.A$.A3.A!',
+    'period 6 · 10 cells',
+    'Oscillator',
+  ], // (Catagolue xp6_1e4278)
+  [
+    'b2i34cs2i3-cap-oscillator',
+    'square',
+    ['B2i34c/S2-i3'],
+    'Cap oscillator',
+    '.2A$A.A$A.A$.2A!',
+    'period 4 · 8 cells',
+    'Oscillator',
+  ], // (Catagolue xp4_69f)
+  [
+    'b2i34cs2i3-oscillator-12',
+    'square',
+    ['B2i34c/S2-i3'],
+    'Oscillator',
+    '.2A$2.2A$4A$2.2A$.2A!',
+    'period 10 · 12 cells',
+    'Oscillator',
+  ], // (Catagolue xp10_4lve)
+  ['hexclassic-xp2-13', 'hex', ['B2/S34'], 'P2', '.A$2A!', 'period 2 · 3 cells', 'Oscillator'], // (Catagolue xp2_13, on hexagons)
+  ['hexclassic-xp2-145', 'hex', ['B2/S34'], 'P2', '2.A2$A.A$.A!', 'period 2 · 4 cells', 'Oscillator'], // (Catagolue xp2_145, on hexagons)
+  ['hexclassic-xp4-14g', 'hex', ['B2/S34'], 'P4', 'A$.A$2.A!', 'period 4 · 3 cells', 'Oscillator'], // (Catagolue xp4_14g, on hexagons)
+  ['hexclassic-xp4-md', 'hex', ['B2/S34'], 'P4', '.A2$2A$2A2$A!', 'period 4 · 6 cells', 'Oscillator'], // (Catagolue xp4_md, on hexagons)
+  ['hexlife-xp2-145', 'hex', ['B24/S35'], 'P2', '2.A2$A.A$.A!', 'period 2 · 4 cells', 'Oscillator'], // (Catagolue xp2_145, on hexagons)
+  ['hexlife-xp2-13', 'hex', ['B24/S35'], 'P2', '.A$2A!', 'period 2 · 3 cells', 'Oscillator'], // (Catagolue xp2_13, on hexagons)
+  ['hexlife-xp2-33', 'hex', ['B24/S35'], 'P2', '.A$2A$A!', 'period 2 · 4 cells', 'Oscillator'], // (Catagolue xp2_33, on hexagons)
+  ['hexlife-xp4-1f', 'hex', ['B24/S35'], 'P4', '.A$2A$.A$.A!', 'period 4 · 5 cells', 'Oscillator'], // (Catagolue xp4_1f, on hexagons)
 ];

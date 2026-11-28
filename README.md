@@ -239,7 +239,7 @@ A fraction's digits repeat, so its walk makes the same moves again and again: it
 - **Loops on surfaces**: [96/95](https://vincentbounce.github.io/Tessera/#mode=walk&shape=torus&tiling=squares&walkKind=turtle&on=edges&walkNumberA=96/95&maxSteps=5760&gridSize=64x160) on the square torus, [189/188](https://vincentbounce.github.io/Tessera/#mode=walk&shape=cube&tiling=squares&walkKind=turtle&on=edges&walkNumberA=189/188&maxSteps=6625&gridSize=48) round the cube, [149/148](https://vincentbounce.github.io/Tessera/#mode=walk&shape=icosahedron&tiling=triangles&walkKind=turtle&on=edges&walkNumberA=149/148&maxSteps=8641&gridSize=48) round the triangle sphere.
 - **Braids on the sphere of hexagons**: [318/305](https://vincentbounce.github.io/Tessera/#mode=walk&shape=icosahedron&tiling=hex&walkKind=turtle&on=edges&walkNumberA=318/305&maxSteps=10000&gridSize=32&walkStart=3).
 
-**[PATTERNS.md](PATTERNS.md)** lists the most striking ones walk by walk, with how they were found; the **Gallery** starts with a curated choice.
+**[FINDINGS-WALK.md](FINDINGS-WALK.md)** lists the most striking ones walk by walk, with how they were found ([FINDINGS-LIFE.md](FINDINGS-LIFE.md): Life's rules and patterns); the **Gallery** starts with a curated choice.
 
 <p align="center"><br>* * *</p>
 
@@ -289,4 +289,5 @@ python3 -m http.server 8000
 - `index.html`: page layout
 - `style.css`: styles
 - `main.js`: the formula worker, walk modes, surfaces and meshes, Game of Life and hunt, setups and gallery, and canvas rendering. Its header lists its parts.
-- `PATTERNS.md`: the regular patterns of fractions, walk by walk
+- `FINDINGS-WALK.md`: the regular patterns of fractions, walk by walk
+- `FINDINGS-LIFE.md`: Life's rules searched on each grid and the patterns found

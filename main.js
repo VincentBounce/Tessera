@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.984';
+const VERSION = '0.5.985';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24358,7 +24358,7 @@ const DRAW_PATTERNS = [
     'Spaceship',
   ],
   ['justfriends-ship', 'square', ['B2-a/S12'], 'Ship', 'o$o$bo!', 'flies diagonally, period 6 · 3 cells', 'Spaceship'],
-  // found by a search of each rule's small starts (PATTERNS.md); their pictures are their cells
+  // found by a search of each rule's small starts (FINDINGS-LIFE.md); their pictures are their cells
   ['daynight-osc', 'square', ['B3678/S34678'], 'Oscillator', '.A$.A$2A$A!', 'period 16 · 5 cells', 'Oscillator'],
   [
     'daynight-meth',
@@ -24715,7 +24715,7 @@ const DRAW_PATTERNS = [
   ],
   ['hexmeth-osc', 'hex', ['B234/S234'], 'Oscillator', '2.A$2A$.A!', 'period 2 · 4 cells', 'Oscillator'],
   ['snowflakes-seed', 'hex', ['B1/S0123456'], 'Seed', 'A!', 'grows a snowflake · 1 cell', 'Infinite_growth'],
-  // kites: found by a search of small starts on a kite torus (PATTERNS.md); x along a row, 6 kites a rhombus
+  // kites: found by a search of small starts on a kite torus (FINDINGS-LIFE.md); x along a row, 6 kites a rhombus
   [
     'kitelife-osc',
     'kite',
@@ -33505,7 +33505,7 @@ function pickGoal(goal) {
 // The zones: a picture (Icon, Punk, Emoji), patches of a radius 1 to 8 round each spot (Seed, its slider's), each colour's face
 // or part, the whole grid (Wild, its parts or each colour's face), a number's digits (Formula), the rule's patterns
 // (Patterns, Anywhere); their random starts each as dense as drawn between 10 and 70 % (the records often come from sparse
-// starts, the long lives on average from dense ones: PATTERNS.md, Densities)
+// starts, the long lives on average from dense ones: FINDINGS-LIFE.md, Densities)
 const HUNT_ZONES = {
   icon24: [null, 'Icon 24'],
   iconMax: [null, 'Icon max'],

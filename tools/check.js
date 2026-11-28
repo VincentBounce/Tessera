@@ -16,7 +16,7 @@
 // Returns { ok, failures, checked }. The meshes: a torus straight and turned, its tiles' neighbours alike; a Möbius
 // strip's cells away from its edges, as many neighbours as the torus of its tiles, a Klein bottle's all; each surface its cells as many as
 // said; the grids that never repeat, their walls closed; every button shown its tooltip; those in a hexagon, their walls closed, turning onto themselves, as many cells as said. The crawl: no error, the link's variant the one shown, the size said its cells' count. Known:
-// Life's oscillators' periods and methuselahs' loops (PATTERNS.md's), a hunt's best, reversible rules' returns to their start.
+// Life's oscillators' periods and methuselahs' loops (FINDINGS-LIFE.md's), a hunt's best, reversible rules' returns to their start.
 
 // its own scope: none of its names meets main.js's (the page's globals), loaded again as often as wanted; what the console
 // calls set on window (tesseraCheck, the sizes' searches)
@@ -1416,7 +1416,7 @@
   }
 
   // Life's known results (its only engine the graphics card's: none here to compare with): a link's start played till it
-  // repeats, from gen T with period P (null: not checked); PATTERNS.md's records, and reversible rules' returns to their
+  // repeats, from gen T with period P (null: not checked); FINDINGS-LIFE.md's records, and reversible rules' returns to their
   // start (from a seeded start: played, and Find its return's); a hunt's 8 best of all a zone's starts (the processor's
   // worker's, v0.1.1394)
   const KNOWN = [

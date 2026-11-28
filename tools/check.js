@@ -2070,6 +2070,9 @@
       if (c.kind === 'Spaceship')
         if (T === 0 && P > c.period && P % c.period === 0) words = `flies, period ${c.period} · ${n}`;
         else why = T === undefined ? 'never repeats' : `repeats from ${T}, period ${P}: no spaceship`;
+      else if (c.kind === 'Oscillator')
+        if (T === 0 && P === c.period) words = `period ${c.period} · ${n}`;
+        else why = T === undefined ? 'never repeats' : `repeats from ${T}, period ${P}: not its period ${c.period}`;
       else if (c.kind === 'Methuselah')
         if (T > 50) words = `settles at gen ${formatNumber(T)} · ${n}`;
         else why = T === undefined ? 'never settles in 4,000 gens' : `settles at gen ${T}: too soon`;

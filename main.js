@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.985';
+const VERSION = '0.5.986';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -26274,6 +26274,46 @@ const DRAW_PATTERNS = [
     'flies, shooting spaceships · 65 cells',
     'Rake',
   ], // (LifeWiki spacerake.cells)
+  [
+    'b3s23-loafer',
+    'square',
+    ['B3/S23'],
+    'Loafer',
+    '.2A2.A.2A$A2.A2.2A$.A.A$2.A$8.A$6.3A$5.A$6.A$7.2A!',
+    'flies, period 7 · 20 cells',
+    'Spaceship',
+  ], // (LifeWiki loafer.cells)
+  [
+    'b3s23-sidecar',
+    'square',
+    ['B3/S23'],
+    'Sidecar',
+    '.A$A5.A$A5.A$5A.A2$4.2A$2.A4.A$.A$.A5.A$.6A!',
+    'flies, period 4 · 24 cells',
+    'Spaceship',
+  ], // (LifeWiki sidecar.cells)
+  [
+    'b3s23-25p3h1v0-1',
+    'square',
+    ['B3/S23'],
+    '25P3H1V0.1',
+    '7.2A.A$4.2A.A.2A.3A$.4A2.2A6.A$A4.A3.A3.2A$.2A!',
+    'flies, period 3 · 25 cells',
+    'Spaceship',
+  ], // (LifeWiki 25p3h1v0.1.cells)
+  [
+    'b3s23-crab',
+    'square',
+    ['B3/S23'],
+    'Crab',
+    '8.2A$7.2A$9.A$11.2A$10.A2$9.A2.A$.2A5.2A$2A5.A$2.A4.A.A$4.2A2.A$4.2A!',
+    'flies, period 4 · 25 cells',
+    'Spaceship',
+  ], // (LifeWiki crab.cells)
+  ['b3s23-blinker', 'square', ['B3/S23'], 'Blinker', '3A!', 'period 2 · 3 cells', 'Oscillator'], // (LifeWiki blinker.cells)
+  ['b3s23-beacon', 'square', ['B3/S23'], 'Beacon', '2A$A$3.A$2.2A!', 'period 2 · 6 cells', 'Oscillator'], // (LifeWiki beacon.cells)
+  ['b3s23-clock', 'square', ['B3/S23'], 'Clock', '2.A$A.A$.A.A$.A!', 'period 2 · 6 cells', 'Oscillator'], // (LifeWiki clock.cells)
+  ['b3s23-toad', 'square', ['B3/S23'], 'Toad', '.3A$3A!', 'period 2 · 6 cells', 'Oscillator'], // (LifeWiki toad.cells)
 ];
 // whether a solid's start can be copied through its centre (Doubled, see START_PLACES): in colours, each colour's copy on its
 // own part, by the colouring its parts are of (a hull solid's, its colours each holding their faces' opposites, see

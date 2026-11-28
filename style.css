@@ -948,11 +948,17 @@ h4 {
 :not(.nav-shapes, .tab-row) > .tile-group {
   margin-bottom: var(--long-gap);
 } /* (in a section's flow, not a grid of tiles nor a row of groups: spaced as a wide button) */
+.mode-list > .tile-group {
+  margin: 0;
+} /* tabs over a list's cards (Draw's groups): with the cards they sort, the list's short gap */
 .tile-group > button {
   flex: 1 1 calc(100% / var(--tiles-per-row));
   margin: 0 -1px -1px 0;
   border-radius: 0;
-} /* one line between them, across a row and from a row to the next: each over the next one's and the row's below by its own */
+  background-color: var(--panel-background);
+  color: var(--muted-text-color);
+} /* one line between them, across a row and from a row to the next: each over the next one's and the row's below by its own;
+   a tile's look, the group's own wherever it lies (in a grid of tiles as in a list of cards: Draw's groups) */
 .tile-group.text-tabs > button {
   min-width: 0;
   height: var(--button-height);
@@ -965,8 +971,9 @@ h4 {
     white-space: normal;
     text-align: center;
   }
-} /* tabs of words only (the Number's, Symmetry's): each its share, as tiles, whatever its word, a button high (among tiles
-too); a long word on two lines in it (Face together), the one-line ones centred as before */
+} /* tabs of words only (the Number's, Draw's groups): each its share, as tiles, whatever its word, a button high (among tiles
+too); a long word on two lines in it (Face together), the one-line ones centred as before; its words' size chosen where it
+is made (see textTabs) */
 .tile-group.icon-tabs {
   --tiles-per-row: 6;
   & > button {
@@ -1146,7 +1153,7 @@ button.switch:not(.active):hover:not(:disabled) {
   background: var(--accent-color);
   color: var(--on-accent-color);
 }
-.mode-list button {
+.mode-list > button {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) auto; /* one icon column for every list, wide enough for ζ(3) or 16/9; the words shrink; the base's bubble or the × */
   align-items: center;
@@ -1278,13 +1285,13 @@ button.active .bubble.active {
 .number-grid .fraction > span + span {
   border-top: 1px solid currentColor;
 } /* a fraction, its numerator over its denominator, in the line's height (see cardSymbol in main.js) */
-:is(.mode-list, #galleryPane:not(.selecting) .gallery-grid) button.active {
+:is(.mode-list, #galleryPane:not(.selecting) .gallery-grid) > button.active {
   border-color: var(--accent-color);
   background-color: var(--picked-background);
   --veil-color: var(--picked-veil-color);
 } /* (a Gallery card too: the setup in view, but while selecting: its star only) */
-:is(.mode-list, #galleryPane:not(.selecting) .gallery-grid) button.active .mode-name,
-:is(.mode-list, #galleryPane:not(.selecting) .gallery-grid) button.active .mode-icon {
+:is(.mode-list, #galleryPane:not(.selecting) .gallery-grid) > button.active .mode-name,
+:is(.mode-list, #galleryPane:not(.selecting) .gallery-grid) > button.active .mode-icon {
   color: var(--accent-color);
 }
 .row button {

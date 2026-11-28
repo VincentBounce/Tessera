@@ -2005,6 +2005,41 @@
     return checked;
   }
 
+  // Patterns from outside (tools/catagolue.py's candidates: Catagolue's ships, Golly's methuselahs and replicators) each played
+  // in the app on a square torus of 96: its words as Draw writes them, or why it is refused. A spaceship repeats from gen 0, round the
+  // torus (its period a whole count of its own, more: it moved); a methuselah settles (its gen); a replicator or a puffer, none
+  // within 4,000 gens and more cells than it started with.
+  window.checkPatterns = async (candidates) => {
+    const out = [];
+    for (const c of candidates) {
+      const link = `#mode=life&shape=squares&playRule=${c.rule}&teams=1&gridSize=96&gridWalls=0&popCells=40,40:${c.rle}&popStart=draw`;
+      await openLife(link);
+      const L = walk.life,
+        start = L.seedAlive;
+      lifeReset();
+      stepShown = 0;
+      for (let far = 4000, was = -1; !L.stable && stepShown < far && stepShown !== was;) {
+        was = stepShown;
+        await goTo(Math.min(far, stepShown + LIFE_BATCH));
+      }
+      const { T, P } = L.stable ?? {},
+        n = `${formatNumber(c.cells)} cells`; // (its dying ones too, as Draw's patterns count them)
+      let words = '',
+        why = '';
+      if (c.kind === 'Spaceship')
+        if (T === 0 && P > c.period && P % c.period === 0) words = `flies, period ${c.period} · ${n}`;
+        else why = T === undefined ? 'never repeats' : `repeats from ${T}, period ${P}: no spaceship`;
+      else if (c.kind === 'Methuselah')
+        if (T > 50) words = `settles at gen ${formatNumber(T)} · ${n}`;
+        else why = T === undefined ? 'never settles in 4,000 gens' : `settles at gen ${T}: too soon`;
+      else if (!L.stable && L.alive.reduce((k, v) => k + (v > 0), 0) > start)
+        words = c.kind === 'Replicator' ? `copies itself · ${n}` : `keeps spreading · ${n}`;
+      else why = `settles at gen ${T}`;
+      out.push({ ...c, words, why });
+    }
+    return out;
+  };
+
   window.tesseraCheck = async ({
     parts = false,
     alike = false,

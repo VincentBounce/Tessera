@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.988';
+const VERSION = '0.5.989';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24707,7 +24707,7 @@ const DRAW_PATTERNS = [
     'keeps spreading · 10 cells',
     'Infinite_growth',
   ],
-  ['comets-meth', 'hex', ['B2345/S134/C5'], 'Seed', '3A$3A!', 'breaks at once into 2 ships · 6 cells', 'Seed'],
+  ['comets-seed', 'hex', ['B2345/S134/C5'], 'Ship pair', '3A$3A!', 'breaks at once into 2 ships · 6 cells', 'Seed'],
   [
     'comets-puffer',
     'hex',

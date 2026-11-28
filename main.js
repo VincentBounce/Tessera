@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1000';
+const VERSION = '0.5.1001';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6616,13 +6616,13 @@ const DISPLAY_DEFAULTS = {
     (variant, w) =>
       NAV[w][0] === 'Life' && themeName() === 'dark'
         ? SHINE.LED
-        : !glowWhyNot({ w })
+        : variantGroup(w) === '2D walks' && !glowWhyNot({ w })
           ? SHINE.Glow
           : variantGroup(w) === '3D walks' && variant.cells
             ? SHINE.Halo
             : 0,
-  ], // (Life on a dark page, in 2D as in 3D: LED; a walk on the edges: Glow; a Lattice walk's cubes: Halo; else Off: again on
-  // its edges or its cells, net)
+  ], // (Life on a dark page, in 2D as in 3D: LED; a 2D walk on the edges: Glow; a Lattice walk's cubes: Halo; else Off: again
+  // on its edges or its cells, net)
   gridFinish: [
     'gridFinish',
     ['tab', 'exploreRule'],
@@ -22260,23 +22260,7 @@ const BATTLE_CARDS = Object.values(PRESETS)
   .filter((p) => ['Constants', 'Sequences'].includes(p.group) && typeof p.f === 'string')
   .map((p) => p.f);
 const huntVary = { formulas: false, starts: false };
-// its rankings: [picture, name, tooltip, the button's words, its list's title, a battle's score (none: Longest's two lists),
-// a card's figure]
-// A hunt's result, every hunt's alike: its light (green, orange, red, grey: [colour, word, why]; none), what it is ranked by
-// first (its variant's), how it ends then who and where under it; its tooltip in full, its light's why with it; a press plays it,
-// at once, even while the hunt goes on
-function huntCard({ light, title, detail, on, pick }) {
-  const [colour, word, why] = light ?? [],
-    b = card({ pic: colour ? `<i class="light" style="background:${colour}"></i>` : '', name: title, detail, on });
-  b.dataset.tipHtml = `<b class="tip-name">${title}</b>${detail}${colour ? `<br><span style="color:${colour}">●</span> ${word}, ${why}` : ''}`; // (its light in its tooltip, in its colour)
-  b.addEventListener('pointerdown', (e) => {
-    if (e.button === 0) pick();
-  });
-  b.addEventListener('click', (e) => {
-    if (!e.detail) pick();
-  }); // (from the keyboard)
-  return b;
-}
+// its rankings: [picture, name, tooltip, the button's words, a battle's score (none: Longest's two lists)]
 // how rare a score is among all the starts a hunt tried (scores): its place from the best over their count (the best of 30
 // tried: 1/30); and its light by it, every hunt's, whatever its zone or goal: green the best 1 %, orange the best 10 %, else
 // red ([colour, its words])
@@ -22290,24 +22274,27 @@ const RARE_LIGHTS = [
   [0.1, '#f0a020', 'among the best 10 %'],
   [Infinity, '#e5484d', 'past the best 10 %'],
 ];
-const rareLight = (q, tried) => {
+const rareLight = (q, tried, what) => {
   const [, colour, words] = RARE_LIGHTS.find(([most]) => q <= most);
-  return [colour, `${words} of the ${formatNumber(tried)} starts tried`];
+  return [colour, `${words} of the ${formatNumber(tried)} ${what}`];
 };
-// A table of results, every hunt's alike: its columns ([title, a row's value]) over a row each, each row a button that plays
-// it (pick; picked: lit as a picked card), its first value, its score, in its light's colour; its tooltip each column on a
-// line, then its light's words
+// A table of results, every hunt's alike: its columns ([title, a row's value, shown: false for its tooltip only]) over a row
+// each, each row a button that plays it (pick; picked: lit as a picked card), its first value, its score, in its light's
+// colour; its tooltip each column on a line, the unshown too, then its light's words. Its nodes: none while no result (no
+// columns' titles over nothing)
 function resultsTable(columns, rows, { picked, light, pick }) {
+  if (!rows.length) return [];
   const box = Object.assign(document.createElement('div'), { className: 'results' }),
-    cell = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text });
-  box.style.setProperty('--results-columns', columns.length);
-  box.append(...columns.map(([title]) => cell('results-head', title)));
+    cell = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text }),
+    shown = columns.flatMap(([, , on = true], k) => (on ? [k] : []));
+  box.style.setProperty('--results-columns', shown.length);
+  box.append(...shown.map((k) => cell('results-head', columns[k][0])));
   rows.forEach((r, i) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'results-row' }),
       values = columns.map(([, value]) => value(r)),
       [colour, words] = light(r, i) ?? [];
     b.classList.toggle('active', picked(r));
-    b.append(...values.map((v) => cell('', v)));
+    b.append(...shown.map((k) => cell('', values[k])));
     if (colour) b.firstChild.style.color = colour;
     b.dataset.tipHtml =
       columns.map(([title], k) => `<b>${title}</b>: ${htmlText(values[k])}`).join('<br>') +
@@ -22320,11 +22307,8 @@ function resultsTable(columns, rows, { picked, light, pick }) {
     }); // (from the keyboard)
     box.append(b);
   });
-  return box;
+  return [box];
 }
-// a hunt's light by a ratio q against its thresholds [green from, orange from]: its colour and its word
-const huntLight = (q, [hi, lo], [good, some, poor]) =>
-  q >= hi ? ['#30a46c', good] : q >= lo ? ['#f0a020', some] : ['#e5484d', poor];
 // an order of k walkers' numbers, drawn: each walker's number's place (a shuffle; A on 0 when kept first), never the list of
 // all k! (12 walkers: 479 million, the tab out of memory from v0.4.506); a battle hunt's count of them, its walkers' a group's
 // images (Symmetric, Centred): (k − 1)!, A on the smallest, the others turned round it the same battle (see startBattleHunt)
@@ -22344,36 +22328,32 @@ const shuffled = (list, n, random) => {
 };
 const huntOrderCount = (K = walkTeams) =>
   Array.from({ length: K }, (_, i) => i + 1).reduce((a, b) => a * b, 1) / (startsWayNow() === 'random' ? 1 : K);
-const firstStop = (r) => (r.stop === Infinity ? 'no stop' : `first stop ${formatNumber(r.stop)}`);
 const HUNT_RANKS = {
   longest: [
     'goalLongest',
     'Longest',
     'The hunt keeps the longest battles: the ended ones, and the first still on as the digits end',
     'The longest battles',
-    '',
     null,
-    (r) => `${r.ended ? '' : '≥ '}${formatNumber(r.steps)} steps`,
   ],
   even: [
     'goalBattle',
     'Even lands',
     "The hunt keeps the battles whose smallest land at the end is the largest: every walker's land big, all alike",
     'The most even lands',
-    'The most even lands',
     (r) => r.even,
-    (r) => `lands ${r.lands.map(formatNumber).join(' / ')}`,
   ],
   stop: [
     'goalDies',
     'Latest first stop',
     'The hunt keeps the battles whose first walker to stop (or die) does so the latest, none stopping the best: the walkers kept apart',
     'The latest first stop',
-    'The latest first stops',
     (r) => r.stop,
-    firstStop,
   ],
 };
+// a battle's score by the rank in use, what keeps and colours it: the rank's own; Longest's its steps, an ended one's (one
+// still on as the digits end: none, its list not ranked: the first 4)
+const battleScore = (r) => (HUNT_RANKS[huntGoal()][4] ?? ((x) => (x.ended ? x.steps : null)))(r);
 let huntRank = 'longest';
 const huntGoal = () =>
   huntRank === 'even' && BATTLE_RULES[battleRuleInUse(tabVariant())][0] === 'cut' ? 'longest' : huntRank; // (Even lands: with land only, else Longest)
@@ -22393,8 +22373,8 @@ const huntAt = (H, key, fresh, stop) => {
   Object.assign(H, fresh(), { key, run });
   if (run) stop();
 };
-const BATTLE_FRESH = () => ({ ended: [], open: [], endedCount: 0, tried: new Set(), status: '' }); // (a hunt's results, none yet)
-const battleHunt = { run: null, ended: [], open: [], endedCount: 0, tried: new Set(), key: '', status: '' };
+const BATTLE_FRESH = () => ({ ended: [], open: [], endedCount: 0, tried: new Set(), scores: [], status: '' }); // (a hunt's results, none yet, nor its battles' scores)
+const battleHunt = { run: null, ended: [], open: [], endedCount: 0, tried: new Set(), scores: [], key: '', status: '' };
 const battleHuntKey = () =>
   [
     huntGoal(),
@@ -22498,7 +22478,7 @@ async function startBattleHunt() {
         });
       if (run.stop) return;
     }
-  const score = HUNT_RANKS[huntGoal()][5],
+  const score = HUNT_RANKS[huntGoal()][4],
     g = walk.surface,
     { head, frac } = digitsInUse(),
     shownFs = BATTLE_FORMULAS.slice(0, K).map((id) => $(id).value);
@@ -22538,21 +22518,23 @@ async function startBattleHunt() {
     }
     return null;
   };
-  // a battle's score kept (Longest: two lists, the ended ones, the still on; a score: one list)
-  const keep = (r) => {
-    if (r.ended) battleHunt.endedCount++;
-    const [list, by] = score
-      ? [battleHunt.ended, (x, y) => (score(y) > score(x)) - (score(y) < score(x))]
-      : r.ended
-        ? [battleHunt.ended, (x, y) => y.steps - x.steps]
-        : [battleHunt.open, null];
-    if (!by && list.length >= 8) return; // (still on: the first 8)
-    list.push(r);
-    if (by) {
-      list.sort(by);
-      list.length = Math.min(8, list.length);
-    }
-  };
+  // a battle's score kept (Longest: two lists of 4, the ended ones, the still on, shown as one; a score: one list of 8)
+  const kept = score ? 8 : 4,
+    keep = (r) => {
+      if (r.ended) battleHunt.endedCount++;
+      if (battleScore(r) !== null) battleHunt.scores.push(battleScore(r)); // (every ranked battle's: how rare a kept one is, see scoreRarity)
+      const [list, by] = score
+        ? [battleHunt.ended, (x, y) => (score(y) > score(x)) - (score(y) < score(x))]
+        : r.ended
+          ? [battleHunt.ended, (x, y) => y.steps - x.steps]
+          : [battleHunt.open, null];
+      if (!by && list.length >= kept) return; // (still on: the first 4)
+      list.push(r);
+      if (by) {
+        list.sort(by);
+        list.length = Math.min(kept, list.length);
+      }
+    };
   const say = () => {
     drawn = performance.now();
     battleHunt.status = `${formatNumber(battleHunt.tried.size)} battles${sets < Infinity ? ` of ${formatNumber(sets)}` : ''} fought · ${formatNumber(battleHunt.endedCount)} ended`;
@@ -22646,7 +22628,7 @@ function renderBattleHunt() {
       },
     });
   const goal = huntGoal(),
-    [, , , words, label, score, figure] = HUNT_RANKS[goal];
+    [, , , words, score] = HUNT_RANKS[goal];
   const rank = ([what, [pic, text, title]]) =>
     tile({
       pic: icon(pic),
@@ -22696,7 +22678,7 @@ function renderBattleHunt() {
       (huntVary.formulas
         ? `Orders: each set of numbers in its ${formatNumber(huntOrderCount())} orders${startsWayNow() === 'random' ? '' : ', A on the smallest (all of them turned one place round: the same battle, seen turned)'}`
         : `Starts' orders: the walkers' starts dealt in their ${formatNumber(huntOrderCount())} orders, each its number and its colour${startsWayNow() === 'random' ? '' : ', A on its own (all of them turned one place round: the same battle, seen turned)'}`),
-    'The 8 longest kept, and the first 8 still on as the digits end',
+    huntGoal() === 'longest' ? 'The 4 longest kept, then the first 4 still on as the digits end' : 'The 8 best kept',
   ]
     .filter(Boolean)
     .join('\n');
@@ -22704,41 +22686,40 @@ function renderBattleHunt() {
   $('battleHuntStatus').textContent = battleHunt.status;
   const sym = (f) => formulaOf(f).sym,
     shown = [formulaInUse, ...RIVALS.map((id) => formulaOf($(id).value).text)];
-  // (its light: how even its walkers' lands or bodies at the end, the smallest by the largest)
-  const cardOf = (r) => {
-    const end = r.win.s < 0 ? 'a draw' : `${sym(r.fs[r.win.s])} wins, ${formatNumber(r.win.size)}`,
-      at = `${r.n ? ` · start ${formatNumber(r.n)}` : r.seed ? ` · draw ${r.seed}` : ''}${r.order ? ` · starts ${r.order.map((i) => String.fromCharCode(65 + i)).join('')}` : ''}`; // (its starts' order: starts ACB, B on C's)
-    const most = Math.max(...r.lands),
-      q = most ? Math.min(...r.lands) / most : 0;
-    return huntCard({
-      light: most
-        ? [
-            ...huntLight(q, [0.6, 0.3], ['even', 'uneven', 'one-sided']),
-            `lands ${r.lands.map(formatNumber).join(' / ')}: the smallest ${Math.round(100 * q)} % of the largest (green from 60 %, orange from 30 %, else red)`,
-          ]
-        : null,
-      title: figure(r),
-      detail: `${r.win.how} · ${end} · ${r.fs.map(sym).join(' vs ')}${at}`,
-      on:
+  // its results, tables (see resultsTable): the rank's score first, coloured by how rare it is among all the battles fought
+  // (see scoreRarity), how it ends, its numbers, its start when the hunt draws them
+  const end = (r) => `${r.win.s < 0 ? 'a draw' : `${sym(r.fs[r.win.s])} ${formatNumber(r.win.size)}`} · ${r.win.how}`,
+    at = (r) =>
+      `${r.n ? `start ${formatNumber(r.n)}` : r.seed ? `draw ${r.seed}` : ''}${r.order ? ` ${r.order.map((i) => String.fromCharCode(65 + i)).join('')}` : ''}`; // (its starts' order: ACB, B on C's)
+  const columns = [
+    {
+      longest: ['Steps', (r) => `${r.ended ? '' : '≥ '}${formatNumber(r.steps)}`],
+      even: ['Smallest land', (r) => formatNumber(r.even)],
+      stop: ['First stop', (r) => (r.stop === Infinity ? 'none' : formatNumber(r.stop))],
+    }[goal],
+    ...(goal === 'even' ? [['Lands', (r) => r.lands.map(formatNumber).join(' / ')]] : []),
+    ['Leads', end], // (the walker ahead at the end, or as the digits end: still on)
+    ['Numbers', (r) => r.fs.map(sym).join(' vs '), false],
+    ...(huntStarts() ? [['Start', at, false]] : []),
+  ];
+  $('battleHuntTop').replaceChildren(
+    ...resultsTable(columns, [...battleHunt.ended, ...battleHunt.open], {
+      picked: (r) =>
         r.fs.every((f, j) => f === shown[j]) &&
         (!r.n || r.n === startNo()) &&
         (!r.seed || r.seed === battleSeed) &&
         `${r.order ?? ''}` === `${startsOrder(r.fs.length) ?? ''}`,
-      pick: () => playBattle(r.fs, r),
-    });
-  };
-  // a group: its title over its list, as any sub-section's (never a title among the cards: their gap, not a title's)
-  const list = (label, rs) => {
-    if (!rs.length) return [];
-    const cards = Object.assign(document.createElement('div'), { className: 'mode-list', role: 'listbox' });
-    cards.append(...rs.map(cardOf));
-    return [Object.assign(document.createElement('h3'), { textContent: label }), cards];
-  };
-  $('battleHuntTop').replaceChildren(
-    ...(score
-      ? list(label, battleHunt.ended)
-      : [...list('Ended: the longest', battleHunt.ended), ...list('Still on as the digits end', battleHunt.open)]),
-  );
+      light: (r) =>
+        battleScore(r) === null
+          ? null
+          : rareLight(
+              scoreRarity(battleScore(r), battleHunt.scores),
+              battleHunt.scores.length,
+              goal === 'longest' ? 'battles ended' : 'battles fought',
+            ),
+      pick: (r) => playBattle(r.fs, r),
+    }),
+  ); // (Longest: the ended ones, then the still on)
 }
 
 /* ==============================================================================================
@@ -34812,13 +34793,13 @@ function renderHunt() {
           full: [['Gens', gens], ['Alive', (r) => `${Math.floor((100 * r.endAlive) / n)} %`], from],
         }[hunt.goal] ?? [['Gens', gens], ['Ends', ends], from]);
   if (hunt.zone === 'numbers') columns.push(['Number', (r) => r.number.replace(/^sqrt\((\d+)\)$/, '√$1')]); // (Formula's)
-  const lights = hunt.top.map((r) => rareLight(scoreRarity(r.score, hunt.scores), hunt.scores.length));
+  const lights = hunt.top.map((r) => rareLight(scoreRarity(r.score, hunt.scores), hunt.scores.length, 'starts tried'));
   // built again only when the best, the one picked or a light change, not at each count: a click lands on what was pressed
   const listKey = `${hunt.top.map((r) => r.id).join()}|${hunt.picked}|${columns.map(([t]) => t)}|${lights.map((l) => l[0])}`;
   if (listKey === hunt.listKey) return;
   hunt.listKey = listKey;
   $('huntTop').replaceChildren(
-    resultsTable(columns, hunt.top, {
+    ...resultsTable(columns, hunt.top, {
       picked: (r) => r.id === hunt.picked,
       light: (r, i) => lights[i],
       pick: (r) => (r.id === hunt.picked && !hunt.run ? playOrStop() : playHuntResult(r)), // (the one played, again: play or stop)

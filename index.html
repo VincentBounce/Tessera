@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1000">
+  <link rel="stylesheet" href="style.css?v=0.5.1001">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -179,14 +179,14 @@
           <div id="huntGoals" class="nav-shapes"></div>  <!-- what the hunt looks for, over its button -->
           <button id="huntBtn" type="button" class="wide"></button>  <!-- its words in its tooltip: the hunt and the zone (see renderHunt) -->
           <p id="huntStatus" class="muted"></p>
-          <div id="huntTop" class="mode-list" role="listbox"></div>
+          <div id="huntTop"></div>
         </div>
         <div id="battleHunt" hidden>  <!-- a battle of walkers: the longest battles -->
           <div id="battleHuntVary" class="nav-shapes"></div>  <!-- what the hunt varies: Formulas, Starts (see renderBattleHunt) -->
           <div id="battleHuntRank" class="nav-shapes"></div>  <!-- what it ranks: Longest, Even lands, Latest first stop (see HUNT_RANKS) -->
           <button id="battleHuntBtn" type="button" class="wide"></button>  <!-- its words and tooltip: see renderBattleHunt -->
           <p id="battleHuntStatus" class="muted"></p>
-          <div id="battleHuntTop"></div>  <!-- the 8 longest battles, each group its title over its list: a click plays one -->
+          <div id="battleHuntTop"></div>  <!-- its results, a table (see resultsTable): a click plays one -->
         </div>
         <div id="returnRow" hidden>  <!-- a reversible one: its return to its start, past what is played -->
           <button id="backBtn" type="button" class="wide" title="Steps its start on, past what is played, till it comes back to it (a reversible rule always does). Recommended on a small grid: a large one's start comes back after far too many gens to be found"></button>  <!-- blocks: see searchBack -->
@@ -350,11 +350,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1000"></script>
-  <script src="punkgen.js?v=0.5.1000"></script>
-  <script src="loops.js?v=0.5.1000"></script>
-  <script src="emoji.js?v=0.5.1000"></script>
-  <script src="debug.js?v=0.5.1000"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1000"></script>
+  <script src="pixelarticons.js?v=0.5.1001"></script>
+  <script src="punkgen.js?v=0.5.1001"></script>
+  <script src="loops.js?v=0.5.1001"></script>
+  <script src="emoji.js?v=0.5.1001"></script>
+  <script src="debug.js?v=0.5.1001"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1001"></script>
 </body>
 </html>

@@ -1123,7 +1123,7 @@
       await clickEach(
         `Life's hunt (${K} colour${K > 1 ? 's' : ''})`,
         'huntTop',
-        (b) => (K > 1 ? 0 : Number(b.textContent.match(/· ([\d,]+) cells/)[1].replace(/,/g, ''))), // (one colour: its start's cells; a battle's: its list and its light only)
+        (b) => (K > 1 ? 0 : Number(b.dataset.tipHtml.match(/From<\/b>: ([\d,]+)/)[1].replace(/,/g, ''))), // (one colour: its start's cells, its row's From, see resultsTable; a battle's: its list and its light only)
         () => (K > 1 ? 0 : walk.life.seedAlive),
       );
       if (hunt.run) stopHunt();

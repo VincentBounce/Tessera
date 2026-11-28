@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1001';
+const VERSION = '0.5.1002';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -38251,8 +38251,9 @@ function lifeTo(target, until = Infinity) {
         }
         continue;
       } // nothing moves any more: it ends there (its trail fading first)
-      if (!L.loopAvg) {
-        // found: each colour's live cells over the loop (its generations' counts, see lifeStep), their mean
+      if (!L.loopAvg && stepShown >= s.T + s.P) {
+        // found and played round once: each colour's live cells over the loop (its generations' counts, see lifeStep), their
+        // mean (a loop found ahead, by Rewind's search for its return, has none traced till then)
         for (let g = s.T; g < s.T + s.P; g++)
           for (let k = 1; k <= L.colours; k++) {
             const v = L.colours === 1 ? traced(L, g).alive : traced(L, g).by[k];

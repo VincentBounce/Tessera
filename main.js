@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1004';
+const VERSION = '0.5.1005';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -36861,12 +36861,16 @@ function laidChoices(centred, any = false) {
     return huntParts(0, K, undefined, false).map((part, i) => {
       const here = new Set(part),
         laid = shapes.map((cells) => [cells, cells.name]),
-        frames = new Map();
+        frames = new Map(),
+        frameAt = new Map();
+      // (a cell's frame, its place's: once a cell, every shape tried on it after, see anyMove; once a place, its cells')
       const frameOf = (t) => {
+        if (frameAt.has(t)) return frameAt.get(t);
         const pl = cellPlace(t),
           key = pl && `${pl.on}|${pl.face ?? pl.f ?? pl.c0 ?? ''}`;
         if (pl && !frames.has(key)) frames.set(key, patternFrame(i, K, pl));
-        return pl && frames.get(key);
+        frameAt.set(t, pl && frames.get(key));
+        return frameAt.get(t);
       };
       const lay = ([cells, name], t) => {
         const F = frameOf(t),

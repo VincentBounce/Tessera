@@ -177,11 +177,9 @@ main {
   width: 100%;
   height: 20px;
   padding: 0;
-  border: 0;
-  border-radius: 10px 10px 0 0;
-  background-color: var(--box-background);
-  backdrop-filter: blur(4px);
-} /* a phone's drawer's handle (see phoneDrawer): a short bar at its top, a tap shuts it or opens it */
+  border-radius: 10px;
+} /* a phone's drawer's handle (see phoneDrawer): a card of its own at its top (a box's look, see .stage-box), on its first
+     card, a tap shuts it or opens it */
 #panelHandle::after {
   content: '';
   display: block;
@@ -1649,13 +1647,14 @@ button.active .bubble.active {
    translucency; hovering one opens the rest of it in the same frame (on touch screens, a tap) */
 .stage-box,
 #paramsPane > section,
+#panelHandle,
 #tip:not(:empty),
 #hint:not([hidden]) {
-  background: var(--box-background);
+  background-color: var(--box-background);
   backdrop-filter: blur(4px);
   border: 1px solid var(--border-color);
 } /* the look of a box over the view, defined once: the view's boxes, the settings' cards, the tooltip and the hint (each its
-     own corners and place) */
+     own corners and place), and a phone's drawer's handle */
 .stage-box {
   position: absolute;
   padding: 8px;

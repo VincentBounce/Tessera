@@ -180,6 +180,15 @@ const LIFE_PATTERNS_SPARE = [
     'Spaceship',
   ], // (LifeWiki mwssonmwss5.cells: classified by a simulation, not yet played in the app)
   [
+    'callahan-p15-ship',
+    'hex',
+    ['B2o/S2m34'],
+    'P15 ship',
+    '3.2A$3.2A$.2A.A$2.A.A$.3A.4A$A3.A2.2A$4.3A$4.A.A$3.A!',
+    'flies, period 15',
+    'Spaceship',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 214; not as said in the app with its grid mapped as Catagolue's: to look at)
+  [
     'b3s23-27p4h1v1',
     'square',
     ['B3/S23'],
@@ -720,6 +729,15 @@ const LIFE_PATTERNS_SPARE = [
     'Gun',
   ], // (LifeWiki period45glidergun2.cells)
   [
+    'callahan-p42-gun',
+    'hex',
+    ['B2o/S2m34'],
+    'P42 gun',
+    '21.A.A$21.2A$18.3A.3A$17.2A.A.A$18.3A.A$13.A6.3A$12.A7.A$12.A2.A$12.A$12.A2$15.A$13.3A$12.2A.3A$13.2A.A$13.A.A$12.A.2A$8.A3.2A.A$4.4A$2.A.A.2A$2.4A$.A3.A$.4A$A.A$2.A!',
+    'shoots gliders',
+    'Gun',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 236; not as said in the app with its grid mapped as Catagolue's: to look at)
+  [
     'b3s23-p24-glider-gun',
     'square',
     ['B3/S23'],
@@ -746,6 +764,15 @@ const LIFE_PATTERNS_SPARE = [
     'shoots every 51 gens',
     'Gun',
   ], // (LifeWiki period51glidergun2022.cells)
+  [
+    'callahan-p200-gun',
+    'hex',
+    ['B2o/S2m34'],
+    'P200 gun',
+    '19.A$19.A$18.4A$17.A.A$8.A10.A$7.A.A8.A.A$5.4A9.2A$7.A9.A.2A$7.A9.2A$6.A9.A.2A$6.A9.2A$5.A3.A5.2A$3.A.4A5.A.A$3.3A.3A$2.A2.2A$2.3A10.A$2.A11.2A$2A12.3A$13.2A.2A3.A$13.3A.2A2.A$8.2A5.2A.5A$5.2A8.A3.A$6.3A9.A2$7.A$8.3A$8.A$8.A!',
+    'shoots gliders',
+    'Gun',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 812; not as said in the app with its grid mapped as Catagolue's: to look at)
   [
     'b3s23-switch-engine',
     'square',

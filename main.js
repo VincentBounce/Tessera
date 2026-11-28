@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.998';
+const VERSION = '0.5.999';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24556,6 +24556,15 @@ const LIFE_PATTERNS = [
     'flies, period 14',
     'Spaceship',
   ], // (Catagolue xq14_0ig5l3z102, on hexagons)
+  [
+    'daynight-butterfly',
+    'square',
+    ['B3678/S34678'],
+    'Butterfly',
+    '.3A$3A.A$3.2A$3.2A$3.A!',
+    'flies diagonally, period 3',
+    'Spaceship',
+  ], // (LifeWiki's Day & Night, 12P3H1V1)
   ['bays45-34-glider', 'tri', ['B45/S34'], 'Glider', '3.A.A$2.3A2.3A$.2A3.3A!', 'flies, period 7', 'Spaceship'], // (Carter Bays' TriLife, Golly's TriLife.zip (glider-p7-B45S34.rle): its squares cut by \, ours by /, mirrored)
   ['itrails-ship', 'capitalI', ['B2/S24/C8'], 'Spaceship', '4.C2A$2.FD2A$.GCDC$FGF!', 'flies, period 3', 'Spaceship'],
   [
@@ -24770,6 +24779,15 @@ const LIFE_PATTERNS = [
     'Spaceship',
   ],
   [
+    'daynight-29p2h1v0',
+    'square',
+    ['B3678/S34678'],
+    '29P2H1V0',
+    '2.2A.4A$.3A3.A.A$4A.5A$.5A$A3.A2.2A!',
+    'flies, period 2',
+    'Spaceship',
+  ], // (LifeWiki's Day & Night, 29P2H1V0)
+  [
     'tetrakistrails-ship',
     'tetrakis',
     ['B34/S23/C12'],
@@ -24788,6 +24806,15 @@ const LIFE_PATTERNS = [
     'Spaceship',
   ],
   [
+    'daynight-32p4h1v0',
+    'square',
+    ['B3678/S34678'],
+    '32P4H1V0',
+    'A4.A.A4.A$2A3.3A3.2A$.2A2.3A2.2A$3.2A3.2A$4.2A.2A$4.5A2$6.A!',
+    'flies, period 4',
+    'Spaceship',
+  ], // (LifeWiki's Day & Night, 32P4H1V0)
+  [
     'comets-ship4',
     'hex',
     ['B2345/S134/C5'],
@@ -24796,6 +24823,42 @@ const LIFE_PATTERNS = [
     'flies, period 8',
     'Spaceship',
   ],
+  [
+    'daynight-40p5h1v0',
+    'square',
+    ['B3678/S34678'],
+    '40P5H1V0',
+    '3.3A$.2A.2A$2.A.A.A$.2A2.A$2.4A.2A$2.2A2.2A.2A$6.4A$6.A2.A$3.A$.4A$.A$2A.A!',
+    'flies, period 5',
+    'Spaceship',
+  ], // (LifeWiki's Day & Night, 40P5H1V0)
+  [
+    'daynight-63p6h1v0',
+    'square',
+    ['B3678/S34678'],
+    '63P6H1V0',
+    '7.A$6.A.A$6.3A$6.A.A4$6.3A$6.3A$4.A2.A2.A$3.A.5A.A$3.9A$4A.5A.4A$2A.A.5A.A.2A$.2A4.A4.2A$7.A!',
+    'flies, period 6',
+    'Spaceship',
+  ], // (LifeWiki's Day & Night, 63P6H1V0)
+  [
+    'daynight-76p6h1v1',
+    'square',
+    ['B3678/S34678'],
+    '76P6H1V1',
+    '10.A$9.3A$12.A$8.2A$8.A.2A$7.A.A.A$3.3A.A.3A$5.2A.2A.A$.A.3A.4A$.8A.A$.9A$A.5A.A$2.4A$2.6A$A.2A.A$.2A2.A$.A!',
+    'flies diagonally, period 6',
+    'Spaceship',
+  ], // (LifeWiki's Day & Night, 76P6H1V1)
+  [
+    'daynight-rocket',
+    'square',
+    ['B3678/S34678'],
+    'Rocket',
+    '7.2A$8.A$4.A3.A3.2A$3.2A.8A9.2A$2.11A.A3.2A.6A13.2A$.13A2.11A7.A4.3A$26A10.5A.A$.13A2.11A7.A4.3A$2.11A.A3.2A.6A13.2A$3.2A.8A9.2A$4.A3.A3.2A$8.A$7.2A!',
+    'flies, period 40',
+    'Spaceship',
+  ], // (LifeWiki's Day & Night, the rocket)
   [
     'gosper',
     'square',
@@ -25523,6 +25586,7 @@ const LIFE_PATTERNS = [
   ['hexclassic-shiplet', 'hex', ['B2/S34'], 'Shiplet', '2.A$A$.A!', 'period 2', 'Oscillator'], // (Catagolue xp2_142, on hexagons)
   ['hexclassic-p4', 'hex', ['B2/S34'], 'P4', '.A2$A$.A!', 'period 4', 'Oscillator'], // (Catagolue xp4_29, on hexagons)
   ['hexlife-shiplet', 'hex', ['B24/S35'], 'Shiplet', '2.A$A$.A!', 'period 2', 'Oscillator'], // (Catagolue xp2_142, on hexagons)
+  ['callahan-eater', 'hex', ['B2o/S2m34'], 'Eater', '.A$.A$A!', 'period 2', 'Oscillator'], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 260)
   ['hexlife-osc', 'hex', ['B24/S35'], 'Oscillator', '3.A$2.A$.A$A!', 'period 6', 'Oscillator'],
   ['tlife-osc', 'tri', ['B3/S23'], 'Oscillator', '4A!', 'period 8', 'Oscillator'],
   ['twin-osc', 'hex', ['B2om5/S2om4o'], 'Oscillator', 'A$A$A$A!', 'period 6', 'Oscillator'],
@@ -25557,9 +25621,12 @@ const LIFE_PATTERNS = [
   ['twistsparks-osc', 'twisttri', ['B246/S0348/C5'], 'Oscillator', '.B.A$A4.B!', 'period 12', 'Oscillator'],
   ['cairo-b2v023v1s156v2-osc', 'cairo', ['B2v02.3v1/S156v2'], 'Oscillator', '3.A$A.2A!', 'period 2', 'Oscillator'],
   ['kite-b3s12v13-osc', 'kite', ['B3/S12v1.3'], 'Oscillator', '2A.2A!', 'period 6', 'Oscillator'],
+  ['daynight-p2', 'square', ['B3678/S34678'], 'P2', 'A$2A$.A!', 'period 2', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
   ['daynight-osc', 'square', ['B3678/S34678'], 'Oscillator', '.A$.A$2A$A!', 'period 16', 'Oscillator'],
   ['demi13clocks-osc', 'demi13', ['B369/S3458'], 'Oscillator', '3.A17.3A4.A!', 'period 22', 'Oscillator'],
   ['hexlife-p4', 'hex', ['B24/S35'], 'P4', '2A$.A$.2A!', 'period 4', 'Oscillator'], // (Catagolue xp4_1eg, on hexagons)
+  ['daynight-p4', 'square', ['B3678/S34678'], 'P4', '.A$3A$.A!', 'period 4', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
+  ['daynight-p16', 'square', ['B3678/S34678'], 'P16', '.A$2A$2A!', 'period 16', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
   ['loops-osc', 'hex', ['B34/S123/C3'], 'Oscillator', '2.A$.A$2A$A$A!', 'period 8', 'Oscillator'],
   ['hexclassic-osc', 'hex', ['B2/S34'], 'Oscillator', '3.A$$2.A$.2A$$2A!', 'period 48', 'Oscillator'],
   ['twin-osc4', 'hex', ['B2om5/S2om4o'], 'Oscillator', '2.A$2.A$2A$.A$A!', 'period 4', 'Oscillator'],
@@ -25644,6 +25711,7 @@ const LIFE_PATTERNS = [
     'Oscillator',
   ],
   ['square-b346s01458-osc', 'square', ['B346/S01458'], 'Oscillator', 'A.A$.A$3A$3A!', 'period 44', 'Oscillator'],
+  ['daynight-p13', 'square', ['B3678/S34678'], 'P13', '2A$2A$2.A$3.2A$3.2A!', 'period 13', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
   ['tsparse-osc', 'tri', ['B45/S345/C4'], 'Oscillator', '5.3A$2.C3.A$.A3.C$3A!', 'period 4', 'Oscillator'],
   ['kagomelife-osc', 'trihex', ['B349/S0134/C5'], 'Oscillator', '6.A$3.2A.A.A$A2.A.2A.A!', 'period 5', 'Oscillator'],
   ['kagomeembers-osc', 'trihex', ['B348/S0134/C5'], 'Oscillator', '6.A$3.2A.A.A$A2.A.2A.A!', 'period 5', 'Oscillator'],
@@ -25680,6 +25748,7 @@ const LIFE_PATTERNS = [
     'period 12',
     'Oscillator',
   ], // (Catagolue xp12_127a_6x6_2x4)
+  ['daynight-p14', 'square', ['B3678/S34678'], 'P14', '3A$.2A$.A3.A$5.2A$5.2A!', 'period 14', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
   ['highlife-osc', 'square', ['B36/S23'], 'Oscillator', '5.A2.A$2A2.A3.A$2A2.2A.2A!', 'period 10', 'Oscillator'],
   ['longflorets-osc', 'floret', ['B24/S456/C4'], 'Oscillator', '.B.C.4ABA$3.A2.A.C.A!', 'period 8', 'Oscillator'],
   [
@@ -25691,10 +25760,22 @@ const LIFE_PATTERNS = [
     'period 4',
     'Oscillator',
   ],
+  ['daynight-p12', 'square', ['B3678/S34678'], 'P12', '.A.A$2.A$.A$2A.2A$3.A$2.A$.A.A!', 'period 12', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
+  [
+    'callahan-p42-rotor',
+    'hex',
+    ['B2o/S2m34'],
+    'P42 rotor',
+    '3.A$2.2A$2.2A$.A.A$2.A$.A$2A$A!',
+    'period 42',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 200)
   ['bays45-23-osc', 'tri', ['B45/S23'], 'Oscillator', '3.2A$.3A$4A.A$3A!', 'period 8', 'Oscillator'], // (Carter Bays' TriLife, Golly's TriLife.zip (osc-p8-B45S23.rle): its squares cut by \, ours by /, mirrored)
   ['callahan-osc', 'hex', ['B2o/S2m34'], 'Oscillator', '4.A$3.2A$7A$.A2.A$.A2.A!', 'period 30', 'Oscillator'],
   ['tsparse-osc14', 'tri', ['B45/S345/C4'], 'Oscillator', '3.3A$2.A2B.A$.A.2BA$2.3A!', 'period 4', 'Oscillator'],
   ['loops-osc2', 'hex', ['B34/S123/C3'], 'Oscillator', '.2A.A$2A2.A$A3.A$A3.A$4A!', 'period 22', 'Oscillator'],
+  ['daynight-p3', 'square', ['B3678/S34678'], 'P3', '4A$.2A$.2A$.2A$4A!', 'period 3', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
+  ['daynight-p6', 'square', ['B3678/S34678'], 'P6', '.2A$.2A$5A$.4A$2.A!', 'period 6', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
   ['few-osc', 'hex', ['B2/S24/C3'], 'Oscillator', '.ABA$.B.BA$A2.A$B2A$A.B$BA!', 'period 9', 'Oscillator'],
   [
     'b2s345c4-oscillator-18',
@@ -25705,6 +25786,16 @@ const LIFE_PATTERNS = [
     'period 5',
     'Oscillator',
   ], // (Catagolue xp5_05ud_6wgm_2xi)
+  ['daynight-p8', 'square', ['B3678/S34678'], 'P8', '5A$.3A3$2.A$2A$2.A$A$.2A$A!', 'period 8', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
+  [
+    'callahan-p42-reflector',
+    'hex',
+    ['B2o/S2m34'],
+    'P42 reflector',
+    '2.2A$.A.3A$.2A.A$.A.A$A.2A$2A.A!',
+    'period 42',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 158)
   [
     'type9ships-osc',
     'pent9',
@@ -25715,6 +25806,16 @@ const LIFE_PATTERNS = [
     'Oscillator',
   ],
   ['bays4-456-osc', 'tri', ['B4/S456'], 'Oscillator', '3.2A.2A$.A.3A.A$A.3A.A$2A.2A!', 'period 9', 'Oscillator'], // (Carter Bays' TriLife, Golly's TriLife.zip (osc-p9-B4S456.rle): its squares cut by \, ours by /, mirrored)
+  ['daynight-p5', 'square', ['B3678/S34678'], 'P5', '2.2A$4A$6A$2.4A$.A.2A$3.2A!', 'period 5', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
+  [
+    'callahan-p14',
+    'hex',
+    ['B2o/S2m34'],
+    'P14',
+    '3.A.A$2.3A.A$.A2.2A$.A.A.A$A2.2A$3A.A$A.A!',
+    'period 14',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 999)
   [
     'demi2ships-osc',
     'demi2',
@@ -25724,6 +25825,16 @@ const LIFE_PATTERNS = [
     'period 52',
     'Oscillator',
   ],
+  ['daynight-p7', 'square', ['B3678/S34678'], 'P7', '.A.A$6A$6A$A2.2A$3.3A$2.3A!', 'period 7', 'Oscillator'], // (LifeWiki's Day & Night: the smallest of its period)
+  [
+    'callahan-p33',
+    'hex',
+    ['B2o/S2m34'],
+    'P33',
+    '3.3A$3.A.2A$.A.2A.A$A.A.2A$A.2A.A$.A.2A$3A!',
+    'period 33 (its rotor 11)',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 988)
   [
     'cairogliders-osc',
     'cairo',
@@ -25733,6 +25844,96 @@ const LIFE_PATTERNS = [
     'period 6',
     'Oscillator',
   ],
+  [
+    'callahan-p66-tentacle',
+    'hex',
+    ['B2o/S2m34'],
+    'P66 tentacle',
+    '10.A$8.2A$3.2A3.A$2.A.3A.A$2.A.A.2A$.2A.2A$A.2A$2A$.A!',
+    'period 66',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 177)
+  [
+    'callahan-p22-b',
+    'hex',
+    ['B2o/S2m34'],
+    'P22 b',
+    '8.2A$4.A.3A3.A$.5A.A2.2A$2.A.4A$.3A2.A$A.2A!',
+    'period 22',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1051)
+  [
+    'callahan-p28',
+    'hex',
+    ['B2o/S2m34'],
+    'P28',
+    '8.A$8.A$6.4A$4.3A2.A.A$A.2A4.A2.A$3A5.5A$2.A6.A$.A6.A$.2A!',
+    'period 28 (its rotor 7)',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 942)
+  [
+    'daynight-p11',
+    'square',
+    ['B3678/S34678'],
+    'P11',
+    '3.A2.A$3.3A.A$3.5A$2.5A$.5A$5A$A.3A$.A2.A!',
+    'period 11',
+    'Oscillator',
+  ], // (LifeWiki's Day & Night: the smallest of its period)
+  [
+    'daynight-p10',
+    'square',
+    ['B3678/S34678'],
+    'P10',
+    '6.A$4.A.3A$4.5A$2A2.4A$9A$.4A2.2A$.2A!',
+    'period 10',
+    'Oscillator',
+  ], // (LifeWiki's Day & Night: the smallest of its period)
+  [
+    'callahan-p22',
+    'hex',
+    ['B2o/S2m34'],
+    'P22',
+    '11.A$10.A$8.3A$5.3A2.A$2.A4.A.3A$2.3A.3A$.2A.3A$2.A.A$.3A$A.A$2.A!',
+    'period 22 (its rotor 11)',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 976)
+  [
+    'callahan-p46',
+    'hex',
+    ['B2o/S2m34'],
+    'P46',
+    '8.A$5.A.3A$3.4A$3.A.A$3.4A$2.A.A.A$.5A$2.A.A$5A$2.A.A$.A!',
+    'period 46',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1097)
+  [
+    'callahan-p102',
+    'hex',
+    ['B2o/S2m34'],
+    'P102',
+    '5.A$2.A.2A$2.3A2.A$2.A.A$.3A2.2A.A$A3.2A.2A$3.A.2A.A$3.A2.2A$2.A.2A.A$2.2A!',
+    'period 102 (its rotor 17)',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1009)
+  [
+    'callahan-p9',
+    'hex',
+    ['B2o/S2m34'],
+    'P9',
+    '3.2A$2.A.2A$2.2A.A$.A.2A$3A.3A$.A2.A.2A$3.A3.A$3.2A.A$3.2A.A$2.A.3A$2.2A!',
+    'period 9',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 960)
+  [
+    'daynight-p15',
+    'square',
+    ['B3678/S34678'],
+    'P15',
+    '2A.2A4.2A$4A3.4A$.9A$4A3.4A$2A4.2A.2A!',
+    'period 15',
+    'Oscillator',
+  ], // (LifeWiki's Day & Night: the smallest of its period)
   [
     'kisrhombillelife-osc',
     'kisrhombille',
@@ -25752,6 +25953,42 @@ const LIFE_PATTERNS = [
     'Oscillator',
   ], // (Carter Bays' TriLife, Golly's TriLife.zip (osc-p4-B45S34.rle): its squares cut by \, ours by /, mirrored)
   [
+    'daynight-p9',
+    'square',
+    ['B3678/S34678'],
+    'P9',
+    '.2A5.2A$3A5.3A$2A7.2A$5.A$4.3A$3.5A$4.3A$5.A$2A7.2A$3A5.3A$.2A5.2A!',
+    'period 9',
+    'Oscillator',
+  ], // (LifeWiki's Day & Night: the smallest of its period)
+  [
+    'callahan-p18',
+    'hex',
+    ['B2o/S2m34'],
+    'P18',
+    '12.A$10.2A$10.3A$8.3A$7.A2.A$3.2A.5A$3.2A2.2A$.2A.3A$2.2A.2A$.A.2A$.2A.2A$A.2A$2A.A!',
+    'period 18',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1026)
+  [
+    'callahan-p87',
+    'hex',
+    ['B2o/S2m34'],
+    'P87',
+    '9.A$8.3A$6.2A.A$3.3A.2A$3.A4.A$3.A3.A$2.A2.3A$2.3A.2A$.A.A.A$6A$2.A2.A$.A.A2.A$3A$3A!',
+    'period 87 (its rotor 29)',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1082)
+  [
+    'callahan-p95',
+    'hex',
+    ['B2o/S2m34'],
+    'P95',
+    '8.3A.A$8.A.4A$5.5A.A$5.A.A.2A$4.5A.A$5.A.4A$.A.2A2.2A$.2A.2A$A.2A$2A.A$.A!',
+    'period 95 (its rotor 19)',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1038)
+  [
     'pulsar',
     'square',
     ['B3/S23'],
@@ -25760,6 +25997,24 @@ const LIFE_PATTERNS = [
     'beats with period 3',
     'Oscillator',
   ],
+  [
+    'callahan-p78',
+    'hex',
+    ['B2o/S2m34'],
+    'P78',
+    '6.2A.A$3.3A.5A$.A.A.A.A.A$.4A.4A$.A2.2A.A.3A$2A.A2.2A.A.A$.A3.A.2A$5.2A.A2$3.2A$2.A!',
+    'period 78 (its rotor 26)',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1065)
+  [
+    'callahan-p21',
+    'hex',
+    ['B2o/S2m34'],
+    'P21',
+    '7.A.A$7.2A$3.A.2A.2A$3.3A3.3A$2.A2.A4.A$2.2A2.2A.A$.A.3A.A.A$2.A.A.3A$2.2A2.A.A$2A.2A.2A$.2A.2A$A.2A$2.A!',
+    'period 21 (its rotor 7)',
+    'Oscillator',
+  ], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 927)
   [
     'b3s23-wwei23-backrake',
     'square',
@@ -25797,12 +26052,22 @@ const LIFE_PATTERNS = [
     'Rake',
   ], // (LifeWiki spacerake.cells)
   ['comets-seed', 'hex', ['B2345/S134/C5'], 'Ship pair', '3A$3A!', 'breaks at once into 2 ships', 'Seed'],
+  [
+    'daynight-rocket-predecessor',
+    'square',
+    ['B3678/S34678'],
+    'Rocket predecessor',
+    '.2A$A.2A$8A$A.2A$.2A!',
+    'becomes a rocket',
+    'Seed',
+  ], // (LifeWiki's Day & Night)
   ['b3s23-block', 'square', ['B3/S23'], 'Block', '2A$2A!', '', 'Still_life'], // (LifeWiki's archive, checked in the app: period 1)
   ['b3s23-tub', 'square', ['B3/S23'], 'Tub', '.A$A.A$.A!', '', 'Still_life'], // (LifeWiki's archive, checked in the app: period 1)
   ['b36s23-block', 'square', ['B36/S23'], 'Block', '2A$2A!', '', 'Still_life'], // (Catagolue xs4_33, found 5,147,810,660 times; checked in the app: period 1)
   ['b36s23-tub', 'square', ['B36/S23'], 'Tub', '.A$A.A$.A!', '', 'Still_life'], // (Catagolue xs4_252, found 276,087,395 times; checked in the app: period 1)
   ['b3s2-i34q-block', 'square', ['B3/S2-i34q'], 'Block', '2A$2A!', '', 'Still_life'], // (Catagolue xs4_33, found 10,193,099,846 times; checked in the app: period 1)
   ['b2i34cs2-i3-block', 'square', ['B2i34c/S2-i3'], 'Block', '2A$2A!', '', 'Still_life'], // (Catagolue xs4_33, found 134,781,093 times; checked in the app: period 1)
+  ['daynight-block', 'square', ['B3678/S34678'], 'Block', '2A$2A!', '', 'Still_life'], // (LifeWiki's Day & Night: the smallest of its period)
   ['b3s23-boat', 'square', ['B3/S23'], 'Boat', '2A$A.A$.A!', '', 'Still_life'], // (LifeWiki's archive, checked in the app: period 1)
   ['g4b2s345-xs5-272', 'square', ['B2/S345/C4'], 'Still life', '.A$3A$.A!', '', 'Still_life'], // (Catagolue xs5_272, found 1,478 times; checked in the app: period 1)
   ['b36s23-boat', 'square', ['B36/S23'], 'Boat', '.2A$A.A$.A!', '', 'Still_life'], // (Catagolue xs5_253, found 1,265,793,539 times; checked in the app: period 1)

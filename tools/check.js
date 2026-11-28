@@ -2009,16 +2009,57 @@
   // in the app on a square torus of 96: its words as Draw writes them, or why it is refused. A spaceship repeats from gen 0, round the
   // torus (its period a whole count of its own, more: it moved); a methuselah settles (its gen); a replicator or a puffer, none
   // within 4,000 gens and more cells than it started with.
+  // A gun: in its box (its start's cells' frame) the same state again every P gens from a gen on (its core beating in place),
+  // more cells outside it each period (what it shoots): its words then its period; gen by gen on the plane opened, 700 gens
+  // (a period up to 350, past a start's settling up to 350)
+  const gunBeat = async (c) => {
+    const { xy } = walk.plane,
+      seed = walk.life.seed,
+      own = [...seed.keys()].filter((t) => seed[t] > 0).map(xy),
+      [x0, x1, y0, y1] = [0, 1].flatMap((d) => [Math.min(...own.map((q) => q[d])), Math.max(...own.map((q) => q[d]))]),
+      inside = (t) => {
+        const [x, y] = xy(t);
+        return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+      },
+      boxes = [],
+      outs = [];
+    for (let g = 0; g <= 700; g++) {
+      await goTo(g);
+      const a = walk.life.alive;
+      let key = '',
+        out = 0;
+      for (let t = 0; t < a.length; t++)
+        if (a[t] > 0)
+          if (inside(t)) key += `${t},`;
+          else out++;
+      boxes.push(key);
+      outs.push(out);
+    }
+    const P = [...Array(350).keys()].map((p) => p + 1).find((p) => boxes[350] === boxes[350 + p]);
+    if (!P) return { words: '', why: 'its box never beats again within 350 gens' };
+    if (!(outs[350 + P] > outs[350])) return { words: '', why: `its box beats every ${P} gens, but nothing goes out` };
+    return { words: `shoots every ${P} gens · ${formatNumber(c.cells)} cells`, why: '' };
+  };
   window.checkPatterns = async (candidates) => {
     const out = [];
     for (const c of candidates) {
-      const link = `#mode=life&shape=squares&playRule=${c.rule}&teams=1&gridSize=96&gridWalls=0&popCells=40,40:${c.rle}&popStart=draw`;
+      // (what leaves a trail, a puffer, a rake, a gun, a growth: on a walled plane of 256 from its middle, its trail never coming round a
+      // torus onto it, as it did on 96: the Puffer train settled at 732; 200 gens, before a c/2 one meets the wall, ~270)
+      const trail = ['Puffer', 'Rake', 'Gun', 'Infinite_growth'].includes(c.kind),
+        link = trail
+          ? `#mode=life&shape=squares&playRule=${c.rule}&teams=1&gridSize=256&gridWalls=1&popCells=120,120:${c.rle}&popStart=draw`
+          : `#mode=life&shape=squares&playRule=${c.rule}&teams=1&gridSize=96&gridWalls=0&popCells=40,40:${c.rle}&popStart=draw`;
+      await openLife('#mode=life&shape=squares&playRule=B36/S23&teams=1&gridSize=32&gridWalls=1&popStart=draw'); // (a game of its own: the same grid and rule again kept the one before's generations, its gens read again)
       await openLife(link);
       const L = walk.life,
         start = L.seedAlive;
       lifeReset();
       stepShown = 0;
-      for (let far = 4000, was = -1; !L.stable && stepShown < far && stepShown !== was;) {
+      if (c.kind === 'Gun') {
+        out.push({ ...c, ...(await gunBeat(c)) });
+        continue;
+      }
+      for (let far = trail ? 200 : 4000, was = -1; !L.stable && stepShown < far && stepShown !== was;) {
         was = stepShown;
         await goTo(Math.min(far, stepShown + LIFE_BATCH));
       }
@@ -2033,7 +2074,14 @@
         if (T > 50) words = `settles at gen ${formatNumber(T)} · ${n}`;
         else why = T === undefined ? 'never settles in 4,000 gens' : `settles at gen ${T}: too soon`;
       else if (!L.stable && L.alive.reduce((k, v) => k + (v > 0), 0) > start)
-        words = c.kind === 'Replicator' ? `copies itself · ${n}` : `keeps spreading · ${n}`;
+        words =
+          c.kind === 'Replicator'
+            ? `copies itself · ${n}`
+            : c.kind === 'Puffer'
+              ? `flies, leaving a trail of debris · ${n}`
+              : c.kind === 'Rake'
+                ? `flies, shooting spaceships · ${n}`
+                : `keeps spreading · ${n}`;
       else why = `settles at gen ${T}`;
       out.push({ ...c, words, why });
     }

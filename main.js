@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.979';
+const VERSION = '0.5.980';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -26134,11 +26134,146 @@ const DRAW_PATTERNS = [
     'b3s23-seed1',
     'square',
     ['B3/S23'],
-    'Seed',
+    '5 × 5 growth',
     '3A.A$A$3.2A$.2A.A$A.A.A!',
     'keeps spreading · 12 cells',
     'Infinite_growth',
   ], // (LifeWiki's 5 × 5 infinite growth)
+  [
+    'b3s23-puffer1',
+    'square',
+    ['B3/S23'],
+    'Puffer train',
+    '3.A$4.A$A3.A$.4A4$A$.2A$2.A$2.A$.A3$3.A$4.A$A3.A$.4A!',
+    'flies, leaving a trail of debris · 22 cells',
+    'Puffer',
+  ], // (Golly Life/Puffers/puffer-train.rle)
+  [
+    'b3s23-seed2',
+    'square',
+    ['B3/S23'],
+    '10-cell growth',
+    '6.A$4.A.2A$4.A.A$4.A$2.A$A.A!',
+    'keeps spreading · 10 cells',
+    'Infinite_growth',
+  ], // (LifeWiki 10-cell infinite growth)
+  [
+    'b3s23-seed3',
+    'square',
+    ['B3/S23'],
+    'Line growth',
+    '8A.5A3.3A6.7A.5A!',
+    'keeps spreading · 39 cells',
+    'Infinite_growth',
+  ], // (LifeWiki 1-cell-thick infinite growth)
+  [
+    'b3s23-block-laying-switch-engine-predecessor',
+    'square',
+    ['B3/S23'],
+    'Block-laying switch engine predecessor',
+    '11.A.A$2A8.A$2A9.A2.A$13.3A!',
+    'flies, leaving a trail of debris · 12 cells',
+    'Puffer',
+  ], // (LifeWiki blocklayingswitchenginepredecessor.cells)
+  [
+    'b3s23-glider-producing-switch-engine-predecessor',
+    'square',
+    ['B3/S23'],
+    'Glider-producing switch engine predecessor',
+    '.A.A$A$.A2.A$3.3A$26.2A$26.2A!',
+    'flies, leaving a trail of debris · 12 cells',
+    'Puffer',
+  ], // (LifeWiki gliderproducingswitchenginepredecessor.rle)
+  [
+    'b3s23-noah-s-ark',
+    'square',
+    ['B3/S23'],
+    "Noah's ark",
+    '10.A.A$9.A$10.A2.A$12.3A6$.A$A.A2$A2.A$2.2A$3.A!',
+    'flies, leaving a trail of debris · 16 cells',
+    'Puffer',
+  ], // (LifeWiki noahsark.cells)
+  [
+    'b3s23-coe-ship',
+    'square',
+    ['B3/S23'],
+    'Coe ship',
+    '4.6A$2.2A5.A$2A.A5.A$4.A3.A$6.A$6.2A$5.4A$5.2A.2A$7.2A!',
+    'flies, leaving a trail of debris · 28 cells',
+    'Puffer',
+  ], // (LifeWiki coeship.cells)
+  [
+    'b3s23-wwei23-backrake',
+    'square',
+    ['B3/S23'],
+    'wwei23 backrake',
+    '9.A7.A$.3A4.3A5.3A$A2.A3.A2.2A4.A.2A$3.A3.A3.A5.3A$3.A4.2A2.A4.2A$A.A8.A!',
+    'flies, shooting spaceships · 34 cells',
+    'Rake',
+  ], // (LifeWiki wwei23backrake.cells)
+  [
+    'b3s23-simkin-glider-gun',
+    'square',
+    ['B3/S23'],
+    'Simkin glider gun',
+    '2A5.2A$2A5.2A2$4.2A$4.2A5$22.2A.2A$21.A5.A$21.A6.A2.2A$21.3A3.A3.2A$26.A4$20.2A$20.A$21.3A$23.A!',
+    'shoots every 120 gens · 36 cells',
+    'Gun',
+  ], // (LifeWiki simkinglidergun.cells)
+  [
+    'b3s23-p184-gun',
+    'square',
+    ['B3/S23'],
+    'p184 gun',
+    '19.A$17.3A$16.A$16.2A$30.A$28.3A$27.A$27.2A5$20.2A$19.A.A$19.A$19.2A.A$2.2A17.2A$.A.A$.A$2A8$6.2A$5.A.A$5.A$4.2A!',
+    'shoots every 184 gens · 38 cells',
+    'Gun',
+  ], // (LifeWiki p184gun.cells)
+  [
+    'b3s23-p46-gun',
+    'square',
+    ['B3/S23'],
+    'p46 gun',
+    '24.2A$24.2A$36.A$10.2A22.3A$2A7.A.A13.2A6.A$2A7.A15.2A6.2A$9.3A4$9.3A21.3A$2A7.A20.2A$2A7.A.A13.A4.2A$10.2A11.A.A4.A.A$24.2A!',
+    'shoots every 46 gens · 53 cells',
+    'Gun',
+  ], // (LifeWiki p46gun2021.cells)
+  [
+    'b3s23-new-gun-1',
+    'square',
+    ['B3/S23'],
+    'New gun 1',
+    '25.2A5.2A$25.2A5.2A12$27.2A.2A$26.A5.A2$25.A7.A$25.A2.A.A2.A$25.3A3.3A5$17.A$2A15.2A$2A16.2A$13.2A2.2A4$13.2A2.2A$2A16.2A7.2A$2A15.2A8.2A$17.A!',
+    'shoots every 46 gens · 56 cells',
+    'Gun',
+  ], // (LifeWiki newgun1.cells)
+  [
+    'b3s23-backrake-2',
+    'square',
+    ['B3/S23'],
+    'Backrake 2',
+    '3.A$2.3A$.2A.A5.A$.3A5.3A$2.2A4.A2.2A3.3A$8.3A4.A2.A$18.A$18.A$18.A$2.3A12.A$2.A2.A$2.A$2.A$3.A7$3A$A2.A11.A$A13.3A$A12.2A.A$A12.3A$.A12.2A!',
+    'flies, shooting spaceships · 60 cells',
+    'Rake',
+  ], // (LifeWiki backrake2.cells)
+  [
+    'b3s23-backward-space-rake',
+    'square',
+    ['B3/S23'],
+    'Backward space rake',
+    '12.2A5.4A$10.2A.2A3.A3.A$10.4A8.A$11.2A5.A2.A2$9.A$8.2A8.2A$7.A9.A2.A$8.5A4.A2.A$9.4A3.2A.2A$12.A4.2A4$19.4A$18.A3.A$.4A17.A$A3.A13.A2.A$4.A$A2.A!',
+    'flies, shooting spaceships · 65 cells',
+    'Rake',
+  ], // (LifeWiki backwardspacerake.cells)
+  [
+    'b3s23-space-rake',
+    'square',
+    ['B3/S23'],
+    'Space rake',
+    '11.2A5.4A$9.2A.2A3.A3.A$9.4A8.A$10.2A5.A2.A2$8.A$7.2A8.2A$6.A9.A2.A$7.5A4.A2.A$8.4A3.2A.2A$11.A4.2A4$18.4A$A2.A13.A3.A$4.A16.A$A3.A12.A2.A$.4A!',
+    'flies, shooting spaceships · 65 cells',
+    'Rake',
+  ], // (LifeWiki spacerake.cells)
 ];
 // whether a solid's start can be copied through its centre (Doubled, see START_PLACES): in colours, each colour's copy on its
 // own part, by the colouring its parts are of (a hull solid's, its colours each holding their faces' opposites, see
@@ -28620,18 +28755,22 @@ function renderPlaneRow() {
 // has: its cell only, no pattern): the rule's patterns, the colours and the eraser, the turns (greyed for a cell); a note where
 // the rule has none there
 // Draw's patterns by their type (each pattern's own, see DRAW_PATTERNS: its LifeWiki page's title, conwaylife.com/wiki/<type>), a
-// tab each (All first, Others the types with no tab of their own: a puffer, a seed breaking into ships): All by default, but
+// tab each (All first, Others the types with no tab of their own: a rake, a seed breaking into ships): All by default, but
 // where the rule shows more than DRAW_GROUP_MOST patterns: then the first group it has
 const PATTERN_GROUPS = [
   ['all', 'All', 'Every pattern of the rule'],
   ['Spaceship', 'Spaceships', 'They fly (the smallest, a glider)'],
   ['Gun', 'Guns', 'They shoot spaceships for ever'],
+  ['Puffer', 'Puffers', 'They fly, leaving a trail of debris'],
   ['Infinite_growth', 'Infinite growth', 'They keep spreading'],
   ['Methuselah', 'Methuselahs', 'Small starts that settle late'],
-  ['Oscillator', 'Oscillators', 'They beat in place'],
-  ['Still_life', 'Still lifes', 'They never change'],
   ['Replicator', 'Replicators', 'They copy themselves'],
-  ['other', 'Others', 'A puffer, a seed breaking into ships…'],
+  ['Oscillator', 'Oscillators', 'They beat in place'],
+  [
+    'other',
+    'Others',
+    'Any type with no tab of its own: rakes (puffers shooting spaceships), a start breaking at once into spaceships',
+  ],
 ];
 const DRAW_GROUP_MOST = 8;
 const patternGroup = (p) => (PATTERN_GROUPS.some(([g]) => g === p[6]) ? p[6] : 'other'); // (its type's tab, else Others)
@@ -35734,14 +35873,20 @@ function planePaths(kind, from, cells) {
   if (patternPaths.has(key)) return patternPaths.get(key);
   const name = (c) => c.join(),
     targets = new Set(cells.filter(Boolean).map(name)),
-    way = new Map([[name(from), [from, 0, []]]]);
+    way = new Map([[name(from), [from, 0, []]]]),
+    ends = [from, ...cells.filter(Boolean)],
+    [x0, x1, y0, y1] = [0, 1].flatMap((d) => [
+      Math.min(...ends.map((c) => c[d])) - 1,
+      Math.max(...ends.map((c) => c[d])) + 1,
+    ]),
+    inBox = ([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1; // (its cells' box, a cell round it: every shortest path between two of them in it, the search ending by construction, any size: a 31 × 31 gun's farthest cell lost past 4,096 cells before)
   let left = targets.size - (targets.has(name(from)) ? 1 : 0);
   for (const [c, inn, path] of way.values()) {
-    if (!left || way.size > 4096) break; // (a pattern's cells near one another: not the whole plane)
+    if (!left) break;
     const sides = planeCorners(kind, ...c).length;
     for (let e = 0; e < sides; e++) {
       const next = planeAcross(kind, c, e);
-      if (!next || way.has(name(next[0]))) continue;
+      if (!next || way.has(name(next[0])) || !inBox(next[0])) continue;
       way.set(name(next[0]), [
         next[0],
         next[1],
@@ -45422,8 +45567,18 @@ stage.addEventListener('pointerleave', () => {
     drawGhost();
   }
 });
+// Draw's cards in the order of its tabs' types, then by their cells, the fewest first; DRAW_PATTERNS' own order kept (a Famous
+// link names its patterns by their place there)
+const patternCells = (p) => (discPattern(p) ? p[4].length : orientPattern(p[1], p[4], 0, false).length),
+  byTypeThenSize = DRAW_PATTERNS.map((p) => [
+    PATTERN_GROUPS.findIndex(([g]) => g === patternGroup(p)),
+    patternCells(p),
+    p,
+  ])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .map(([, , p]) => p);
 $('brushCards').replaceChildren(
-  ...[BRUSH_CELL, ...DRAW_PATTERNS, BRUSH_PASTED].map(([id, kind, , name, rle, what]) => {
+  ...[BRUSH_CELL, ...byTypeThenSize, BRUSH_PASTED].map(([id, kind, , name, rle, what]) => {
     const b = card({
       pic: id === 'pasted' ? icon('copy') : typeof rle === 'string' ? cellsIcon(kind, rle) : '', // (its picture its cells, from its RLE: one source)
       name,

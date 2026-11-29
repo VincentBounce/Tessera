@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1009';
+const VERSION = '0.5.1010';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6980,7 +6980,7 @@ function renderHeadTiles() {
   pillRow(
     $('shineRow'),
     'Shine',
-    "The surface's tiles: how each one painted is lit; a walk's line on the edges: Glow",
+    "The surface's tiles: how each one painted is lit; a line on the edges (a walk's, a worm's): Glow",
     SHINES.slice(0, SHINES_SHOWN).map(([name, words], k) => [name, words, ({ w }) => shineWhyNot(k, w)]), // (each its own greyed state)
     shineNow(),
     defaultOf('shine', tabVariant()),
@@ -39963,7 +39963,7 @@ const SHINES = [
     "Each tile painted a ceiling's LED panel, lit evenly to its edges, its light spilling round it; in Solo on a light page in a grey ceiling, its light falling on the tiles round it",
   ],
   ['Tessera', 'Each tile painted a piece of mosaic: rounded down to its edges'],
-  ['Glow', "A walk's line on the edges glowing round it, its tiles plain"],
+  ['Glow', 'A line on the edges glowing round it, its tiles plain'],
   ...TRIED.shines,
 ];
 // where a mode lights the tiles painted (all but Off and Glow, see LAMPS): Life's cells or a surface's tiles, not a 2D walk's
@@ -39974,8 +39974,8 @@ const flatLampWhyNot = ({ w }) =>
   ['2D walks', '3D walks'].includes(variantGroup(w)) && NAV[w][4] !== 'cells'
     ? 'Tiles in Life, on a surface or a walk on cells only'
     : '';
-// Glow: a walk on the edges only (its line glowing, see lineGlowOn)
-const glowWhyNot = ({ w }) => (NAV[w][0] === 'Walk' && NAV[w][4] === 'edges' ? '' : 'A walk on the edges only');
+// Glow: a line on the edges only, a walk's or a worm's (its line glowing, see lineGlowOn)
+const glowWhyNot = ({ w }) => (NAV[w][4] === 'edges' ? '' : 'A line on the edges only');
 const SHINES_SHOWN = SHINES.length - TRIED.shines.length; // (Display › Shine's pills: the others tried in the debug panel's Shine, see debugTuning)
 const SHINE = Object.fromEntries(SHINES.map(([name], k) => [name, k]));
 // a Shine's greyed words in a variant ('' where allowed): Glow a walk's on the edges, a flat lamp (Halo) where cells are, the

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1037';
+const VERSION = '0.5.1038';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11190,7 +11190,7 @@ function ruleCards(w, here = true) {
     ...(R.typed
       ? [
           make(
-            pixelIcon('..o..,..o..,ooooo,..o..,..o..'),
+            customRuleIcon(),
             'Custom rule',
             mine ? R.now : '',
             mine,
@@ -11321,7 +11321,7 @@ function choicesAt(s, reads = null) {
   if (battleVariant(w)) {
     if (s.teams > 1 && wants('battleRule'))
       BATTLE_RULES.forEach(([kind, name], p) =>
-        set(`battleRule:${p}`, 'battleRule', p, battleRuleWhyNot(kind, w), name),
+        set(`battleRule:${p}`, 'battleRule', p, battleWaysWhyNot(battleWaysOf(p), w), name),
       );
     if (s.teams > 1 && wants('startsWay'))
       STARTS_WAYS.forEach(([way, name]) =>
@@ -20582,55 +20582,105 @@ function buildCellsWalk(seq, variant, ahead = new Uint8Array(0)) {
  * (battlePlayer), then replayed to the step shown. */
 let walkTeams = 1; // a walk's teams: 1 Solo, 2 Duel, 3 Trio… 7 Septet (as Life's, see renderTeams; which, see battleCounts)
 let battleRule = 0; // a battle's way with an enemy's body as picked: its place in BATTLE_RULES, 0 the first, by default; the one played, see battleRuleInUse
-// its choice (one tab group under the teams), in the tab's order (its place its number: a link's br=, pe= before v0.4.458): its word, its name, its picture (a red head and a blue body
-// or land), its words; Cut, Land and Land no collision anywhere (Land along the edges lines, on cells painted), the other
+// its choice (one tab group under the teams), in the tab's order (its place its number: a link's br=, pe= before v0.4.458): its word, its name,
+// its words, its four ways (see BATTLE_WAYS; Custom rule's picked); its picture its case of a head on a line or body played
+// (see battleRuleIcon); Cut, Land and Land no collision anywhere (Land along the edges lines, on cells painted), the other
 // Land edges along the edges only, Snake cells on cells only (each greyed in the other's place)
 const BATTLE_RULES = [
   [
     'landEdges',
     'Land',
-    'M1.5 0H2.5V4H1.5ZM0 1.5H4V2.5H0ZM0 0H1V1H0Z',
     "On cells: no body; each walker paints the tile it goes into its colour, whatever it was, and a zone its colour closes (the tiles not of its colour cut off, the largest outside) is painted inside. Along the edges: a walker's line, the edges it went along, stays (crossing it: a fork); its land the regions it closes. A head pierces an enemy's line going through it (on it, then off it by the other side) or along it: the line let go each way up to a fork or its end, its land there let go too; each walker keeps its land, no line of another in it. A loop closed has its empty tiles painted its colour; an enemy's land surrounded there stays its own, taken only by piercing its line. Heads meeting (two or more at once) all die: they stop conquering, their land stays, the others' to take; with one walker left or none, it ends: the most land (on cells, tiles) wins, the dead's too",
+    'line pierce die land',
   ],
   [
     'landStop',
     'Land no collision',
-    'M0 1.5H1.5V2.5H0ZM2.5 0H3.5V4H2.5Z',
     "As Land along the edges, and nothing is ever pierced: a walker stops for good just before its first step along or across another's line (on cells, just before its first step onto another's tile); heads meeting (two or more at once) all stop there. The others go on, until all have stopped or the digits end: the most land wins",
+    'line stop stop land',
   ],
   [
     'landMerge',
     'Land edges merge',
-    'M0 1H4V3H0Z',
     'As Land along the edges, and nothing is ever pierced or stopped: lines cross and run along each other; the first heads meeting (two or more at once) end the battle, every walker stopping there: the most land wins',
+    'line pass end land',
   ],
   [
     'cut',
     'Cut',
-    'M0 1.5H4V2.5H0Z',
     "A head on another's body cuts it there, to its tail; heads meeting (two or more at once), all but the longest die (as long: all); the last survivor wins (as the digits end: the longest)",
+    'tail cut longest last',
   ],
   [
     'snakeCells',
     'Snake cells',
-    'M0 2.5H3V3.5H0ZM2 0.5H3V2.5H2Z',
     "On cells, as Cut, each walker a snake: on an even step it grows a cell, till a tenth of the surface; on an odd step a cell for each cell it has eaten; else its tail slides. A head on another's body bites it there: the bitten loses its body to its tail, the cells the biter eats. Heads meeting, all but the longest die (as long: all); the last survivor wins (as the digits end: the longest)",
+    'snake cut longest last',
   ],
   [
     'landEdges2',
     'Land edges 2',
-    'M0 1.5H2.5V2.5H0Z',
     "Along the edges: each walker's land, the tiles its body closes stay its own (an enemy's too); a head on another's body cuts it; a head going into an enemy's land takes the tiles it goes through. Heads meeting (two or more at once) all die: they stop conquering, their land stays, the others' to take; with one walker left or none, it ends: the most land wins, the dead's too",
+    'tail cut die land',
   ],
   [
     'landEdges3',
     'Land edges 3',
-    'M1.5 0H2.5V4H1.5ZM0 1.5H4V2.5H0Z',
     "As Land along the edges, and a walker dies by its head, its last thread, from its head to its fork, let go: its head on another's (both die), or another's head along or across its last thread (it dies; touched, nothing); elsewhere a thread pierced, as in Land",
+    'line die die land',
   ],
+  ['custom', 'Custom rule', 'Its four ways picked below: a body, a head on a body, heads meeting, what wins', null],
 ];
-// the ways along the edges's lines (a walker's line, its land the regions it closes, see battlePlayer)
-const BATTLE_LINED = ['landEdges', 'landEdges3', 'landStop', 'landMerge'];
+// A battle rule in four ways (each rule above its own, Custom rule's picked: battleCustom): a walker's body (its line, the
+// edges it went along, kept; its tail, from where it was cut; a snake's, on cells, growing and sliding), a head on another's
+// body (pierces its line up to a fork, stops before it, passes, dies by it, cuts it to its tail), heads meeting (all die,
+// the longest lives, all stop, the battle ends), what wins (the most land, the tiles its body closes; the last alive, then
+// the longest). The battle plays them (see battlePlayer), its cards and Custom rule greyed by battleWaysWhyNot
+const BATTLE_WAYS = [
+  ['body', 'Body', ['line', 'tail', 'snake']],
+  ['hit', 'Head on a body', ['pierce', 'stop', 'pass', 'die', 'cut']],
+  ['heads', 'Heads meeting', ['die', 'longest', 'stop', 'end']],
+  ['wins', 'Wins', ['land', 'last']],
+];
+let battleCustom = BATTLE_RULES[0][3]; // (Custom rule's ways, Land's at first)
+// the rules whose body is a line (its cases' words the same, see forLined)
+const BATTLE_LINED = BATTLE_RULES.filter((R) => R[3]?.startsWith('line')).map(([kind]) => kind);
+const battleWaysOf = (p) => {
+  const [body, hit, heads, wins] = (BATTLE_RULES[p][3] ?? battleCustom).split(' ');
+  return { body, hit, heads, wins };
+};
+// what a battle's ways cannot play at variant v (its words; '' where they can): the battle's own limits, one place
+const battleWaysWhyNot = ({ body, hit, heads, wins }, v) => {
+  if (!battleVariant(v)) return 'There is no battle here.';
+  const cells = !VARIANTS[v].edges;
+  if (body === 'snake')
+    return !cells
+      ? 'A snake plays on cells; this walk goes along the edges.'
+      : hit !== 'cut' || heads !== 'longest' || wins !== 'last'
+        ? 'A snake: its head cuts, the longest lives, the last alive wins.'
+        : '';
+  if (body === 'tail')
+    return hit !== 'cut'
+      ? 'A tail is cut.'
+      : wins === 'last'
+        ? heads === 'longest'
+          ? ''
+          : 'The last alive wins: heads meeting, the longest lives.'
+        : cells
+          ? 'A tail with land plays along the edges; this walk is on cells.'
+          : heads === 'die'
+            ? ''
+            : 'A tail with land: heads meeting all die.';
+  return wins !== 'land'
+    ? 'A line wins by its land.'
+    : hit === 'cut'
+      ? 'A line is pierced, not cut.'
+      : heads === 'longest'
+        ? 'With land, heads meeting: none the longest.'
+        : cells && !['pierce', 'stop'].includes(hit)
+          ? 'On cells a line paints: pierced or stopped; this walk is on cells.'
+          : '';
+};
 // a walk that can be a battle: one on a surface (on cells or along the edges, its steps surfaceSteps'), with as many
 // walkers as its turns allow at its size (see battleCounts: its walkers start alike, see battleMaps)
 const battleVariant = (w) => NAV[w]?.[0] === 'Walk' && !!VARIANTS[w].surface && !!SURFACES[surfaceOf(VARIANTS[w])];
@@ -20663,33 +20713,58 @@ function renderWalkTeams() {
   if (battleOn()) renderBattleHunt();
   if (!here || !battleOn()) return;
   // its ways as cards, as Life's rules: a picture (a red head, a blue body or land), its name over its words
-  const way = ([kind, name, head, words], p) => {
+  const way = ([kind, name, words], p) => {
     return card({
-      pic: `<svg viewBox="0 0 4 4" aria-hidden="true"><path d="M0 0H4V4H0Z" fill="${LIFE_COLOURS[1]}"/><path d="${head}" fill="${LIFE_COLOURS[0]}"/></svg>`,
+      pic: kind === 'custom' ? customRuleIcon() : battleRuleIcon(p), // (Custom rule's: every list's)
       name,
       detail: words,
       title: words,
       on: p === battleRuleInUse(tabVariant()),
-      whyNot: ({ w: v }) => battleRuleWhyNot(kind, v),
+      whyNot: ({ w: v }) => battleWaysWhyNot(battleWaysOf(p), v),
       choice: `battleRule:${p}`,
       byDefault: p === 0 ? 'yes' : '',
       click: () => {
-        if (p !== battleRuleInUse(tabVariant())) {
-          battleRule = p;
-          compute();
-        }
+        if (p !== battleRuleInUse(tabVariant())) pick(p);
       },
       how: () => {
         if (p === battleRuleInUse(tabVariant())) walkTutorialToggle();
         else {
-          battleRule = p;
-          compute();
+          pick(p);
           walkTutorial(tabVariant());
         }
       },
     }); // (its picture: how it works, picked first, as a walk's rule's)
   };
+  // a rule picked; Custom rule from the ways of the one played, as Life's Custom from its rule
+  const pick = (p) => {
+    if (BATTLE_RULES[p][0] === 'custom')
+      battleCustom = Object.values(battleWaysOf(battleRuleInUse(tabVariant()))).join(' ');
+    battleRule = p;
+    compute();
+  };
   $('battleRuleCards').replaceChildren(...BATTLE_RULES.map((P, p) => way(P, p)));
+  // Custom rule picked: its four ways, a row of pills each (see BATTLE_WAYS), the battle played again at each pick
+  const custom = BATTLE_RULES[battleRule][0] === 'custom';
+  $('battleWays').hidden = !custom;
+  if (custom)
+    $('battleWays').replaceChildren(
+      ...BATTLE_WAYS.map(([key, title, values]) => {
+        const row = document.createElement('div');
+        pillRow(
+          row,
+          title,
+          '',
+          values.map((v) => [capitalised(v), '']),
+          values.indexOf(battleWaysOf(battleRule)[key]),
+          -1,
+          (k) => {
+            battleCustom = Object.values({ ...battleWaysOf(battleRule), [key]: values[k] }).join(' ');
+            compute();
+          },
+        );
+        return row;
+      }),
+    );
   // its starts' ways as tabs of words only (see textTabs), over the start selector (see STARTS_WAYS; the selector greyed but in Symmetric, see syncSizeStepper)
   if ($('startRow').previousElementSibling !== $('startWays')) $('startRow').before($('startWays'));
   const ways = STARTS_WAYS; // (one list: its tabs and a link's gr=)
@@ -20817,25 +20892,12 @@ const startsOrder = (K, order = battleOrder) =>
 // The battle rule a variant plays: the one picked where it goes, else its twin there (on cells a Land edges's Land; along
 // the grid Snake cells' Cut): what its card lights, its link writes and its battle plays, one source
 const battleRuleInUse = (w, p = battleRule) => {
-  const kind = BATTLE_RULES[p][0];
-  if (!battleVariant(w) || !battleRuleWhyNot(kind, w)) return p;
-  const twin = kind === 'snakeCells' ? 'cut' : 'landEdges';
-  return BATTLE_RULES.findIndex(([k]) => k === twin);
+  if (!battleVariant(w) || !battleWaysWhyNot(battleWaysOf(p), w)) return p;
+  return BATTLE_RULES.findIndex(([k]) => k === (battleWaysOf(p).body === 'snake' ? 'cut' : 'landEdges'));
 };
-// Centred's greyed words; a battle rule's at a variant: a way on cells only (Snake cells) along a grid, or one along the grid
-// only on cells; a variant with no battle, none (Cut, Land and Land no collision: anywhere)
+// Centred's greyed words
 const CENTRED_WHERE =
   "Only along a closed solid's grid, where each point has as many edges out as walkers, or a multiple.";
-const battleRuleWhyNot = (kind, v) => {
-  const cells = kind === 'snakeCells';
-  return !battleVariant(v)
-    ? 'There is no battle here.'
-    : kind === 'cut' || kind === 'landEdges' || kind === 'landStop' || cells !== !!VARIANTS[v].edges
-      ? ''
-      : cells
-        ? 'This rule plays on cells; this walk goes along the edges.'
-        : 'This rule plays along the edges; this walk is on cells.';
-};
 const startsWayCan = (way, w, size, teams = walkTeams) => way !== 'centred' || groupedCan(w, size, teams);
 const startsWayNow = () => (battleOn() && startsWayCan(battleStartsWay, tabVariant()) ? battleStartsWay : 'symmetric');
 // the starts' way played in a setup (see setupNow): its own where a battle can have it, else Symmetric (as startsWayNow)
@@ -21453,28 +21515,26 @@ function smallerSide(L, cut, j) {
 // first time (S: surfaceSteps', from starts, by their digits), places[s] each walker's step by step (a dead one's: where it
 // died); owner and at, each place's walker (1, 2, 3; 0 none) and the step it took it; from[s], size[s]: a walker's body,
 // its steps from from[s] on and its places (only a cut takes a place from it, with all its steps up to that place's
-// last); dead[s]: the step it died (−1: alive); n: its last step (one walker left or none, else the digits' end). Its surface g, along its edges or not. pen, its battleRule (see BATTLE_RULES), its way:
-// cut, as above. Along the edges, landEdges2 (bite): each walker holds land, land[t] its tiles' walker + 1: a wall of
+// last); dead[s]: the step it died (−1: alive); n: its last step (one walker left or none, else the digits' end). Its surface g, along its edges or not. pen, its battleRule (see BATTLE_RULES), played by its four ways
+// (see BATTLE_WAYS): a tail cut, as above. Along the edges, landEdges2 (bite): each walker holds land, land[t] its tiles' walker + 1: a wall of
 // its body closing a loop (its walls' pieces a union-find, step by step, joined again from its body after a cut) gives it
 // the loop's smaller side (smallerSide), an enemy's land too; its head bites into an enemy's land, taking the edge's two
 // tiles; a head on an enemy's body cuts it. landEdges: lines and their land as lined says. On cells,
 // landCells: painted. With land, heads meeting all die (see collisions), their land staying: it ends with one or none
 // left, the most land winning (the dead's too): its worth, its land, who wins
 function battlePlayer(g, alongEdges, S, starts, digits, pen = battleRuleInUse(tabVariant())) {
-  let way = BATTLE_RULES[pen][0]; // (its rule in use: on cells Cut, Land no collision, Land on cells and Snake cells; along the edges Cut and the Land edges, see battleRuleInUse)
-  // Snake cells: Cut, each body a snake's, its tail sliding unless it grows: on an even step till a tenth of the surface
-  // (cap), on an odd step a cell of those it has eaten (food: the cells its bites cut off), see slide
-  const snake = way === 'snakeCells' && !alongEdges,
+  const { body, hit, heads, wins } = battleWaysOf(pen); // (its rule's four ways, see BATTLE_WAYS: what it plays, read here)
+  // a snake's body (on cells): its tail sliding unless it grows: on an even step till a tenth of the surface (cap), on an
+  // odd step a cell of those it has eaten (food: the cells its bites cut off), see slide
+  const snake = body === 'snake' && !alongEdges,
     cap = Math.floor(g.n / 10),
     food = Array(starts.length).fill(0);
-  if (way === 'snakeCells') way = 'cut'; // (its bodies Cut's, a snake's: see slide)
-  const stops = way === 'landStop'; // (Land no collision: as Land or Land on cells, a walker stopped before it would pierce or paint over another, see stop)
-  const merges = way === 'landMerge'; // (Land edges merge: as Land, nothing pierced nor stopped; the first heads meeting end it, see meet)
-  if (way !== 'cut') way = !alongEdges ? 'landCells' : way; // (on cells, Land no collision paints too: see stops)
-  // Land on cells (painted): no body; each walker paints the tile it goes into its colour (land[t], whatever it was), and a zone
-  // closed by its colour (see closeAt) is painted inside
-  const painted = way === 'landCells';
-  const bite = way !== 'cut',
+  const stops = hit === 'stop'; // (a walker stopped before it would pierce or paint over another, see stop)
+  const merges = hit === 'pass'; // (nothing pierced nor stopped: lines cross and run along each other)
+  // with land on cells (painted): no body; each walker paints the tile it goes into its colour (land[t], whatever it was),
+  // and a zone closed by its colour (see closeAt) is painted inside
+  const painted = wins === 'land' && !alongEdges;
+  const bite = wins === 'land',
     count = alongEdges ? edgeGraph(g).nv : g.n,
     k = g.sides,
     G = edgeGraph(g),
@@ -21504,9 +21564,9 @@ function battlePlayer(g, alongEdges, S, starts, digits, pen = battleRuleInUse(ta
   // a fork); its land the regions its line closes; a head on an enemy's line pierces it (see pierce). Each line's links
   // (lineOf: their count, linksOf: the set), its corners' edges (degree), its pieces (a union-find of its corners), the
   // tiles it closes (closedOf, as battleAreas: outside its largest region, its size, the largest closed one's)
-  const lined = BATTLE_LINED.includes(way),
+  const lined = bite && alongEdges && body === 'line',
     E = lined ? L.eu.length : 0;
-  const unwinds = way === 'landEdges3'; // (Land edges 3: a walker dies by its head, its last thread let go: see tailOf)
+  const unwinds = hit === 'die'; // (a walker dies by its head, its last thread let go: see tailOf)
   const lineOf = lined ? starts.map(() => new Uint16Array(E)) : null,
     linksOf = lined ? starts.map(() => new Set()) : null;
   const degree = lined ? starts.map(() => new Uint8Array(count)) : null,
@@ -21561,14 +21621,13 @@ function battlePlayer(g, alongEdges, S, starts, digits, pen = battleRuleInUse(ta
     dead[s] = stoppedAt[s] = i;
     places[s][i] = places[s][i - 1];
   };
-  // heads meeting (see collisions), each way's what becomes of a group of them, in one place: Cut, the worthiest lives (its
-  // worth before the step; as worthy: none), the others die, their bodies gone; Land no collision, they stop there; Land
-  // grid merge, every walker stops there, the battle over; Land edges 3, they die, each one's last thread let go, their
-  // step not taken; the other Land ways, they die, their step taken (their army gone: they stop conquering, their land and
-  // lines stay, the others' to take)
+  // heads meeting (see collisions), what becomes of a group of them, in one place: longest, the worthiest lives (its
+  // worth before the step; as worthy: none), the others die, their bodies gone; stop, they stop there; end, every walker
+  // stops there, the battle over; die, they die, their step taken (their army gone: they stop conquering, their land and
+  // lines stay, the others' to take), or, dying by their heads (unwinds), each one's last thread let go, their step not taken
   const meet =
     {
-      cut: (group, w) => {
+      longest: (group, w) => {
         const top = Math.max(...group.map((t) => w[t]));
         for (const s of group)
           if (w[s] < top || group.filter((t) => w[t] === top).length > 1) {
@@ -21576,14 +21635,14 @@ function battlePlayer(g, alongEdges, S, starts, digits, pen = battleRuleInUse(ta
             dead[s] = i;
           }
       },
-      landStop: (group) => group.forEach(stop),
-      landMerge: () => living().forEach(stop),
-      landEdges3: (group) =>
+      stop: (group) => group.forEach(stop),
+      end: () => living().forEach(stop),
+      unwind: (group) =>
         group.forEach((s) => {
           pierce(s, places[s][i - 1]);
           dead[s] = i;
         }),
-    }[stops ? 'landStop' : way] ??
+    }[heads === 'die' && unwinds ? 'unwind' : heads] ??
     ((group) =>
       group.forEach((s) => {
         take(s, i);
@@ -22072,7 +22131,7 @@ function battlePlayer(g, alongEdges, S, starts, digits, pen = battleRuleInUse(ta
     K,
     g,
     alongEdges,
-    way,
+    painted,
     bite,
     lined,
     stops,
@@ -22416,7 +22475,7 @@ const HUNT_RANKS = {
 const battleScore = (r) => (HUNT_RANKS[huntGoal()][4] ?? ((x) => (x.ended ? x.steps : null)))(r);
 let huntRank = 'longest';
 const huntGoal = () =>
-  huntRank === 'even' && BATTLE_RULES[battleRuleInUse(tabVariant())][0] === 'cut' ? 'longest' : huntRank; // (Even lands: with land only, else Longest)
+  huntRank === 'even' && battleWaysOf(battleRuleInUse(tabVariant())).wins === 'last' ? 'longest' : huntRank; // (Even lands: with land only, else Longest)
 // What Starts varies, one definition: the starts' places (Symmetric's numbers, Random's draws, no end; Centred's one) and
 // which walker takes each, their orders (see huntOrderCount: a group's images turned round, the same battle); off, the
 // starts shown in their order. Varied: on, with something to vary
@@ -22692,9 +22751,9 @@ function renderBattleHunt() {
       title,
       on: what === goal,
       whyNot: ({ w, battleRule: p = battleRule }) =>
-        what !== 'even' || BATTLE_RULES[battleRuleInUse(w, p)][0] !== 'cut'
+        what !== 'even' || battleWaysOf(battleRuleInUse(w, p)).wins === 'land'
           ? ''
-          : 'Cut keeps bodies only: there is no land.',
+          : 'The last alive wins here: there is no land.',
       byDefault: what === 'longest' ? 'yes' : '',
       click: () => {
         if (huntRank !== what) {
@@ -30373,6 +30432,8 @@ const pixelIcon = (art, pad = 0) => {
     )
     .join('')}</svg>`;
 };
+// Custom rule's picture, every list's (Life's, a walk's or a creature's, a battle's): a plus
+const customRuleIcon = () => pixelIcon('..o..,..o..,ooooo,..o..,..o..');
 // How a rule works, in place of the grid (a click on the rule picked; again, or the cross, closes it): a cell of the grid's
 // shape and its neighbours, the live ones in colour, for each count it is born with, survives with, dies with; its
 // dying stages after. The cell the most neighbours have (its counts all drawn), on a patch of its plane grid
@@ -31407,7 +31468,7 @@ const BATTLE_CELL_CASES = {
 };
 // the case's figure, its battle played (see BATTLE_CASES, BATTLE_CELL_CASES): along the edges, from corner to corner; on cells,
 // from tile to tile (its places their middles). An SVG, null where its moves do not fit the grid
-function battleCaseFigure(grid, way, scripts, cells = false) {
+function battleCaseFigure(grid, p, scripts, cells = false) {
   const g = SURFACES[{ square: 'torus', tri: 'torusTri', hex: cells ? 'torusHex' : 'torusHexTurned' }[grid]].mesh(12),
     G = edgeGraph(g),
     k = g.sides; // (hexagons: along the edges an edge north, on cells a neighbour)
@@ -31460,7 +31521,7 @@ function battleCaseFigure(grid, way, scripts, cells = false) {
     S,
     walks.map((q, s) => [q[0], 0, s]),
     walks.map(() => new Uint8Array(len - 1)),
-    BATTLE_RULES.findIndex(([w]) => w === way),
+    p,
   );
   P.to(Infinity);
   // its lines, each by a key and its two places: a line way's links (along the edges), else a body's steps, tail to head (none
@@ -31475,7 +31536,7 @@ function battleCaseFigure(grid, way, scripts, cells = false) {
     };
   if (P.lined) for (const v of near) for (const w of G.nbrs[v]) ends.set(`L${L.index.get(G.key(v, w))}`, [v, w]);
   const bodyKeys = (s) =>
-    P.way === 'landCells'
+    P.painted
       ? []
       : Array.from({ length: Math.max(0, P.step - P.from[s]) }, (_, q) => [
           P.places[s][P.from[s] + q],
@@ -31535,6 +31596,19 @@ function battleCaseFigure(grid, way, scripts, cells = false) {
     `${walks.map((_, s) => head(s)).join('')}</svg>`
   );
 }
+// a battle rule's picture: its case of a head across another's line or body (a snake's bite on cells), played as How it works
+// plays it (see battleCaseFigure), on squares; once a rule and its ways
+const battleRuleIcons = {};
+const battleRuleIcon = (p) => {
+  const ways = battleWaysOf(p),
+    cells = ways.body === 'snake';
+  return (battleRuleIcons[Object.values(ways).join(' ')] ??= battleCaseFigure(
+    'square',
+    p,
+    cells ? BATTLE_CELL_CASES.bite.square : BATTLE_CASES.across.square,
+    cells,
+  ).replace('<svg ', '<svg class="battle-icon" aria-hidden="true" '));
+};
 // a battle's cases, under its walk's (see walkTutorial): its way's, along the edges or on cells, on the walk's tiles
 function battleTutorial(w) {
   const way = BATTLE_RULES[battleRuleInUse(w)][0],
@@ -31551,7 +31625,7 @@ function battleTutorial(w) {
         .map((c) => {
           const svg = battleCaseFigure(
             grid,
-            way,
+            battleRuleInUse(w),
             c[grid].map((x) => (x === 'loop' ? loop : x)),
             cells,
           );
@@ -31735,7 +31809,7 @@ function renderRuleSection() {
   if (!variant.loops)
     $('ruleCards').append(
       card({
-        pic: pixelIcon('..o..,..o..,ooooo,..o..,..o..'),
+        pic: customRuleIcon(),
         name: 'Custom rule',
         on: mineNot,
         how: mineNot && (() => ruleTutorial(howShown(yours) ? null : yours)),
@@ -37291,6 +37365,7 @@ function getSetup() {
       s[`walkNumber${id.slice(-1)}`] = formulaOf($(id).value).text ?? $(id).value;
     }); // (xb, xc…)
     s.battleRule = linkWord(BATTLE_RULES[battleRuleInUse(tabVariant())][1]); // (the one played, by its name: landNoCollision, the first landEdges1)
+    s.battleWays = Object.values(battleWaysOf(battleRuleInUse(tabVariant()))).join('.'); // (its four ways, see BATTLE_WAYS: Custom rule's read back)
     s.battleStarts = startsWayNow(); // (its starts: symmetric, centred, random, see STARTS_WAYS)
     if (startsWayNow() === 'random') s.battleDraw = battleSeed;
     if (startsOrder(walkTeams))
@@ -37366,6 +37441,7 @@ function applySetup(s) {
   walkTeams = VARIANTS[w].life ? 1 : Number(readSetting(s, 'teams', (t) => TEAM_COUNTS.includes(Number(t)))); // (a walk's battle, if its surface allows it at its size: see battleOn)
   const ruled = BATTLE_RULES.findIndex(([, name]) => linkWord(name) === readSetting(s, 'battleRule'));
   battleRule = walkTeams > 1 && ruled > 0 ? ruled : 0; // (none: the first, Land)
+  if (BATTLE_RULES[battleRule][0] === 'custom') battleCustom = String(s.battleWays).replaceAll('.', ' '); // (Custom rule's ways)
   battleStartsWay = readSetting(s, 'battleStarts', (way) => STARTS_WAYS.some(([w]) => w === way));
   battleSeed = Number(s.battleDraw) || 1;
   exploreLook.rule = readSetting(s, 'exploreRule', (r) => EXPLORE_RULES.some(([key]) => key === r));
@@ -43264,8 +43340,8 @@ const fillAreasApply = (w) => !areaWhyNot(w);
 const areaWhyNot = (w, teams = walkTeams, p = battleRule, look = $('colourMode').value) =>
   VARIANTS[w].cells
     ? 'On cells, the walk colours its cells itself (in a battle, its lands).'
-    : battleAt(w, teams) && BATTLE_RULES[battleRuleInUse(w, p)][0] !== 'cut'
-      ? 'This battle colours its lands (only Cut, its bodies alone, keeps Area).'
+    : battleAt(w, teams) && battleWaysOf(battleRuleInUse(w, p)).wins === 'land'
+      ? 'This battle colours its lands (a rule won by the last alive, its bodies alone, keeps Area).'
       : !useful('fill', w) || VARIANTS[w].fill === false
         ? 'The walk closes no area to fill (a spiral, an ant…).'
         : ['visits', 'digit'].includes(look)
@@ -44000,7 +44076,7 @@ const LIFE_TITLES = [
 // from its start
 const battleColumns = (P) => {
   const worth = P.bite ? 'Land' : 'Body',
-    body = P.bite && P.way !== 'landCells' ? (P.ownLines ? 'Line' : 'Body') : null;
+    body = P.bite && !P.painted ? (P.ownLines ? 'Line' : 'Body') : null;
   return {
     body,
     titles: [

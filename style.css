@@ -2571,11 +2571,15 @@ button.switch.active,
 .tut-walk .tut-dashed {
   stroke-dasharray: 0.18 0.16;
 }
-.tut-walk .tut-cell {
+.tut-walk .tut-cell,
+.battle-icon .tut-cell {
   fill: none;
   stroke: var(--border-color);
   stroke-width: 0.03;
 }
+.battle-icon :is(line, path) {
+  stroke-width: 0.45;
+} /* (a battle rule's case as its card's picture, see battleRuleIcon: its lines as thick as an icon's) */
 .tut-battle figure svg {
   width: 132px;
   height: 132px;

@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1037">
+  <link rel="stylesheet" href="style.css?v=0.5.1038">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -171,7 +171,8 @@
           </div>
           <h3>Battle rule</h3>
           <button id="battleRuleHow" class="wide how-it-works on-list" data-icon="info" type="button">How it works</button>  <!-- the walk's How it works (see walkTutorialToggle), its battle part under its rule's, on its first card -->
-          <div id="battleRuleCards" class="mode-list rule-cards" role="listbox"></div>  <!-- a battle's way with an enemy's body: the Land grids, Land cells, Cut, Land no collision, as cards (see BATTLE_RULES) -->
+          <div id="battleRuleCards" class="mode-list rule-cards" role="listbox"></div>
+          <div id="battleWays" hidden></div>  <!-- Custom rule's four ways, a row of pills each (see BATTLE_WAYS) -->  <!-- a battle's way with an enemy's body: the Land grids, Land cells, Cut, Land no collision, as cards (see BATTLE_RULES) -->
         </div>
       </section>
 
@@ -353,11 +354,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1037"></script>
-  <script src="punkgen.js?v=0.5.1037"></script>
-  <script src="loops.js?v=0.5.1037"></script>
-  <script src="emoji.js?v=0.5.1037"></script>
-  <script src="debug.js?v=0.5.1037"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1037"></script>
+  <script src="pixelarticons.js?v=0.5.1038"></script>
+  <script src="punkgen.js?v=0.5.1038"></script>
+  <script src="loops.js?v=0.5.1038"></script>
+  <script src="emoji.js?v=0.5.1038"></script>
+  <script src="debug.js?v=0.5.1038"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1038"></script>
 </body>
 </html>

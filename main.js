@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1012';
+const VERSION = '0.5.1013';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -29231,13 +29231,13 @@ for (const base of ['hex', 'tri', 'kite', ...Object.keys(TILINGS)]) {
     cells: t?.cells ?? PLANE_CELLS[base],
     basis: [best.U, best.V],
     step: best.step,
-    get polys() {
-      return (built ??= build()).polys;
-    },
-    get nat() {
-      return (built ??= build()).nat;
-    },
   };
+  // (its cells built when first read, never by a copy: not enumerable, a worker's JSON of RECTS leaves them out, see
+  // workerParts: else every rectangle built, 2.1 s at a battle hunt's start on the icosahedron)
+  Object.defineProperties(RECTS[kind], {
+    polys: { get: () => (built ??= build()).polys },
+    nat: { get: () => (built ??= build()).nat },
+  });
 }
 // A pattern turned and mirrored, as cells [dx, dy, state] from its first square (Cairo: an even one): the
 // middles of its cells mirrored across an upright line the grid is mirrored across, turned about a point

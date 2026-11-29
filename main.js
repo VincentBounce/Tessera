@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1010';
+const VERSION = '0.5.1011';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -957,7 +957,7 @@ const BANDS = 256;
 // The walk's colours, per theme (see applyTheme): the rainbow darker on a light page, the digits'
 // grey instead of white, the one colour a deeper amber
 const PALETTES = {
-  // unlit: the surfaces' tiles not walked (ocean: Ocean's, a sea blue; lands: its walkers', a map's green, ice white, yellow, lime, a glacier's cyan, ochre); dying: a Life cell's dying stages (a Generations rule's), to unlit; trail: Trail, a Life cell just dead, fading to unlit in amber; alive: Life in one colour
+  // unlit: the surfaces' tiles not walked (ocean: Ocean's, a sea blue; lands: its walkers', a map's green, ice white, yellow, lime, a glacier's cyan, ochre, a tundra's mauve: a Septet's); dying: a Life cell's dying stages (a Generations rule's), to unlit; trail: Trail, a Life cell just dead, fading to unlit in amber; alive: Life in one colour
   // directions: each step's colour by where it goes (its arrow), the same in every walk: left blue, straight
   // on (north) gold, right pink, back (south) turquoise, then the diagonals (↖ green, ↗ magenta, ↘ orange,
   // ↙ violet: the opposite turns far apart) and up, down;
@@ -981,7 +981,7 @@ const PALETTES = {
     },
     unlit: '#1f2630',
     ocean: '#1f63b8',
-    lands: ['#2ea833', '#e8edf0', '#e0b812', '#a3d01a', '#4cc9d6', '#e87a18'],
+    lands: ['#2ea833', '#e8edf0', '#e0b812', '#a3d01a', '#4cc9d6', '#e87a18', '#9a6a9a'],
     dying: '#6b7f99',
     alive: '#e6edf3',
     edgeRgb: [255, 255, 255],
@@ -1008,7 +1008,7 @@ const PALETTES = {
     },
     unlit: '#eef1f5',
     ocean: '#2a7de1',
-    lands: ['#34c23a', '#ffffff', '#f7cf1a', '#b5e61d', '#5fd6e3', '#ff8a1f'],
+    lands: ['#34c23a', '#ffffff', '#f7cf1a', '#b5e61d', '#5fd6e3', '#ff8a1f', '#b07fb0'],
     dying: '#7d8896',
     alive: '#1f2328',
     edgeRgb: [0, 0, 0],
@@ -1079,9 +1079,9 @@ function rainbowHue(h) {
 }
 // the app's own rainbow at f, 0 to 1, Ocean or not: from its blue, 190, round by red, 360, to orange (the icons' always)
 const appRainbowAt = (f) => rainbowHue(190 + 200 * f);
-// Earth's (Ocean's switch): its six lands in a rainbow's order, green, lime, yellow, ochre, a glacier's cyan, ice white, a
-// theme's (see PALETTES: their order there a Sextet's teams', the near ones apart)
-const earthColours = (P = PALETTE) => [P.lands[0], P.lands[3], P.lands[2], P.lands[5], P.lands[4], P.lands[1]];
+// Earth's (Ocean's switch): its seven lands in a rainbow's order, green, lime, yellow, ochre, a tundra's mauve, a glacier's
+// cyan, ice white, a theme's (see PALETTES: their order there a Septet's teams', the near ones apart)
+const earthColours = (P = PALETTE) => [0, 3, 2, 5, 6, 4, 1].map((k) => P.lands[k]);
 // the rainbow now, GRADIENT filled again in place whenever the theme or Ocean changed (gradientKey: what it was made for):
 // the app's (appRainbowAt); on Ocean, Earth's colours (earthColours)
 let gradientKey = null;
@@ -6933,12 +6933,12 @@ function renderHeadTiles() {
         click: flip('autoFit'),
       }),
       tile({
-        pic: teamBlock(6, false, earthColours(PALETTES.light)),
+        pic: teamBlock(6, false, earthColours(PALETTES.light).slice(0, -1)),
         text: 'Earth',
         title: $('oceanRow').title,
         toggle: true,
         click: flip('ocean'),
-      }), // (its six colours as a Sextet's, the light page's)
+      }), // (its colours as a Sextet's, the light page's, its ice white left out: unseen on the page)
       tile({
         pic: icon('camera'),
         text: 'Screenshot',
@@ -6953,11 +6953,7 @@ function renderHeadTiles() {
   setTile(headTiles[1], {
     on: $('ocean').checked,
     byDefault: defaultMark('ocean'),
-    whyNot: ({ w, lifeTeams, teams }) =>
-      viewWhyNot('ocean', w) ||
-      (oceanFits(w, lifeTeams, teams)
-        ? ''
-        : 'Only up to a Sextet: Earth has six lands (green, ice white, yellow, lime, cyan, ochre).'),
+    whyNot: ({ w }) => viewWhyNot('ocean', w),
   });
   pillRow(
     $('gridFinishRow'),
@@ -39987,9 +39983,7 @@ const shineWhyNot = (k, w) => {
 };
 const shineNow = () => Number($('shine').value); // (its box's, see DISPLAY_DEFAULTS)
 const shineLampsOn = () => !!LAMPS[SHINES[shineNow()][0]] && !$('shineRow').hidden && !lampWhyNot({ w: walk.variant }); // (a mode with a lamp, where tiles are lit)
-const oceanFits = (w = tabVariant(), lifeCount = lifeTeams, walkCount = walkTeams) =>
-  (VARIANTS[w].life ? lifeCount : battleAt(w, walkCount) ? walkCount : 1) <= LANDS.length; // (its lands a Sextet's at most, Life's teams or a battle's walkers: beyond, greyed; at a setup, see whyNot)
-const oceanOn = () => $('ocean').checked && shows('ocean', tabVariant()) && oceanFits(); // (its row's rule, not its row: drawn later)
+const oceanOn = () => $('ocean').checked && shows('ocean', tabVariant()); // (its row's rule, not its row: drawn later; its lands a Septet's, every team count's)
 const blankTile = () => (oceanOn() ? OCEAN : UNLIT); // (a surface's tile none has painted: Ocean's sea blue, or the theme's)
 // a colour for text on the page: one too light to read on the light theme (Earth's white land) darkened, else as it is
 const readableColour = (colour) => {
@@ -39998,9 +39992,9 @@ const readableColour = (colour) => {
     ? `color-mix(in srgb, ${colour}, black 45%)`
     : colour;
 };
-const teamColour = (s) => (oceanOn() && LANDS[s] ? LANDS[s] : LIFE_COLOURS[s]); // (team s, a battle's walker or Life's colour: Earth's lands up to a Sextet, else Life's colours)
-const LAND_NAMES = ['green', 'white', 'yellow', 'lime', 'cyan', 'ochre']; // (Earth's lands, see PALETTES)
-const teamName = (s) => (oceanOn() && LANDS[s] ? LAND_NAMES[s] : LIFE_COLOUR_NAMES[s]);
+const teamColour = (s) => (oceanOn() ? LANDS[s] : LIFE_COLOURS[s]); // (team s, a battle's walker or Life's colour: Earth's lands, else Life's colours)
+const LAND_NAMES = ['green', 'white', 'yellow', 'lime', 'cyan', 'ochre', 'mauve']; // (Earth's lands, see PALETTES)
+const teamName = (s) => (oceanOn() ? LAND_NAMES[s] : LIFE_COLOUR_NAMES[s]);
 // Cut: Off, or a fixed plane through the middle facing South, East or Up (the sides View's South, East and Up look from),
 // the half on that axis's side gone: its notches on a row as Flat ── Inflated (see sizeGauge)
 const CUT_AXES = [['Off'], ['South', [0, -1, 0]], ['East', [1, 0, 0]], ['Up', [0, 0, 1]]];

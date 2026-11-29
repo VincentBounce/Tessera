@@ -18,7 +18,6 @@
  *                                             and a line under them
  *     more,                                   another object's numbers under them, past a line ({ title, numbers,
  *                                             onNumbers }: a figure's sizes), copied and reset with the others
- *     onClose,                                its cross clicked (How it works' cross, see tutTools)
  *     controls,                               the caller's own controls under its title (a switch: main.js's tile)
  *     showsDrawer,                            the code drawing what it tunes (main.js's drawnBy), a greyed tab under its title
  *   })
@@ -35,9 +34,8 @@ const DEBUG_STYLE = `
   color: var(--text-color);
   font-size: var(--label-text-size);
 } /* a box of the view's (.stage-box: its look, its blur), its place and size */
-#debugPanel .text-tabs { margin: 0 40px 6px 0; } /* (beside its cross) */
-#debugPanel h4 { min-height: 32px; margin: 0 0 6px; padding-right: 40px; font-size: var(--text-size); } /* (as high as its cross) */
-#debugPanel .tut-tools { top: 4px; right: 4px; } /* (its cross, How it works' own, in its corner) */
+#debugPanel .text-tabs { margin: 0 0 6px; }
+#debugPanel h4 { margin: 0 0 6px; font-size: var(--text-size); }
 #debugPanel h5 { margin: 8px 0 4px; font-size: var(--label-text-size); color: var(--muted-text-color); }
 #debugPanel label { display: grid; grid-template-columns: 78px 1fr 34px; align-items: center; gap: 6px; }
 #debugPanel input[type='range'] { width: 100%; }
@@ -86,7 +84,6 @@ function debugPanel(spec) {
     signed = [],
     firsts,
     onNumbers,
-    onClose,
     colours = [],
     picked,
     onPick,
@@ -102,7 +99,6 @@ function debugPanel(spec) {
   const head = document.createElement('h4');
   head.textContent = title;
   panel.append(head);
-  if (onClose) panel.append(tutTools({ close: onClose })); // (main.js's)
   if (showsDrawer && drawnBy) {
     // (shown only: greyed, its words why in its tooltip)
     const by = document.createElement('button');

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1023';
+const VERSION = '0.5.1024';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -45401,7 +45401,7 @@ function applyTheme(theme) {
 // mode shown (see SHINE_LIGHT, shineLightOf), and the battles' colours: in Solo, a pick the live cell's colour (the theme's palette's, till the page
 // is opened again), in a battle the teams' shown
 const ALIVE_FIRST = { dark: PALETTES.dark.alive, light: PALETTES.light.alive }; // (the live cell's colours as the palettes have them)
-// the debug panel open (Credits › Actions' switch, shut by its cross too) and its tab: Cells (wherever Cells shows) or Light
+// the debug panel open (Credits › Actions' switch, or D) and its tab: Cells (wherever Cells shows) or Light
 // (a 3D view), the first allowed where the tab picked has nothing to tune
 let debugOpen = false,
   debugTab = 'Shine';
@@ -45419,11 +45419,6 @@ const lineGlowOn = () => SHINES[shineNow()][0] === 'Glow' && !$('shineRow').hidd
 const lineGlowHalo = () => ({
   steps: [1, 2, 4, 8].slice(0, Math.max(1, Math.min(4, Math.round(lineGlow.reach)))),
 });
-const shutDebug = () => {
-  debugOpen = false;
-  debugPanel(null);
-  setTile(debugSwitch, { on: false });
-};
 // Credits › Actions' switch: the debug panel, on while open
 const debugSwitch = tile({
   id: 'debugSwitch',
@@ -45451,7 +45446,7 @@ function debugTuning() {
   if (!devPage) return;
   const w = tabVariant(),
     allowed = DEBUG_TABS.filter(([, , whyNot]) => !whyNot(w)).map(([name]) => name);
-  if (!debugOpen || !allowed.length) return debugPanel(null);
+  if (!debugOpen) return debugPanel(null);
   const tab = allowed.includes(debugTab) ? debugTab : allowed[0],
     tabs = textTabs(
       DEBUG_TABS.map(([name, title, whyNot]) => {
@@ -45469,6 +45464,8 @@ function debugTuning() {
         return b;
       }),
     );
+  // (none allowed: its tabs greyed)
+  if (!allowed.length) return debugPanel({ key: 'none', tabs, title: '', numbers: {}, onNumbers() {} });
   if (tab === 'Light')
     return debugPanel({
       key: `light|${SCOPE_PARTS.tab(tabVariant())}|${allowed}`, // (its mode's default, again at each tab: see syncDefaults)
@@ -45478,7 +45475,6 @@ function debugTuning() {
       firsts: { glint: defaultOf('glint', w) },
       onNumbers: () => (needsFull = true),
       note: '0: in each tile’s own colour, never past it; 1: white added on it',
-      onClose: shutDebug,
     });
   // (the Shines tried: picked here, out of Display › Shine)
   const trials = textTabs(
@@ -45505,7 +45501,6 @@ function debugTuning() {
       numbers: lineGlow,
       onNumbers: () => (needsFull = true),
       controls: [trials],
-      onClose: shutDebug,
     });
   const theme = themeName(),
     solo = lifeTeams === 1,
@@ -45535,7 +45530,6 @@ function debugTuning() {
             PALETTES[theme].alive = c;
             paletteChanged();
           },
-    onClose: shutDebug,
     controls: [trials],
     note: !solo
       ? 'The battles’ colours, the teams’'

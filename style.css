@@ -1782,6 +1782,11 @@ button.active .bubble.active {
   margin-top: 18px;
   padding-top: 18px;
 } /* in a page (How it works, the app's): its sections' spacing, as an h3's */
+.tut-body > .form-section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+} /* (a page's first section: a line between two sections only) */
 .form-section:not(:has(> :not([hidden]))) {
   display: none;
 }

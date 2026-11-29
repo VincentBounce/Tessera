@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1039';
+const VERSION = '0.5.1040';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -8171,12 +8171,15 @@ const ICONS = (() => {
     hexagonWalled: walledEl(hex),
     rhombus: svgPath(pathOf(rhombus)), // a rhombus of 60°: a six-fold or slanted grid's array, uncut
     rhombusWalled: walledEl(rhombus, 2),
-    goalLongest: svgPath('M12 12C10 8.5 4 8.5 4 12C4 15.5 10 15.5 12 12C14 8.5 20 8.5 20 12C20 15.5 14 15.5 12 12Z'), // the hunt's goals (see HUNT_GOALS): ∞
-    goalDies: svgPath('M12 3V21M6 8.5H18'), // (a cross)
+    goalLongest: `<path class="f" fill-rule="evenodd" d="M12 9.6C9.6 5.6 1.5 5.9 1.5 12S9.6 18.4 12 14.4C14.4 18.4 22.5 18.1 22.5 12S14.4 5.6 12 9.6ZM10.3 12C8.6 15.3 4.2 15.2 4.2 12S8.6 8.7 10.3 12ZM13.7 12C15.4 8.7 19.8 8.8 19.8 12S15.4 15.3 13.7 12Z"/>`, // the hunt's goals (see HUNT_GOALS), drawn filled: ∞
+    goalDies: svgPath('M10.6 2.5H13.4V21.5H10.6ZM5.5 7.1H18.5V9.9H5.5Z', 'f'), // (a cross)
     goalFull: thirdsGrid('..o,.oo,ooo'), // (a 3 × 3 grid, filled but a corner's 3)
-    goalPeak: svgPath('M12 4L21 19H3Z', 'f'),
+    goalPeak: svgPath('M12 2.5L22.5 20.5H1.5Z', 'f'),
     goalCover: `<g class="f">${heatRings(appRainbowAt)}</g>`, // (Heatmap's picture: its rings filled, not stroked)
-    goalBattle: svgPath('M4 4L17 17M20 4L7 17M14 20L20 14M4 14L10 20M17.5 17.5L20.5 20.5M6.5 17.5L3.5 20.5'), // (crossed swords)
+    goalBattle: svgPath(
+      'M2.5 4.4L4.4 2.5L18.3 16.4L16.4 18.3ZM21.5 4.4L19.6 2.5L5.7 16.4L7.6 18.3ZM12.6 19.9L19.9 12.6L21.4 14.1L14.1 21.4ZM2.6 14.1L4.1 12.6L11.4 19.9L9.9 21.4ZM17 18.4L18.4 17L21.5 20.1L20.1 21.5ZM7 18.4L5.6 17L2.5 20.1L3.9 21.5Z',
+      'f',
+    ), // (crossed swords)
     king: svgPath('M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4'), // the 8 ways out
     pentagons: svgPath(
       'M7 7L9.3 12H14.7L17 7L12 4.7ZM7 17L12 19.3L17 17L14.7 12H9.3ZM7 7L9.3 12L7 17L2 14.7V9.3ZM17 7L22 9.3V14.7L17 17L14.7 12Z',
@@ -31744,10 +31747,10 @@ function walkTutorial(w) {
   };
   const how = variant.surface ? `, turning as on its flat ${variant.edges ? "tiling's edges" : 'tiling'}` : '';
   $('ruleTuto').innerHTML =
-    `<div class="tut-body">` +
+    `<div class="tut-body">${battleTutorial(w)}<div class="form-section">` + // (a battle's cases first)
     `<h2>${ruleTitleOf(w)}</h2><p>${creature ? `${variant.rule[0].toUpperCase()}${variant.rule.slice(1)}` : `The number read digit by digit in base ${variant.base}, each digit a step ${variant.rule.replace(/:.*/, '')}${how}`}` +
     `${figs.some((f) => f.here) ? '; the way it came in grey' : ''}${figs.some((f) => f.next?.length > 1) ? ', the step after dashed' : ''}.</p>` +
-    `<div class="tut-row tut-walk">${figs.map((f) => `<figure><div>${fig(f)}</div><figcaption>${f.label ?? `<b>${f.d}</b>`} ${f.caption ?? ''}</figcaption></figure>`).join('')}</div>${commandsReminder()}${battleTutorial(w)}</div>`;
+    `<div class="tut-row tut-walk">${figs.map((f) => `<figure><div>${fig(f)}</div><figcaption>${f.label ?? `<b>${f.d}</b>`} ${f.caption ?? ''}</figcaption></figure>`).join('')}</div>${commandsReminder()}</div></div>`;
   $('ruleTuto').prepend(tutTools({ replay: () => walkTutorial(w), close: () => ruleTutorial(null) })); // (its steps appearing again)
 }
 const walkTutorialToggle = () =>

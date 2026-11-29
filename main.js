@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1034';
+const VERSION = '0.5.1035';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -19944,7 +19944,10 @@ function sheetDelta(g, G, a, b) {
 
 // The corner a walk along the edges goes to from v, having come from `from`, for a turn of angle
 // (radians): the edge nearest the turn, between two as near the left one (a rule that turns with the
-// solid). The turn is measured on the plane tangent at v; on a torus, on its flat sheet (east, north;
+// solid: a start's turned copies walk the same, turned, as battles and starts need; decided 2026-11-29). Ties are no
+// rarity where a surface folds: on Menger's sponge 2 to 3 % of the steps (LNR 511 of 20,000, LR 586, Parity 367, Pivot
+// 275 of 8,685), a straight on asked going left; so a walk and its mirror part there, which nothing needs (a walk's
+// symmetries its turns only, never a mirror: see rotationGroups). The turn is measured on the plane tangent at v; on a torus, on its flat sheet (east, north;
 // see torusPoint): rolled up, its tiles are bent unevenly, squeezed on the inside of the ring and
 // stretched outside, which would change the edge a turn picks from place to place, so a repeating
 // pattern would not repeat. On a Möbius strip and a Klein bottle, its walker's left carried (see nextCornerCarried)

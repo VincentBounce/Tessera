@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1029';
+const VERSION = '0.5.1030';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -707,7 +707,14 @@ function formulaWorker() {
           r %= q;
         }
         self.postMessage(
-          { type: 'done', intPart: digitString(p / q, base), digits, tests: primeTests, ms: performance.now() - t0 },
+          {
+            type: 'done',
+            intPart: digitString(p / q, base),
+            digits,
+            ratio: [p, q],
+            tests: primeTests,
+            ms: performance.now() - t0,
+          },
           [digits.buffer],
         );
         return;
@@ -9329,6 +9336,16 @@ function knownDigits(F, base, n) {
   all.set(hit.digits, head.length);
   return all.subarray(0, n);
 }
+// a worker's digits as the cache keeps them: an exact number's value too (ratio: [p, q], its digits in any base from it)
+const digitsEntry = (d) => ({
+  intPart: d.intPart,
+  digits: d.digits,
+  tests: d.tests,
+  uncertain: d.uncertain,
+  ratio: d.ratio,
+});
+// a number's exact value, if it has one (an integer's, a fraction's: [p, q]): its worker's, else a small one's from its formula
+const ratioOf = (F) => digitsCache[digitsKey(F, digitsComputed.base)]?.ratio ?? smallExact(F.ast);
 // a worker computing them, cached when done (then: called with its error, if any; share: with its share done, as it goes);
 // it, to be stopped
 function digitsWorker(F, base, n, then, share = () => {}) {
@@ -9336,13 +9353,7 @@ function digitsWorker(F, base, n, then, share = () => {}) {
   w.onmessage = ({ data: d }) => {
     if (d.type === 'progress') return share(d.p);
     w.terminate();
-    if (d.type !== 'error')
-      digitsCache[digitsKey(F, base)] = {
-        intPart: d.intPart,
-        digits: d.digits,
-        tests: d.tests,
-        uncertain: d.uncertain,
-      };
+    if (d.type !== 'error') digitsCache[digitsKey(F, base)] = digitsEntry(d);
     then(d.type === 'error' ? d.message : null);
   };
   w.postMessage({ ast: F.ast, n, base, mag: F.mag, nodes: F.nodes });
@@ -9456,7 +9467,8 @@ const numberFormulas = () => [
   digitsComputed.formula,
   ...RIVALS.slice(0, walk.battle?.player ? walk.battle.player.K - 1 : 0).map((id) => $(id).value),
 ];
-// how many digits of them in base b: those in use, or in another base as many as they tell
+// how many digits of them in base b: those in use (the digits stepper's, in the number's own base: All's base 2), or in
+// another base as many as they tell (the same precision, converted: base 10 has fewer than base 2, as it should)
 const numberLength = (b) => {
   const { head, frac } = digitsInUse(),
     n = head.length + frac.length;
@@ -9472,29 +9484,26 @@ function numberRows(bases = shownBases()) {
       n = numberLength(b);
     return numberFormulas().map((f, s) => {
       const F = formulaOf(f),
-        ds = !s && own ? Uint8Array.from([...head, ...frac]) : knownDigits(F, b, n);
+        ratio = ratioOf(F),
+        row = { s, b, name: s ? (F.text ?? f) : f, formula: f, n, ratio };
+      if (exactIn(F, b)) return { ...row, head: new Uint8Array(0), frac: new Uint8Array(0) }; // (written from its value)
+      const ds = !s && own ? Uint8Array.from([...head, ...frac]) : knownDigits(F, b, n);
       if (!ds) return null;
       const lead =
           !s && own
             ? digitsComputed.head.length
             : F.kind === 'seq'
-              ? ds.length
+              ? 0
               : headDigits(digitsCache[digitsKey(F, b)].intPart).length,
-        h = Math.min(lead, n); // (its integer part's digits)
-      return {
-        s,
-        b,
-        name: s ? (F.text ?? f) : f,
-        formula: f,
-        n,
-        head: ds.subarray(0, h),
-        frac: ds.subarray(h, n),
-        ratio: s ? smallExact(F.ast) : digitsComputed.ratio,
-      };
+        h = Math.min(lead, n); // (its integer part's digits: a sequence's none, its digits after the point)
+      return { ...row, head: ds.subarray(0, h), frac: ds.subarray(h, n) };
     });
   });
   return rows.includes(null) ? null : rows;
 }
+// whether a number is written in base b from its exact value (see ratioOf, ratioDigits): whole, never cut, no digits
+// computed for it
+const exactIn = (F, b) => !!ratioOf(F) && !!ratioDigits(b, ratioOf(F));
 // the bases the numbers show in: their own (the walk's, Bases' Base), 10 when Base 10 is on, or Bases' All every one
 const shownBases = () =>
   VARIANTS[walk.variant].bases && numberBase === 'all'
@@ -9507,9 +9516,10 @@ function numberDigitsIn(bases) {
   const missing = bases.flatMap((b) =>
     numberFormulas()
       .map(formulaOf)
-      .filter((F) => !knownDigits(F, b, numberLength(b)))
+      .filter((F) => !exactIn(F, b) && !knownDigits(F, b, numberLength(b)))
       .map((F) => [F, b]),
   );
+  if (!missing.length) return;
   let left = missing.length;
   waitBegin('numberBase', `Computing the digits in ${bases.length > 1 ? `${bases.length} bases` : `base ${bases[0]}`}`);
   for (const [F, b] of missing)
@@ -12177,7 +12187,7 @@ function compute() {
   }
 
   const done = (entry) => {
-    setCurrent(entry, base, kind, smallExact(F.ast));
+    setCurrent(entry, base, kind, entry.ratio ?? smallExact(F.ast));
     if (!elementaryReady(() => done(entry))) return; // (Elementary's rows on their way, see elementaryReady)
     if (!rivalsReady(() => done(entry))) return; // (a battle's other numbers on their way, see rivalsReady)
     buildShown(
@@ -12229,7 +12239,7 @@ function compute() {
       $('status').textContent = `Formula: ${d.message}`;
       return;
     }
-    const entry = { intPart: d.intPart, digits: d.digits, tests: d.tests, uncertain: d.uncertain };
+    const entry = digitsEntry(d);
     digitsCache[key] = entry;
     if (job !== computeJob) return;
     busy = false; // the link follows the walk built (the gauge stays on until it is)
@@ -46035,7 +46045,7 @@ function showNumber() {
   const inBase = (r, cut = Infinity) => {
     return [
       `≈ ${writeDigits(Uint8Array.from([...r.head, ...r.frac.subarray(0, cut)]), r.b, r.head.length)}…`,
-      `all first ${formatNumber(r.n)} digits`,
+      `<a class="gen-link" href="#" data-stepper title="Their count from the digits asked: a click shows its stepper, at the top right">all first ${formatNumber(r.n)} digits</a>`,
     ];
   };
   // a battle's numbers one line each: their first digits only (more than a line holds, the rest cut by its style), their

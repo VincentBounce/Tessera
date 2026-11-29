@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1028';
+const VERSION = '0.5.1029';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -30399,7 +30399,7 @@ function tutTools({ toggle = null, words = [], replay = null, copy = null, close
   if (toggle) {
     const b = add('tut-word tut-letters', toggle.text, toggle.title, toggle.click);
     b.dataset.toggle = '';
-    setTile(b, { on: toggle.on }); // (the app's switch: its hover pale gold off, deeper on)
+    setTile(b, { on: toggle.on, greyed: toggle.greyed ?? '' }); // (the app's switch: its hover pale gold off, deeper on)
   }
   for (const [text, title, click] of words) add('tut-word', text, title, click);
   if (replay) add('tut-replay', '↻', 'Play it again', replay);
@@ -46055,17 +46055,23 @@ function showNumber() {
   for (const p of v.querySelectorAll('.number-digits[data-row]')) p.textContent = shown[p.dataset.row][0]; // (its digits as text)
   v.prepend(
     tutTools({
-      toggle: shownBases().length === 1 &&
-        B !== 10 &&
-        !rows.some((r) => formulaOf(r.formula).kind === 'seq') && {
-          text: 'Base 10',
-          title: `The number in base 10 instead of base ${B}`,
-          on: base10.on,
-          click: () => {
-            base10.on = !base10.on;
-            showNumber();
-          },
+      toggle: {
+        text: 'Base 10',
+        title: `The number in base 10 instead of base ${B}`,
+        on: base10.on,
+        greyed:
+          shownBases().length > 1
+            ? 'Every base shown already.'
+            : B === 10
+              ? 'In base 10 already.'
+              : rows.some((r) => formulaOf(r.formula).kind === 'seq')
+                ? 'A sequence: its digits drawn in each base, another number in base 10.'
+                : '',
+        click: () => {
+          base10.on = !base10.on;
+          showNumber();
         },
+      },
       copy: (e) => copyFlash(e.currentTarget, copied()),
       close: !VARIANTS[walk.variant].bases && closeNumber, // (Bases': its figure, kept)
     }),

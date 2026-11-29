@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1014';
+const VERSION = '0.5.1015';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11986,14 +11986,14 @@ function workerParts(main) {
   }
   return parts;
 }
-const workerOf = (main) =>
-  new Worker(
-    URL.createObjectURL(
-      new Blob([`${[...workerParts(main)].map(([k, v]) => `const ${k} = ${v};`).join('\n')}\n(${main})()`], {
-        type: 'text/javascript',
-      }),
-    ),
+// a worker's code as a URL, made once for as many workers as are started from it (a hunt's: one a core)
+const workerUrl = (main) =>
+  URL.createObjectURL(
+    new Blob([`${[...workerParts(main)].map(([k, v]) => `const ${k} = ${v};`).join('\n')}\n(${main})()`], {
+      type: 'text/javascript',
+    }),
   );
+const workerOf = (main) => new Worker(workerUrl(main));
 const newFormulaWorker = () => workerOf(formulaWorker);
 // whether a rule is played on a variant's cells, Life's or another automaton's (Explore's: none, its cells coloured once)
 const playsLife = (w) => !!VARIANTS[w].life && !VARIANTS[w].explore;
@@ -22403,11 +22403,10 @@ const rootDigits = (r, base, n) =>
     (c) => parseInt(c, 36),
   );
 // The hunt's battles played in workers, one a core but the page's (the page draws their numbers and starts, 1 ms; a battle,
-// 30 ms at size 32): each made of the page's own code (see workerOf: a rule changed, changed in them), set once to the
+// 30 ms at size 32): each made of the page's own code (see workerUrl: a rule changed, changed in them), set once to the
 // surface, its grid or cells, its walk's acts, the way, base and digits (the cards' made, the roots' made there), then sent
 // battles, two at a time, each sending back its score (see huntScore)
 const BATTLE_WORKERS = Math.max(1, (navigator.hardwareConcurrency || 4) - 1);
-const battleWorker = () => workerOf(battleWorkerMain);
 function battleWorkerMain() {
   // (run in a worker: its setup, then its battles)
   let game = null;
@@ -22565,8 +22564,9 @@ async function startBattleHunt() {
       w.postMessage({ id: b.id, fs: b.fs, placed: b.placed });
     }
   };
+  const url = workerUrl(battleWorkerMain); // (its code once, its workers all from it)
   for (let j = 0; j < BATTLE_WORKERS; j++) {
-    const w = battleWorker();
+    const w = new Worker(url);
     run.workers.push(w);
     w.onmessage = ({ data: d }) => {
       if (run.stop) return;

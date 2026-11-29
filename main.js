@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1026';
+const VERSION = '0.5.1027';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9270,12 +9270,19 @@ function seqDigits(ast, n, base) {
 // a digit's symbol, its value's place: 0-9 a-z (toString's, up to base 36), then A-Z - _ (up to base 64)
 const DIGIT_SYMBOLS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
 // Digits of a non-negative integer in base b, a symbol each (see DIGIT_SYMBOLS): toString's up to base 36, a BigInt's past it
+// as toString writes its own, halved by a power of the base till a few digits are left (its powers once each)
 function digitString(x, base) {
   if (base <= 36) return x.toString(base);
-  const B = BigInt(base);
-  let out = '';
-  for (; x > 0n; x /= B) out = DIGIT_SYMBOLS[Number(x % B)] + out;
-  return out || '0';
+  const B = BigInt(base),
+    powers = new Map(),
+    power = (k) => powers.get(k) ?? powers.set(k, B ** BigInt(k)).get(k);
+  const write = (y, k) => {
+    // (y's k digits, its zeros ahead)
+    if (k <= 16) return Array.from({ length: k }, (_, i) => DIGIT_SYMBOLS[Number((y / power(k - 1 - i)) % B)]).join('');
+    const low = k >> 1;
+    return write(y / power(low), k - low) + write(y % power(low), low);
+  };
+  return write(x, Math.ceil(x.toString(2).length / Math.log2(base)) + 1).replace(/^0+(?=.)/, '');
 }
 
 // Sieve of Eratosthenes: composite[k] = 1 for every composite k ≤ limit (and for 0 and 1)
@@ -45983,9 +45990,9 @@ function closeNumber() {
   lightBases();
 }
 const toggleNumber = () => {
-  if (!$('numberPreview').hidden) closeNumber();
+  if (!$('numberPreview').hidden && !VARIANTS[walk.variant].bases) closeNumber();
   else showNumber();
-}; // (a base's bubble too: see cardBubble)
+}; // (a base's bubble too: see cardBubble; Bases' its figure, never closed)
 for (const b of numberChips()) b.addEventListener('click', toggleNumber);
 // A fraction's digits in base b, exact, its period in brackets: = 0.(005291), and when it repeats, its period written 3
 // times (≈ 0.005291005291005291…, to read it, see showNumber); null when it does not end or repeat within the digits in use

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1008';
+const VERSION = '0.5.1009';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11236,6 +11236,12 @@ const setupKey = (s) => [s.w, ...SETUP_FIELDS.map((f) => s[f])].join('|');
 // own navigation (navPick, modeLeft, nearestVariant, walksThere): the tabs, spaces, shapes, tilings, sides, walks' kinds, then a
 // Life's colours, a battle's teams and rule; a surface's sizes at the start only (one stepper, see pathsTo). reads: the fields
 // a search asks (see pathsTo), the others' edges not made (their greyed words the costliest: colours', teams'); none, all
+// the setup a click on a variant's button leads to from s: its size its own, its walk's rule and its look as the page would
+// set them there
+function setupAt(s, v, more = {}) {
+  const to = { ...s, w: v, size: null, walkRule: VARIANTS[v].net ? walkRuleAt(s, v) : null, ...more };
+  return { ...to, look: lookIn(to) };
+}
 function choicesAt(s, reads = null) {
   // (each [key, the setup it leads to, its button's words]; the teams and Newcomer no edges for now, kept along: see
   // DISCONTINUED.md)
@@ -11244,15 +11250,7 @@ function choicesAt(s, reads = null) {
     [kind, space, shape, rule] = NAV[w],
     out = [],
     go = (key, v, words, more = {}) => {
-      if (!v || v === w) return;
-      const to = {
-        ...s,
-        w: v,
-        size: null,
-        walkRule: VARIANTS[v].net ? walkRuleAt(s, v) : null,
-        ...more,
-      };
-      out.push([key, { ...to, look: lookIn(to) }, words]); // (its look as the page would set it there)
+      if (v && v !== w) out.push([key, setupAt(s, v, more), words]);
     };
   for (const [k] of MODE_TABS) if (k !== kind) go(`mode:${k}`, modeLeft[k] ?? navPick(w, 0, k), k);
   for (const sp of navValues(1, [kind])) go(`space:${sp}`, navPick(w, 1, sp), SPACES[sp][0]);
@@ -11366,12 +11364,6 @@ const tilingNameOf = (w) => {
 const variantChanges = (v, w) =>
   [0, 1, 2, 3, 4].filter((i) => (i < 3 || NAV[v][0] === NAV[w][0]) && NAV[v][i] !== NAV[w][i]).length +
   (tilingNameOf(v) !== tilingNameOf(w));
-const changes = (a, b) => variantChanges(a.w, b.w) + SETUP_FIELDS.filter((f) => a[f] !== b[f]).length;
-// The shortest paths from the setup in use to one fits takes, at n clicks: breadth first, each setup once, layer by layer
-// till one holds some; of these the fewest settings changed click by click (a detour, a setting changed and changed again by
-// the next click, costs both: Pyramid › Globe for a Duel, v0.5.487), each its clicks [key, words] (budget: setups tried at most).
-// Only the clicks that change what fits reads: its fields, as it reads them (the variant always), so a control judged by few
-// fields searches those only (a hunt's zone, judged on the grid built: none but its variant's)
 // The buttons out of the graph, by their choice's key: greyed, their tooltip says why and nothing is sought for what would
 // allow them (no "Allowed on", no button lit by a click on them): no search, so no hover of theirs can ever be slow. One
 // list, each with its reason; a button enters it by decision, when keeping its search fast took fixing its code again
@@ -11382,11 +11374,6 @@ const OFF_GRAPH = {
   'look:gradient':
     "Life's Age in a battle: its search asks every solid's teams, their subgroups (0.55 s each of the icosahedron's), 1.9 s its first hover on a cube (2026-11-20); its words say it already: Solo",
 };
-// the menu's edges found from the setup in use, by their setup and the fields asked: one search's, kept for the next greyed
-// control hovered (a row's tiles ask the same: each 170 ms of the same edges), while that setup is the
-// same: the menu is a graph of setups (see choicesAt), a tile drawn again changes none of it
-const menuEdges = new Map();
-let menuEdgesFrom = null; // (the setup they were found from)
 // a greyed control's paths (see pathsTo), found once a setup and kept on it (holder) while the setup in use is the same:
 // before v0.5.458 found again each time its tile was drawn, and Display's tiles are drawn as the view turns (Display › Age
 // in a battle on the cube 48: 1.9 s a hover, again and again)
@@ -11394,26 +11381,20 @@ const pathsKept =
   (holder, fits, judgedAt = null) =>
   () => {
     const key = setupKey(setupNow());
-    if (holder.pathsFrom !== key) Object.assign(holder, { pathsFrom: key, pathsFound: pathsTo(fits, 5000, judgedAt) });
+    if (holder.pathsFrom !== key) Object.assign(holder, { pathsFrom: key, pathsFound: pathsTo(fits, judgedAt) });
     return holder.pathsFound;
   };
-function pathsTo(fits, budget = 5000, judgedAt = null) {
-  // (judgedAt: a control judged on the grid built only, its variant's setups only)
+// The paths from the setup in use to one fits takes, each its clicks [key, words], rank by rank of the menu's tree: at the
+// variant in use, its settings' clicks (choicesAt's that change a field fits reads, as it reads them; its sizes' and steps'
+// nearest rungs too); then each sibling button of the menu's path in use (a tab, a space, a shape, a tiling, a rule, a side)
+// with a variant under it that fits, as it is or with one setting changed there, the menu's clicks to its nearest one (see
+// menuPath): Tetra › Triangles under Tetra. judgedAt: a control judged on the grid built only, its variant only. A control
+// judged by its variant only (the fields a variant's button sets, see setupAt) asks no setting
+const VARIANT_FIELDS = ['w', 'walkRule', 'look'];
+function pathsTo(fits, judgedAt = null) {
   const start = setupNow(),
-    seen = new Set([setupKey(start)]);
-  if (menuEdgesFrom !== setupKey(start)) {
-    menuEdges.clear();
-    menuEdgesFrom = setupKey(start);
-  } // (another setup in use: the menu's edges found from it anew)
-  const w = start.w,
-    kind = !VARIANTS[w].plane && surfaceOf(VARIANTS[w]),
-    now = SURFACES[kind] && figureSize(w);
-  const reads = new Set(['w']),
-    edges = (s) => {
-      const key = `${setupKey(s)}|${[...reads].sort()}`;
-      if (!menuEdges.has(key)) menuEdges.set(key, choicesAt(s, reads));
-      return menuEdges.get(key);
-    },
+    w = start.w,
+    reads = new Set(['w']),
     judged = (t) =>
       fits(
         new Proxy(t, {
@@ -11423,16 +11404,18 @@ function pathsTo(fits, budget = 5000, judgedAt = null) {
           },
         }),
       ); // (the fields it reads, as it reads them)
-  const readChanged = (a, b) => Object.keys(b).some((f) => b[f] !== a[f] && reads.has(f)); // (a click's fields changed, as its setup says them: one fits reads)
   judged(start);
+  const byVariant = [...reads].every((f) => VARIANT_FIELDS.includes(f));
   // (a surface's sizes, the 8 nearest by construction: its variant's, see sizesOf; the size stepper, a click away)
-  const sizes = now
-    ? sizesOf(kind, VARIANTS[w])
-        .filter((f) => f !== now)
-        .sort((a, b) => Math.abs(a - now) - Math.abs(b - now))
-        .slice(0, 8)
-        .map((size) => ['size', { ...start, size }, 'another size'])
-    : [];
+  const kind = !VARIANTS[w].plane && surfaceOf(VARIANTS[w]),
+    now = SURFACES[kind] && figureSize(w),
+    sizes = now
+      ? sizesOf(kind, VARIANTS[w])
+          .filter((f) => f !== now)
+          .sort((a, b) => Math.abs(a - now) - Math.abs(b - now))
+          .slice(0, 8)
+          .map((size) => ['size', { ...start, size }, 'another size'])
+      : [];
   // (the generations, the steps stepper's ladder: its 8 nearest, a click away as a size)
   const stepsNear = randomPrimeSize()
     ? []
@@ -11440,30 +11423,50 @@ function pathsTo(fits, budget = 5000, judgedAt = null) {
         .sort((a, b) => Math.abs(Math.log(a / start.steps)) - Math.abs(Math.log(b / start.steps)))
         .slice(0, 8)
         .map((steps) => ['steps', { ...start, steps }, steps < start.steps ? 'fewer steps' : 'more steps']);
-  let layer = [[start, [], 0]],
-    tried = 0;
-  while (layer.length && tried < budget) {
-    const hits = [],
-      next = [],
-      nextAt = new Map(); // (a setup of the next layer: its place in it; reached again, the path changing least kept)
-    for (const [s, path, changed] of layer) {
-      for (const [key, t, words] of [...edges(s), ...(path.length ? [] : [...sizes, ...stepsNear])]) {
-        const k = setupKey(t);
-        if (seen.has(k) || !readChanged(s, t) || (judgedAt && t.w !== judgedAt) || ++tried > budget) continue;
-        const reached = [t, [...path, [key, words]], changed + changes(s, t)];
-        if (judged(t)) hits.push(reached);
-        else if (!nextAt.has(k)) nextAt.set(k, next.push(reached) - 1);
-        else if (reached[2] < next[nextAt.get(k)][2]) next[nextAt.get(k)] = reached;
-      }
-    }
-    for (const k of nextAt.keys()) seen.add(k); // (seen once its layer is done: a setup reached by two paths as short, both weighed)
-    if (hits.length) {
-      const least = Math.min(...hits.map(([, , c]) => c));
-      return hits.filter(([, , c]) => c === least).map(([, path]) => path);
-    }
-    layer = next;
-  }
-  return [];
+  const settings = (t) =>
+    [...(t.w === w ? [...sizes, ...stepsNear] : []), ...choicesAt(t, reads)].filter(
+      ([, u]) => u.w === t.w && [...reads].some((f) => u[f] !== t[f]),
+    );
+  // (each sibling button's shortest path, by its key, the first click: its variants as they are first, a setting changed
+  // in one only for a button none of them lit)
+  const nearest = {},
+    others = judgedAt ? [] : Object.keys(VARIANTS).filter((v) => v !== w && NAV[v]),
+    keep = (path) => {
+      if (!(nearest[path[0][0]]?.length <= path.length)) nearest[path[0][0]] = path;
+    };
+  for (const v of others) if (judged(setupAt(start, v))) keep(menuPath(w, v));
+  const unlit = byVariant ? [] : others.filter((v) => !nearest[menuPath(w, v)[0][0]]),
+    withSetting = (t, path) => settings(t).flatMap(([key, u, words]) => (judged(u) ? [[...path, [key, words]]] : []));
+  for (const v of unlit) withSetting(setupAt(start, v), menuPath(w, v)).forEach(keep);
+  return [...(byVariant ? [] : withSetting(start, [])), ...Object.values(nearest).sort((a, b) => a.length - b.length)];
+}
+// the menu's clicks from variant w to v, each [key, words] as choicesAt's, by the menu's own navigation (navPick, modeLeft,
+// nearestVariant: a shape opens on its tiling picked last): its tab, space, shape, tiling, rule, side, each where the clicks
+// before it have not landed already
+function menuPath(w, v) {
+  const [tab, space, shape, rule, side] = NAV[v],
+    fam = familyPlace(v),
+    out = [];
+  let at = w;
+  const click = (key, to, words) => {
+    out.push([key, words]);
+    at = to;
+  };
+  if (NAV[at][0] !== tab) click(`mode:${tab}`, modeLeft[tab] ?? navPick(at, 0, tab), tab);
+  if (NAV[at][1] !== space) click(`space:${space}`, navPick(at, 1, space), SPACES[space][0]);
+  if (NAV[at][2] !== shape) click(`shape:${shape}`, navPick(at, 2, shape), shapeLabel(shape));
+  if (fam && tilingNameOf(at) !== tilingNameOf(v))
+    click(
+      `tiling:${fam.m}`,
+      nearestVariant(
+        at,
+        fam.F.variants[fam.m].filter((u) => NAV[u][0] === tab),
+      ),
+      tilingNameOf(v),
+    );
+  if (NAV[at][3] !== rule) click(`rule:${rule}`, navPick(at, 3, rule), rule);
+  if (side && NAV[at][4] !== side) click(`side:${side}`, v, side === 'edges' ? 'Edges' : 'Cells');
+  return out;
 }
 // the greyed control a tooltip is on: itself, or the slider in its row (Shape's)
 const greyedOf = (el) => (el?.disabled ? el : (el?.querySelector?.('input:disabled') ?? null));
@@ -11476,7 +11479,7 @@ const pathsWords = (paths) => {
 // A greyed button's enablers: the buttons starting the shortest paths that would allow it (see pathsTo), highlighted by a
 // click on it (see highlight); the size stepper for a size, the steps stepper for the generations
 const enablersFor = (fits, judgedAt = null) =>
-  [...new Set(pathsTo(fits, 5000, judgedAt).map(([[key]]) => key))]
+  [...new Set(pathsTo(fits, judgedAt).map(([[key]]) => key))]
     .flatMap((key) =>
       key === 'size'
         ? stepperParts($('sizeBox'))

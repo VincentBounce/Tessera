@@ -36,9 +36,7 @@
   --accent-color: #f0b429;
   --on-accent-color: #1a1300;
   --link-color: #58a6ff; /* a link to another site */
-  --box-opacity: 0.75; /* the boxes over the view: how much of it they hide */
-  --box-background: rgba(14, 17, 22, var(--box-opacity));
-  --box-blur: 4px; /* the view blurred behind them */
+  --box-background: rgba(14, 17, 22, 0.75); /* the boxes over the view */
   --picked-background: color-mix(
     in srgb,
     rgb(240 180 41) 14%,
@@ -72,8 +70,7 @@
   --accent-color: #bf8700;
   --on-accent-color: #ffffff;
   --link-color: #0969da;
-  --box-opacity: 0.82;
-  --box-background: rgba(255, 255, 255, var(--box-opacity));
+  --box-background: rgba(255, 255, 255, 0.82);
   --picked-background: color-mix(in srgb, rgb(240 180 41) 8%, var(--panel-background));
   --motif-color: #8250df;
   --face-color: #c4161c;
@@ -1680,7 +1677,7 @@ button.active .bubble.active {
 #tip:not(:empty),
 #hint:not([hidden]) {
   background-color: var(--box-background);
-  backdrop-filter: blur(var(--box-blur));
+  backdrop-filter: blur(4px);
   border: 1px solid var(--border-color);
 } /* the look of a box over the view, defined once: the view's boxes, the settings' cards, the tooltip and the hint (each its
      own corners and place), and a phone's drawer's handle */

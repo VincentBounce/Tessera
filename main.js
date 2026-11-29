@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1018';
+const VERSION = '0.5.1019';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -45445,15 +45445,7 @@ const DEBUG_TABS = [
     (w) => (shows('shine', w) ? '' : 'Display › Shine shows in Life, on a walk and on a surface only'),
   ],
   ['Light', "A 3D view's light: its glint", (w) => (shows('glint', w) ? '' : 'A 3D view only')],
-  [
-    'Boxes',
-    "The boxes over the view (the settings' cards, Display, the player, a page): their opacity, the theme's",
-    () => '',
-  ],
 ];
-// Boxes: the boxes' opacity and blur (style.css's --box-opacity, --box-blur), tried by eye: set on the page, both themes'
-// till it is opened again
-const boxTuning = {};
 function debugTuning() {
   if (!devPage) return;
   const w = tabVariant(),
@@ -45476,23 +45468,6 @@ function debugTuning() {
         return b;
       }),
     );
-  if (tab === 'Boxes') {
-    const css = getComputedStyle(document.documentElement);
-    boxTuning.opacity ??= parseFloat(css.getPropertyValue('--box-opacity'));
-    boxTuning.blur ??= parseFloat(css.getPropertyValue('--box-blur'));
-    return debugPanel({
-      key: `boxes|${allowed}`,
-      tabs,
-      title: 'Boxes',
-      numbers: boxTuning,
-      onNumbers: () => {
-        document.documentElement.style.setProperty('--box-opacity', boxTuning.opacity);
-        document.documentElement.style.setProperty('--box-blur', `${boxTuning.blur}px`);
-      },
-      note: 'Opacity 1: opaque, 0: the view seen whole through them; blur in pixels',
-      onClose: shutDebug,
-    });
-  }
   if (tab === 'Light')
     return debugPanel({
       key: `light|${SCOPE_PARTS.tab(tabVariant())}|${allowed}`, // (its mode's default, again at each tab: see syncDefaults)

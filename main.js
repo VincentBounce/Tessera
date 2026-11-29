@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1017';
+const VERSION = '0.5.1018';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6515,6 +6515,7 @@ function describe(base) {
 // step that closed them; or the tiles coloured by their visits (Heatmap, on cells only).
 const VIEW_3D = ['autoRotate', 'upright', 'perspective', 'light', 'glint']; // a 3D view's: Default, Free, Upright, Auto-rotate, Perspective, Side light, Glint (no row: the debug panel's Light; Space-time's too)
 const DISPLAY_BY_TAB = {
+  Bases: [], // (its number only: no figure, no view)
   '2D walks': ['heatmap', 'fill', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'shine', 'tiles', 'ocean'], // (Shine: its Glow, and Halo on cells only, see lampWhyNot)
   '3D walks': ['colours', 'digit', 'gridFinish', ...VIEW_3D, 'shine'], // (Shine: Glow on its edges, Halo on its cells, see gpuCubes)
   'Walks on surfaces': [
@@ -6692,15 +6693,17 @@ const variantGroup = (w) => {
     [, space, , rule] = NAV[w];
   return VARIANTS[w].elementary
     ? 'Elementary'
-    : life
-      ? `${playsLife(w) ? 'Automata' : 'Explore'} ${plane ? 'on the plane' : 'on surfaces'}`
-      : rule === 'Spiral'
-        ? '2D spirals'
-        : space === '2D'
-          ? '2D walks'
-          : space === '3D'
-            ? '3D walks'
-            : 'Walks on surfaces';
+    : VARIANTS[w].bases
+      ? 'Bases'
+      : life
+        ? `${playsLife(w) ? 'Automata' : 'Explore'} ${plane ? 'on the plane' : 'on surfaces'}`
+        : rule === 'Spiral'
+          ? '2D spirals'
+          : space === '2D'
+            ? '2D walks'
+            : space === '3D'
+              ? '3D walks'
+              : 'Walks on surfaces';
 };
 const DISPLAY_GREYED = { '2D spirals': ['fill', 'visits', 'line'] };
 const greyed = (item, w) => !!DISPLAY_GREYED[variantGroup(w)]?.includes(item);
@@ -10473,11 +10476,15 @@ VARIANTS.elementarySquares = {
 };
 VARIANT_ICONS.elementarySquares = VARIANT_ICONS.lifeSquares;
 NAV.elementarySquares = ['Elementary', NAV.lifeSquares[1], NAV.lifeSquares[2], 'Wolfram', ''];
+// Bases: a number written in a base, its Full number shown and kept (see showNumber), no figure
+VARIANTS.basesNumber = { base: 2, bases: true, where: 'a number written in a base' };
+NAV.basesNumber = ['Bases', '', '', '', ''];
 const MODE_TABS = [
   ['Life', 'glider', 'Cells born and dying by their neighbours, generation after generation'],
   ['Walk', 'compass', "A path, each step the number's next digit"],
   ['Ant', 'ant', "A creature on the cells, turned by each cell's colour, by its rule or by the digits"],
   ['Explore', 'search', "Life's grids to look at, each cell coloured by its neighbours, its sides or its distance"],
+  ['Bases', 'barcode', 'A number written in any base', true],
   ['Rewind', 'reversible', 'Rules on blocks of cells that play backwards as well: nothing is ever lost'],
   [
     'Replicators',
@@ -11712,6 +11719,7 @@ function renderModePicker() {
   ); // (About, the app's tab: in the "…" menu whatever the room, its last)
   $('modeTabs').append(moreTabs);
   fitModeTabs();
+  if (!space) return renderAntRow(); // (no space, no grid to pick: Bases, see sectionsOf; its number placed all the same)
   $('walkHeading').innerHTML = icon(kind === 'Walk' ? 'compass' : 'grid') + WALK_HEADINGS[kind];
   // its spaces (see SPACES), one choice among them: only those it has (no ant nor automaton in Lattice)
   $('navSpace').replaceChildren(
@@ -12010,7 +12018,8 @@ const sectionsOf = (w) => {
     kind = NAV[w][0],
     plays = playsLife(w);
   return {
-    walkStartSection: kind === 'Walk', // (the number walked, a battle's numbers)
+    gridSection: !!NAV[w][1], // (its space, shape and tiling: none for Bases, a number only)
+    walkStartSection: kind === 'Walk' || kind === 'Bases', // (the number walked, a battle's numbers, the number written)
     antStartSection: kind === 'Ant', // (a creature's start: by its rule or by the digits)
     walkRuleSection: kind === 'Walk' || kind === 'Ant', // (one Walking rule, a walk's or a creature's)
     automataSection: plays, // (Life's rule)
@@ -12018,7 +12027,7 @@ const sectionsOf = (w) => {
     startSection: plays && !m.loops, // (loops: their start their loops, one a lineage, see layLoops)
     colourSection: walkTeamsHere(w) || (plays && !m.margolus && !m.elementary), // (blocks, Elementary: one colour; a walk's on a surface)
     exploreSection: !!m.explore, // (its colours, see renderExplore)
-    animBar: !m.explore, // (the player: Explore plays nothing)
+    animBar: !m.explore && !m.bases, // (the player: Explore and Bases play nothing)
   };
 };
 function compute() {
@@ -12033,6 +12042,7 @@ function compute() {
     want = variant.life ? n : n + LOOP_AHEAD; // a walk also reads the digits ahead
   syncDigitsStepper();
   for (const [id, used] of Object.entries(sectionsOf(tabVariant()))) $(id).hidden = !used;
+  $('walkStartHeading').innerHTML = variant.bases ? `${icon('barcode')}Numbers` : `${icon('play')}Start`; // (a walk's start, or Bases' number written)
   if (variant.explore && exploreRuleWhyNot(exploreLook.rule, tabVariant())) {
     exploreLook.rule = linkDefault(getSetup(), 'exploreRule'); // (a colouring greyed on the grid clicked: the default, as a link's, see setupFrom)
     syncDefaults();
@@ -12334,11 +12344,14 @@ function walkRepeat() {
 function buildWalkOf() {
   const rows = VARIANTS[digitsComputed.variant].elementary ? elementaryRows() : null; // (Elementary: a step a generation, see elementaryRows)
   if (VARIANTS[digitsComputed.variant].elementary && !rows) return; // (its rows on their way: the walk shown kept meanwhile)
+  if (walk.variant && VARIANTS[walk.variant].bases && !VARIANTS[digitsComputed.variant].bases) closeNumber(); // (Bases' figure left)
   previousShape = walk.shape && { target: walk.shape.target, variant: walk.shape.variant };
   visitData = firstVisitData = areaData = null; // and its cells' visits and areas too
   gpuClear(); // a surface drawn before (see 11.4d)
   areaFill = null; // a new walk: its enclosed areas are computed again, and its layer starts empty
   Object.assign(walk, freshWalk(), { variant: digitsComputed.variant }); // (all its fields fresh; the variant it is built for: its colours by it, current.variant ahead of it while another is made, see compute)
+  needsFull = true; // (a new walk: drawn whole, its sky too, see drawGrid)
+  if (VARIANTS[walk.variant].bases) return showNumber(); // (its number written, no figure)
   if (variantPicked) variantDisplay(); // (a variant picked: its view's settings with it, see variantDisplay)
   relabelColours(VARIANTS[walk.variant]); // (its looks' names and the one picked: the walk shown's, never before it is)
   $('fillTooBig').hidden = true;
@@ -30361,8 +30374,10 @@ function tutTools({ toggle = null, words = [], replay = null, copy = null, close
   for (const [text, title, click] of words) add('tut-word', text, title, click);
   if (replay) add('tut-replay', '↻', 'Play it again', replay);
   if (copy) add('tut-copy', icon('copy'), 'Copy it', copy);
-  add('tut-close', '✕', 'Back', close);
-  d.lastChild.setAttribute('aria-label', 'Back'); // (its name, its key after it: Back (Escape), see KEYS)
+  if (close) {
+    add('tut-close', '✕', 'Back', close);
+    d.lastChild.setAttribute('aria-label', 'Back'); // (its name, its key after it: Back (Escape), see KEYS)
+  } // (none: a page that is its mode's figure, Bases')
   return d;
 }
 const replayPictures = () =>
@@ -38910,7 +38925,8 @@ const SKIES = {
     [1, '#e4c1ae'],
   ], // dawn
 };
-const skyStops = () => (walk.is3d || walk.plane || walk.rows ? SKIES[themeName()] : null);
+const skyStops = () =>
+  walk.is3d || walk.plane || walk.rows || VARIANTS[walk.variant]?.bases ? SKIES[themeName()] : null; // (Bases': its number over it)
 // the underside of an open sheet (a torus unrolled, its inside): the foot of the other theme's sky (on a light page,
 // Twilight's; on a dark one, Dawn's)
 const undersideColour = () => (document.documentElement.dataset.theme === 'light' ? SKIES.dark : SKIES.light).at(-1)[1];
@@ -45429,7 +45445,15 @@ const DEBUG_TABS = [
     (w) => (shows('shine', w) ? '' : 'Display › Shine shows in Life, on a walk and on a surface only'),
   ],
   ['Light', "A 3D view's light: its glint", (w) => (shows('glint', w) ? '' : 'A 3D view only')],
+  [
+    'Boxes',
+    "The boxes over the view (the settings' cards, Display, the player, a page): their opacity, the theme's",
+    () => '',
+  ],
 ];
+// Boxes: the boxes' opacity and blur (style.css's --box-opacity, --box-blur), tried by eye: set on the page, both themes'
+// till it is opened again
+const boxTuning = {};
 function debugTuning() {
   if (!devPage) return;
   const w = tabVariant(),
@@ -45452,6 +45476,23 @@ function debugTuning() {
         return b;
       }),
     );
+  if (tab === 'Boxes') {
+    const css = getComputedStyle(document.documentElement);
+    boxTuning.opacity ??= parseFloat(css.getPropertyValue('--box-opacity'));
+    boxTuning.blur ??= parseFloat(css.getPropertyValue('--box-blur'));
+    return debugPanel({
+      key: `boxes|${allowed}`,
+      tabs,
+      title: 'Boxes',
+      numbers: boxTuning,
+      onNumbers: () => {
+        document.documentElement.style.setProperty('--box-opacity', boxTuning.opacity);
+        document.documentElement.style.setProperty('--box-blur', `${boxTuning.blur}px`);
+      },
+      note: 'Opacity 1: opaque, 0: the view seen whole through them; blur in pixels',
+      onClose: shutDebug,
+    });
+  }
   if (tab === 'Light')
     return debugPanel({
       key: `light|${SCOPE_PARTS.tab(tabVariant())}|${allowed}`, // (its mode's default, again at each tab: see syncDefaults)
@@ -46020,7 +46061,7 @@ function showNumber() {
           },
         },
       copy: (e) => copyFlash(e.currentTarget, copied()),
-      close: closeNumber,
+      close: !VARIANTS[walk.variant].bases && closeNumber, // (Bases': its figure, kept)
     }),
   );
   v.querySelector('.tut-body').scrollTop = 0;

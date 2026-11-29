@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1021';
+const VERSION = '0.5.1022';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -44607,7 +44607,8 @@ for (const input of document.querySelectorAll('.field :is(input, textarea)')) {
     if (e.key !== 'Enter' || (input.tagName === 'TEXTAREA' && !e.metaKey && !e.ctrlKey)) return;
     e.preventDefault();
     const error = fieldError(input);
-    if (error) showInTip(error);
+    if (error)
+      alertTip(error); // (its name in its words already, see fieldError)
     else input.blur();
   });
 }

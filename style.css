@@ -1676,11 +1676,24 @@ button.active .bubble.active {
 #panelHandle,
 #tip:not(:empty),
 #hint:not([hidden]) {
+  isolation: isolate;
   background-color: var(--box-background);
-  backdrop-filter: blur(4px);
   border: 1px solid var(--border-color);
 } /* the look of a box over the view, defined once: the view's boxes, the settings' cards, the tooltip and the hint (each its
-     own corners and place), and a phone's drawer's handle */
+     own corners and place), and a phone's drawer's handle; its own stacking, for its blur under it */
+:where(.stage-box, #paramsPane > section, #panelHandle, #tip, #hint) {
+  position: relative;
+} /* (no weight: a box's own place wins, .stage-box's, the handle's) */
+:is(.stage-box, #paramsPane > section, #panelHandle, #tip:not(:empty), #hint:not([hidden]))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+} /* its blur on a layer under it, not on the box: a box with a backdrop-filter is its children's backdrop root, a box in it (the
+     « … » menu in the header) blurring that box's inside only, never the view (Chrome's rule, Filter Effects 2) */
 .stage-box {
   position: absolute;
   padding: 8px;

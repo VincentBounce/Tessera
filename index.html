@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1042">
+  <link rel="stylesheet" href="style.css?v=0.5.1043">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -20,6 +20,7 @@
     <div class="header-row">
       <div id="modeTabs" class="tabs" role="tablist"><button id="appTab" type="button" class="pane-tab" title="Its version and the people whose work it shows"></button></div>  <!-- About: the app's tab, a pane's tab as Gallery's, the last (see renderModePicker) -->
       <div class="header-end">
+        <button id="surpriseMe" class="important" type="button" aria-label="Surprise me!" title="A random Life or Walk">🎁</button>  <!-- see surprise -->
         <button id="shareLink" class="important" data-icon="link" type="button" title="Copy the link to what is shown">Share link</button>  <!-- see shareView -->
         <div class="stepper max-steps">  <!-- the length asked, steps at most (a walk's, a creature's, Elementary's and Space-time's generations): kept in every tab, set before going there -->
           <button id="digitsDown" type="button" title="Fewer steps">−</button>
@@ -312,7 +313,7 @@
           <div id="viewSection" class="form-section">  <!-- the view (View: its pills; its switches as tiles), then its form -->
             <div id="viewModes" hidden></div>  <!-- View: Default, Free, Upright, S, E, Up: pills (see pillRow, renderViewModes) -->
             <div hidden>  <!-- their checkboxes, the source (a row hidden: it does not apply) -->
-              <label id="centeredRow" hidden title="On a solid, the camera faces the middle of a walk shown whole (a walker's name in the title clicked: the camera follows it); elsewhere, the camera as it starts (turning the view frees it)"><input id="centered" type="checkbox" checked> <span id="centeredName">Centered pattern</span></label>
+              <label id="centeredRow" hidden title="The camera faces the middle of the walk shown whole (a walker's name in the title clicked: the camera follows it)"><input id="centered" type="checkbox" checked> <span id="centeredName">Centered pattern</span></label>
               <label id="uprightRow" hidden title="The view from the front, level, a drag turning it round the vertical only"><input id="upright" type="checkbox"></label>
             </div>
             <div id="viewTiles" class="nav-shapes view-tiles" hidden></div>  <!-- the view's switches as tiles (see renderViewTiles) -->
@@ -354,11 +355,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1042"></script>
-  <script src="punkgen.js?v=0.5.1042"></script>
-  <script src="loops.js?v=0.5.1042"></script>
-  <script src="emoji.js?v=0.5.1042"></script>
-  <script src="debug.js?v=0.5.1042"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1042"></script>
+  <script src="pixelarticons.js?v=0.5.1043"></script>
+  <script src="punkgen.js?v=0.5.1043"></script>
+  <script src="loops.js?v=0.5.1043"></script>
+  <script src="emoji.js?v=0.5.1043"></script>
+  <script src="debug.js?v=0.5.1043"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1043"></script>
 </body>
 </html>

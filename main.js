@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1042';
+const VERSION = '0.5.1043';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6876,8 +6876,10 @@ $('viewTools').addEventListener('mouseenter', renderViewTiles);
 const VIEWS_FROM = [cameraFrom(0, 0), cameraFrom(-Math.PI / 2, 0), cameraFrom(0, Math.PI / 2)];
 let viewFrom = -1; // (the side looked from, VIEWS_FROM's; -1 none: freed by a drag, or another view)
 function renderViewModes() {
-  const set = (centered, upright) => {
+  const set = (centered, upright, faces = false) => {
     viewFrom = -1;
+    followed = -1;
+    facesWalk = faces;
     if (!upright) stopAutoRotate(); // (a view picked stops it; Upright turns on with it)
     $('centered').checked = centered;
     $('centered').dispatchEvent(new Event('change'));
@@ -6892,32 +6894,38 @@ function renderViewModes() {
     Object.assign(camera, VIEWS_FROM[k]);
     rotateView([0, 0, 0]);
   };
+  // Walker: the walker after the one followed (the first, then the next at each click: see follow), Solo's kept
+  const followNext = () => {
+    const next = (followed + 1) % walkersOf().length;
+    if (next !== followed) follow(next);
+  };
   const c = $('centered').checked,
     u = $('upright').checked && !$('uprightRow').hidden,
-    pairs = [
-      [true, false],
-      [false, false],
-      [false, true],
-    ],
+    pairs = [[true, false], [false, false], null, [true, false, true], [false, true]], // (Walker's none: see followNext)
     first = pairs.findIndex(
-      ([centered, upright]) =>
-        defaultOf('centered', tabVariant()) === centered && defaultOf('upright', tabVariant()) === upright,
+      (p) => p && defaultOf('centered', tabVariant()) === p[0] && defaultOf('upright', tabVariant()) === p[1],
     ); // (its default: the pair DISPLAY_DEFAULTS sets)
   pillRow(
     $('viewModes'),
     'View',
     'The camera',
     [
-      [centersPattern() ? 'Centered' : 'Default', $('centeredRow').title],
+      ['Default', 'The camera as it starts'],
       ['Free', 'The view as turned by hand (a drag frees it)'],
+      [
+        'Walker',
+        'The camera follows walker 1, then the next at each click',
+        ({ w }) => (walkTeamsHere(w) ? '' : 'Only on a walk on a surface.'),
+      ],
+      ['Pattern', $('centeredRow').title, centeredWhyNot],
       ['Upright', $('uprightRow').title, ({ w, stacked }) => viewWhyNot('upright', w, stacked)],
       ['South', 'From the south, level'],
       ['East', 'From the east, level'],
       ['Up', 'From above, north up'],
     ],
-    viewFrom >= 0 ? 3 + viewFrom : c ? 0 : u ? 2 : 1,
+    viewFrom >= 0 ? 5 + viewFrom : followed >= 0 ? 2 : c ? (centersPattern() ? 3 : 0) : u ? 4 : 1,
     first,
-    (k) => (k < 3 ? set(...pairs[k]) : from(k - 3)),
+    (k) => (k === 2 ? followNext() : k < 5 ? set(...pairs[k]) : from(k - 5)),
   );
   $('viewModes').hidden = $('centeredRow').hidden;
 }
@@ -11356,7 +11364,9 @@ function choicesAt(s, reads = null) {
       set(`walkRule:${w}|${r.rule}`, 'walkRule', r.rule, r.why, `${r.name} ${r.rule}`); // (a walk's rules' cards, those it takes)
   // its looks (Life's: States, Age, Heatmap; a walk's cells': Path, Rainbow, Commands, Heatmap), each the look it sets
   if (wants('look')) {
-    if (m.life) for (const [look, name] of LIFE_LOOKS) set(`look:${look}`, 'look', look, lookWhyNot(look, s), name);
+    if (m.life)
+      for (const [look, name] of LIFE_LOOKS)
+        set(`look:${look}`, 'look', look, lookAllowed(look, s) ? '' : lookWhyNot(look, s) || 'Not shown here.', name); // (as its menu: a look its view shows, see lookAllowed)
     else if (shows('cells', w) || shows('heatmap', w) || m.antOf)
       for (const [look, name] of CELL_MODES)
         set(`look:${look}`, 'look', lookAfter(look, w), cellModeWhyNot(look, w, s.teams), name);
@@ -11366,8 +11376,10 @@ function choicesAt(s, reads = null) {
     for (const [shape, torus, text] of OUTLINES)
       if (outlineOf(m.plane, shape, torus) === shape)
         set(`outline:${shape}-${torus ? 'torus' : 'walled'}`, 'outline', `${shape}|${torus ? 1 : 0}`, '', text); // (its outline tiles)
-  // the choices that place each colour's part, each tab a click (see PART_CHOICES)
-  if (m.life)
+  // the hunt's rows, drawn for the Life shown (see renderHunt): the choices that place each colour's part, each tab a click
+  // (see PART_CHOICES), then its zones
+  const huntShown = w === walk.variant && huntOn();
+  if (huntShown)
     for (const [field, { list, whyNot }] of Object.entries(PART_CHOICES))
       if (wants(field)) list.forEach(([name], k) => set(`${field}:${k}`, field, k, whyNot(s, k), name));
   const starts = wants('startNo') && w === tabVariant() && variantStarts(); // (a start's −, +: at the variant shown, its starts' list known there)
@@ -11375,7 +11387,7 @@ function choicesAt(s, reads = null) {
     set('startNo:-1', 'startNo', startStep(s.startNo, -1, starts.length), '', 'Previous start');
     set('startNo:+1', 'startNo', startStep(s.startNo, 1, starts.length), '', 'Next start');
   }
-  if (wants('zone') && w === walk.variant && s.lifeTeams === lifeTeams && s.start === 'random' && huntOn())
+  if (wants('zone') && huntShown && s.lifeTeams === lifeTeams && s.start === 'random')
     for (const [zone, fits] of Object.entries(huntFits()))
       if ((zone === 'seed' ? seedFits() : fits) && zone !== 'custom')
         set(`zone:${zone}`, 'zone', zone, '', HUNT_ZONES[zone][1]); // (Seed's, see seedFits)
@@ -12754,11 +12766,14 @@ function hintLines(zoom) {
     .filter(Boolean)
     .map((line) => line.filter(Boolean));
 }
-// On a solid, a walk's pattern to keep in front (see faceWalk); elsewhere the camera's default view
-const centersPattern = () => {
-  const variant = VARIANTS[tabVariant()];
-  return SOLIDS.includes(surfaceOf(variant)) && !variant.life;
-};
+// View › Pattern picked (see renderViewModes): a walk's pattern on a solid kept in front (see faceWalk), else the camera's
+// default view (Default, everywhere)
+let facesWalk = false;
+const centeredWhyNot = ({ w, teams }) =>
+  NAV[w][0] === 'Walk' && SOLIDS.includes(surfaceOf(VARIANTS[w])) && teams === 1
+    ? ''
+    : 'Only on a Walk on a 3D solid, Solo.';
+const centersPattern = () => facesWalk && !centeredWhyNot({ w: tabVariant(), teams: walkTeams });
 function updateHint() {
   showZoom();
   updateDisplayMenu();
@@ -14958,11 +14973,14 @@ function pinwheelRingMesh(k, cells, twist = 0, along = pinwheelAlong(k)) {
 const PHI = (1 + Math.sqrt(5)) / 2;
 const POLYHEDRA = {
   tetra: {
+    // standing on a face, a corner up, its back corner north (+y): its face south seen whole, upright, from the South (see
+    // VIEWS_FROM); edge 2√2 as the cube's corners'
     P: [
-      [1, 1, 1],
-      [1, -1, -1],
-      [-1, 1, -1],
-      [-1, -1, 1],
+      [0, 0, Math.sqrt(3)],
+      ...[0, 1, 2].map((k) => {
+        const a = Math.PI / 2 + (2 * Math.PI * k) / 3;
+        return [Math.sqrt(8 / 3) * Math.cos(a), Math.sqrt(8 / 3) * Math.sin(a), -1 / Math.sqrt(3)];
+      }),
     ],
     faces: [
       [0, 1, 2],
@@ -20038,13 +20056,14 @@ const acrossEdge = (g, G, t, v, w) => {
 };
 // a walk along the edges's state at its start, at v from corner from: [v, from, p, q] (p, q: a pivot's and a parity's, see
 // surfaceSteps), a Möbius strip's and a Klein bottle's its frame too (its walker's left carried, see nextCornerCarried): the
-// tile listing the step, from then v (a Möbius strip's on its front face)
+// tile listing the step, from then v (a Möbius strip's on its front face, where one lists it)
 function edgeState(g, [v, from]) {
   if (!g.mobius && !g.klein) return [v, from, 0, 0];
   const G = edgeGraph(g),
     k = g.sides,
     lists = (t) => g.poly[k * t + ((g.poly.subarray(k * t, k * t + k).indexOf(from) + 1) % k)] === v;
-  return [v, from, 0, 0, G.edgeTiles.get(G.key(from, v)).find((t) => (!g.mobius || t < g.front) && lists(t))];
+  const listing = G.edgeTiles.get(G.key(from, v)).filter(lists); // (on a Möbius strip's rim, its back face's only, maybe)
+  return [v, from, 0, 0, listing.find((t) => !g.mobius || t < g.front) ?? listing[0]];
 }
 
 /* ---- Loops of a fraction on a torus ------------------------------------------------------- */
@@ -23793,7 +23812,7 @@ function lifeReseed() {
 // round it, see ringColours; a Möbius strip's 3 stretches along it): Icon 24's and Punk 24's one each, the others' one
 // colour's, Trio's second, in view (see huntParts), Wild and Digits all over
 const lifeParts = () =>
-  walk.life.margolus && walk.surface?.torus
+  walk.life?.margolus && walk.surface?.torus
     ? plane.start === 'random' && /24$/.test(hunt.zone)
       ? 3
       : 1
@@ -33671,11 +33690,12 @@ const PART_CHOICES = {
         k < 3 &&
         s.start === 'random' &&
         s.w === walk.variant &&
+        walk.life &&
         s.size === null &&
         setupParts(s) === lifeParts() &&
         !fitsAtPlace(s.zone, k)
       )
-        return zoneGreyed(s.zone); // (its start not laid whole there: on the figure shown, see fitsAtPlace)
+        return zoneGreyed(s.zone); // (its start not laid whole there: on the Life shown, see fitsAtPlace)
       if (k === 3 && !fillsPart(s.start, s.zone))
         return "Only with Wild or Formula: a start that fills each colour's part.";
       return '';
@@ -37696,11 +37716,12 @@ const pageAddress = () => `${location.pathname}${location.search}${devPage ? `#v
 // restored open it again, Back and Forward go from one to the other (see popstate); never over a link come from outside
 // (typed, pasted) not read yet, its hash still in the address bar (see hashchange)
 // a hand's change of the setup (a choice of the menu's graph clicked, data-choice: an edge, see choicesAt; or any control of the
-// menu clicked or let go: a size, a width, a twist, Shape): a new entry of the browser's history, its Back and Forward going
+// menu clicked or let go: a size, a width, a twist, Shape; or Surprise me!, its clicks the page's): a new entry of the browser's history, its Back and Forward going
 // from change to change; anything else (a step, the view, a setup built, a cell drawn) its own entry's
 let handChanged = false;
 const markHandChange = (e) =>
-  (handChanged ||= e.isTrusted && !!e.target.closest?.('[data-choice], .panel') && !e.target.closest('#startDraw')); // (isTrusted: the page's own events, a link opened, none; Draw's tools none: the drawing its own history, Undo and Redo's, see drawHistory)
+  (handChanged ||=
+    e.isTrusted && !!e.target.closest?.('[data-choice], .panel, #surpriseMe') && !e.target.closest('#startDraw')); // (isTrusted: the page's own events, a link opened, none; Draw's tools none: the drawing its own history, Undo and Redo's, see drawHistory)
 document.addEventListener('click', markHandChange, true);
 document.addEventListener('change', markHandChange, true);
 function syncLink() {
@@ -39495,14 +39516,7 @@ const walkMiddle = () => {
 };
 function faceWalk() {
   faced = true;
-  if (
-    startsShown ||
-    !walk.surface ||
-    walk.surface.torus ||
-    !$('centered').checked ||
-    $('autoRotate').checked ||
-    !walk.n
-  )
+  if (startsShown || !walk.surface || walk.surface.torus || !centersPattern() || $('autoRotate').checked || !walk.n)
     return;
   faceToward(walkMiddle(), 1);
 }
@@ -44958,7 +44972,7 @@ stage.addEventListener('pointermove', (e) => {
     userMovedView();
   } else {
     // a hand rotation keeps auto-fit (the view stays centred, as while auto-rotating), but stops
-    // auto-rotate, Centered and the walker followed (see followed); a pan or a zoom ends auto-fit
+    // auto-rotate, Pattern and the walker followed (see followed); a pan or a zoom ends auto-fit
     stopAutoRotate();
     freeView();
     rotateView(
@@ -45923,6 +45937,60 @@ function shareView(b) {
   copyFlash(b, pageLink());
 }
 $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // (the header's, left of the length)
+// Surprise me!: a random Life or Walk, as the menu's graph knows it (see choicesAt): its tab, then a few of its clicks at
+// random, each one the menu offers there (none greyed), Display's settings never, a walk along the edges of a 3D solid's
+// grid (no cells, no 2D, no Lattice; Life's spaces all), played (see clickPath); its size then one of those within SURPRISE_CELLS (neither huge nor too small to
+// see), a surface's or the plane's; its teams; a Life its start a hunt's or its digits (SURPRISE_STARTS); then played
+const SURPRISE_CELLS = [2000, 40000],
+  SURPRISE_STARTS = ['start:random', 'start:digits'];
+async function surprise() {
+  const pick = (a) => a[Math.floor(Math.random() * a.length)],
+    mode = pick(['Life', 'Walk']),
+    path = [];
+  let s = setupNow();
+  for (let k = 0; k < 8; k++) {
+    const there = choicesAt(s).filter(
+        ([key, to]) =>
+          !k
+            ? key === `mode:${mode}`
+            : k === 7
+              ? SURPRISE_STARTS.includes(key)
+              : !/^(mode|look):/.test(key) && // (Display's looks never)
+                (!key.startsWith('start:') || SURPRISE_STARTS.includes(key)) &&
+                !(mode === 'Walk' && (VARIANTS[to.w].cells || NAV[to.w][1] !== '3D solids')), // (from cells or another space: its first click out)
+      ),
+      click = pick(there);
+    if (!click) continue; // (its tab already; a walk, no start)
+    path.push(click);
+    s = click[1];
+  } // (its last click a Life's start, a hunt's or its digits)
+  clickPath(path);
+  const v = VARIANTS[tabVariant()],
+    fits = (n) => n >= SURPRISE_CELLS[0] && n <= SURPRISE_CELLS[1];
+  if (v.plane && v.life) {
+    const sides = planeSides(planeKind(v.plane)).filter((f) => fits(planeCells(f)));
+    if (sides.length) {
+      cellsAsked = planeCells(pick(sides));
+      compute();
+    }
+  } else if (v.surface) {
+    const kind = surfaceOf(v),
+      sizes = sizesOf(kind, v).filter((f) => fits(SURFACES[kind].tiles(f)));
+    if (sizes.length) {
+      $('gridSizeField').value = pick(sizes);
+      sizeChanged();
+    }
+  } // (a walk on the infinite plane: no size)
+  // its teams, out of the graph (see OFF_GRAPH): one of those their tiles allow at its size, as their whyNot says
+  const w = tabVariant(),
+    field = v.life ? 'lifeTeams' : walkTeamsHere(w) ? 'teams' : null,
+    k = field && pick(TEAM_COUNTS.filter((k) => !(v.life ? lifeTeamsWhyNot(k, w) : teamsWhyNot(k, w))));
+  if (k) clickPath([[`${field}:${k}`]]);
+  if (waits.size) await whenBuilt(); // (its build on its way, see compute's buildShown)
+  seekTo(0); // (a walk shown whole: from its start)
+  play(true);
+}
+$('surpriseMe').addEventListener('click', surprise);
 // Draw it: the generation shown as the cells drawn, in Draw (there already: an edit, Undo's; else Draw opened with them, Undo
 // back to its blank page, as Draw's tab opens)
 $('drawIt').addEventListener('click', () => {
@@ -46005,6 +46073,11 @@ function plaintextRead(lines) {
       }
     : null;
 }
+// the menu's clicks of a path (see choicesAt: each its button's key), all at once: each click's menus drawn at once, its
+// build only asked, so the last setup alone is built
+function clickPath(path) {
+  for (const [key] of path) document.querySelector(`[data-choice="${CSS.escape(key)}"]`).click();
+}
 // Paste RLE, Import RLE: an RLE file as Draw's cells, in its own setup (the app's file: its link's, its start the file's
 // cells at gen 0), else in the nearest setup that plays it (see pathsTo): Life (not Explore) in Draw, on a grid
 // the file lays (its squares or hexagons, flat: see rleLaid), in its colours, its rule playable there; reached by the
@@ -46027,10 +46100,7 @@ async function openRle(text, control) {
       [path] = fits(setupNow()) ? [[]] : pathsTo(fits);
     if (!path)
       return alertTip(`No grid of ${grid === 'hex' ? 'hexagons' : 'squares'} here plays ${rule.text}.`, control);
-    for (const [key] of path) {
-      document.querySelector(`[data-choice="${CSS.escape(key)}"]`).click();
-      await new Promise(requestAnimationFrame);
-    }
+    clickPath(path);
     $('lifeRule').value = ruleBody(rule.text);
     $('lifeRule').dispatchEvent(new Event('change'));
   }
@@ -46200,7 +46270,7 @@ $('startLabel').addEventListener('change', () => {
   if (n !== startNo()) setStart(n);
 });
 // Hovering the start row ([− start +]) shows each walker's starts, its own in its colour (see startMarks), and leaves the view as it
-// was, whatever − and + do. Leaving the row, Auto-fit and Centered take over again
+// was, whatever − and + do. Leaving the row, Auto-fit and the View take over again
 $('startRow').addEventListener('mouseenter', () => {
   startsShown = true;
   needsFull = true;
@@ -46208,7 +46278,7 @@ $('startRow').addEventListener('mouseenter', () => {
 $('startRow').addEventListener('mouseleave', () => {
   startsShown = false;
   needsFull = true;
-  faced = false; // Centered: the camera turns to the walk (see followWalker)
+  faced = false; // (View › Pattern: the camera turns to the walk again, see faceWalk)
   if ($('autoFit').checked) fitWhole();
 });
 for (const el of [$('sizeDown'), $('sizeUp'), $('planeDown'), $('planeUp')])
@@ -46225,9 +46295,10 @@ $('upright').addEventListener('change', () => {
   rotateView([0, 0, 0]);
 });
 $('centered').addEventListener('change', () => {
-  // on: the camera turns to the pattern again, or back to the default view
+  // on: the camera turns to the pattern (Pattern), else back to the default view (Default)
   faced = false;
-  if ($('centered').checked && !centersPattern()) {
+  if ($('centered').checked && centersPattern()) faceWalk();
+  else if ($('centered').checked) {
     Object.assign(camera, CAMERA_START);
     rotateView([0, 0, 0]);
   }

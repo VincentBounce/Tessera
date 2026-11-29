@@ -577,7 +577,7 @@
         teams: 3,
         walkNumberB: 'sqrt(2)',
         walkNumberC: 'sqrt(3)',
-        battleRule: 'land',
+        battleWays: 'line.pierce.die.land',
       }),
       { teams: 3 },
     ],
@@ -1102,7 +1102,7 @@
       teams: 3,
       walkNumberB: 'sqrt(5359)',
       walkNumberC: 'sqrt(3363)',
-      battleRule: 'landNoCollision',
+      battleWays: 'line.stop.stop.land',
     };
     for (const [formulas, starts] of [
       [false, true],

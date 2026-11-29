@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1038';
+const VERSION = '0.5.1039';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6235,7 +6235,7 @@ const LINK_DEFAULTS = {
   gridTurned: 0,
   torusShape: 0,
   kleinShape: 0,
-  battleRule: () => linkWord(BATTLE_RULES[0][1]),
+  battleWays: () => BATTLE_RULES[0][2].replaceAll(' ', '.'),
   battleStarts: 'symmetric',
   numberBase: 2,
   popMixed: 0,
@@ -20587,49 +20587,14 @@ let battleRule = 0; // a battle's way with an enemy's body as picked: its place 
 // (see battleRuleIcon); Cut, Land and Land no collision anywhere (Land along the edges lines, on cells painted), the other
 // Land edges along the edges only, Snake cells on cells only (each greyed in the other's place)
 const BATTLE_RULES = [
-  [
-    'landEdges',
-    'Land',
-    "On cells: no body; each walker paints the tile it goes into its colour, whatever it was, and a zone its colour closes (the tiles not of its colour cut off, the largest outside) is painted inside. Along the edges: a walker's line, the edges it went along, stays (crossing it: a fork); its land the regions it closes. A head pierces an enemy's line going through it (on it, then off it by the other side) or along it: the line let go each way up to a fork or its end, its land there let go too; each walker keeps its land, no line of another in it. A loop closed has its empty tiles painted its colour; an enemy's land surrounded there stays its own, taken only by piercing its line. Heads meeting (two or more at once) all die: they stop conquering, their land stays, the others' to take; with one walker left or none, it ends: the most land (on cells, tiles) wins, the dead's too",
-    'line pierce die land',
-  ],
-  [
-    'landStop',
-    'Land no collision',
-    "As Land along the edges, and nothing is ever pierced: a walker stops for good just before its first step along or across another's line (on cells, just before its first step onto another's tile); heads meeting (two or more at once) all stop there. The others go on, until all have stopped or the digits end: the most land wins",
-    'line stop stop land',
-  ],
-  [
-    'landMerge',
-    'Land edges merge',
-    'As Land along the edges, and nothing is ever pierced or stopped: lines cross and run along each other; the first heads meeting (two or more at once) end the battle, every walker stopping there: the most land wins',
-    'line pass end land',
-  ],
-  [
-    'cut',
-    'Cut',
-    "A head on another's body cuts it there, to its tail; heads meeting (two or more at once), all but the longest die (as long: all); the last survivor wins (as the digits end: the longest)",
-    'tail cut longest last',
-  ],
-  [
-    'snakeCells',
-    'Snake cells',
-    "On cells, as Cut, each walker a snake: on an even step it grows a cell, till a tenth of the surface; on an odd step a cell for each cell it has eaten; else its tail slides. A head on another's body bites it there: the bitten loses its body to its tail, the cells the biter eats. Heads meeting, all but the longest die (as long: all); the last survivor wins (as the digits end: the longest)",
-    'snake cut longest last',
-  ],
-  [
-    'landEdges2',
-    'Land edges 2',
-    "Along the edges: each walker's land, the tiles its body closes stay its own (an enemy's too); a head on another's body cuts it; a head going into an enemy's land takes the tiles it goes through. Heads meeting (two or more at once) all die: they stop conquering, their land stays, the others' to take; with one walker left or none, it ends: the most land wins, the dead's too",
-    'tail cut die land',
-  ],
-  [
-    'landEdges3',
-    'Land edges 3',
-    "As Land along the edges, and a walker dies by its head, its last thread, from its head to its fork, let go: its head on another's (both die), or another's head along or across its last thread (it dies; touched, nothing); elsewhere a thread pierced, as in Land",
-    'line die die land',
-  ],
-  ['custom', 'Custom rule', 'Its four ways picked below: a body, a head on a body, heads meeting, what wins', null],
+  ['landEdges', 'Land', 'line pierce die land'],
+  ['landStop', 'Fences', 'line stop stop land'],
+  ['landMerge', 'Crossings', 'line pass end land'],
+  ['cut', 'Cut', 'tail cut longest last'],
+  ['snakeCells', 'Snake', 'snake cut longest last'],
+  ['landEdges2', 'Tails', 'tail cut die land'],
+  ['landEdges3', 'Last thread', 'line die die land'],
+  ['custom', 'Custom rule', null],
 ];
 // A battle rule in four ways (each rule above its own, Custom rule's picked: battleCustom): a walker's body (its line, the
 // edges it went along, kept; its tail, from where it was cut; a snake's, on cells, growing and sliding), a head on another's
@@ -20642,12 +20607,80 @@ const BATTLE_WAYS = [
   ['heads', 'Heads meeting', ['die', 'longest', 'stop', 'end']],
   ['wins', 'Wins', ['land', 'last']],
 ];
-let battleCustom = BATTLE_RULES[0][3]; // (Custom rule's ways, Land's at first)
-// the rules whose body is a line (its cases' words the same, see forLined)
-const BATTLE_LINED = BATTLE_RULES.filter((R) => R[3]?.startsWith('line')).map(([kind]) => kind);
+let battleCustom = BATTLE_RULES[0][2]; // (Custom rule's ways, Land's at first)
 const battleWaysOf = (p) => {
-  const [body, hit, heads, wins] = (BATTLE_RULES[p][3] ?? battleCustom).split(' ');
+  const [body, hit, heads, wins] = (BATTLE_RULES[p][2] ?? battleCustom).split(' ');
   return { body, hit, heads, wins };
+};
+// a battle rule's words, made from its ways (see BATTLE_WAYS): a phrase each way's value, short (its card's line) and
+// whole (its tooltip), on cells painting said first where it paints
+const BATTLE_WORDS = {
+  body: {
+    line: [
+      'its line stays',
+      "A walker's line, the edges it went along, stays (crossing it: a fork); its land the regions it closes.",
+    ],
+    tail: [
+      'its body to its tail',
+      "A walker's body, from its tail to its head; with land, the tiles its body closes stay its own, an enemy's too.",
+    ],
+    snake: [
+      'a snake, on cells',
+      'On cells, each walker a snake: on an even step it grows a cell, till a tenth of the surface; on an odd step a cell for each cell it has eaten; else its tail slides.',
+    ],
+  },
+  hit: {
+    pierce: [
+      'pierces',
+      "A head on an enemy's line, along it or across it, pierces it: the line let go each way up to a fork or its end, its land there let go too.",
+    ],
+    stop: [
+      'stops before',
+      "Nothing is pierced: a walker stops for good just before its first step along or across another's line.",
+    ],
+    pass: ['crosses', 'Nothing is pierced or stopped: lines cross and run along each other.'],
+    die: [
+      'dies by its head',
+      "A walker dies by its head: its last thread, from its head to its fork, let go; its head on another's, both die.",
+    ],
+    cut: ['cuts', "A head on another's body cuts it there, to its tail (a snake's bite: the cells it bites eaten)."],
+  },
+  heads: {
+    die: [
+      'heads die',
+      "Heads meeting (two or more at once) all die: they stop conquering, their land stays, the others' to take.",
+    ],
+    longest: ['the longest lives', 'Heads meeting: all but the longest die (as long: all).'],
+    stop: ['heads stop', 'Heads meeting all stop there; the others go on, until all have stopped or the digits end.'],
+    end: ['heads end it', 'The first heads meeting end the battle, every walker stopping there.'],
+  },
+  wins: {
+    land: ['most land wins', "The most land wins, the dead's too."],
+    last: ['last alive wins', 'The last survivor wins (as the digits end: the longest).'],
+  },
+};
+const battleWords = (ways) => {
+  const each = (k) => BATTLE_WORDS[k][ways[k]];
+  return {
+    short: capitalised(
+      Object.keys(BATTLE_WORDS)
+        .map((k) => each(k)[0])
+        .join(' · '),
+    ),
+    whole: [
+      ways.wins === 'land' &&
+        ways.body !== 'snake' &&
+        'On cells, each walker paints the tiles it goes into, and a zone its colour closes inside.',
+      ...Object.keys(BATTLE_WORDS).map((k) => each(k)[1]),
+    ]
+      .filter(Boolean)
+      .join(' '),
+  };
+};
+// the rule a link's ways play: the one named with them, else Custom rule (see setupFrom)
+const battleRuleOfWays = (ways) => {
+  const p = BATTLE_RULES.findIndex(([, , w]) => w === ways);
+  return p >= 0 ? p : BATTLE_RULES.length - 1;
 };
 // what a battle's ways cannot play at variant v (its words; '' where they can): the battle's own limits, one place
 const battleWaysWhyNot = ({ body, hit, heads, wins }, v) => {
@@ -20713,12 +20746,15 @@ function renderWalkTeams() {
   if (battleOn()) renderBattleHunt();
   if (!here || !battleOn()) return;
   // its ways as cards, as Life's rules: a picture (a red head, a blue body or land), its name over its words
-  const way = ([kind, name, words], p) => {
+  const way = ([kind, name], p) => {
+    const ways = battleWaysOf(p),
+      words = battleWords(ways);
     return card({
       pic: kind === 'custom' ? customRuleIcon() : battleRuleIcon(p), // (Custom rule's: every list's)
       name,
-      detail: words,
-      title: words,
+      rule: Object.values(ways).join(' '), // (its ways, as Life's rule under its name)
+      detail: words.short,
+      title: words.whole,
       on: p === battleRuleInUse(tabVariant()),
       whyNot: ({ w: v }) => battleWaysWhyNot(battleWaysOf(p), v),
       choice: `battleRule:${p}`,
@@ -31215,21 +31251,22 @@ const BATTLE_LOOP = {
   hex: [90, 150, 210, 270, 330, 30, 330, 30, 330, 30],
 }; // (blue's loop, then its tail: a fork)
 const BATTLE_LOOP_AT = { square: [0, 0, 0], tri: [0, 0, 0], hex: [330, 30, 330, 30] }; // (its start)
-const forLined = (words) => Object.fromEntries(BATTLE_LINED.map((way) => [way, words])); // (the same words for every way along the lines)
 const BATTLE_CASES = {
   land: {
+    by: ['body', 'wins'],
     words: {
-      ...forLined('A loop closed: the tiles on its smaller side its land'),
-      landEdges2: 'A loop closed by its body: the tiles inside its land',
+      'line land': 'A loop closed: the tiles on its smaller side its land',
+      'tail land': 'A loop closed by its body: the tiles inside its land',
     },
     square: [{ moves: [90, 90, 0, 0, 270, 270, 180, 180] }, { pre: [0, 0, 0, 0], moves: [90] }],
     tri: [{ moves: [0, 0, 120, 120, 240, 240] }, { pre: [0, 0, 0, 0], moves: [60] }],
     hex: [{ moves: [90, 30, 330, 270, 210, 150] }, { pre: [210, 150, 210, 150], moves: [90] }],
   },
   inside: {
+    by: ['body', 'wins'],
     words: {
-      ...forLined("A loop closed round an enemy's land: its land the tiles round it, the enemy's staying its"),
-      landEdges2: "A loop closed round an enemy's land: every tile inside its land, the enemy's taken too",
+      'line land': "A loop closed round an enemy's land: its land the tiles round it, the enemy's staying its",
+      'tail land': "A loop closed round an enemy's land: every tile inside its land, the enemy's taken too",
     },
     square: [
       { moves: [90, 0, 270, 180] },
@@ -31245,14 +31282,15 @@ const BATTLE_CASES = {
     ],
   },
   along: {
+    by: ['hit', 'wins'],
     words: {
-      landEdges:
+      'pierce land':
         "Along an enemy's line: pierced there, cut from that corner to its forks or ends (dashed), the land it closed freed",
-      landEdges3:
+      'die land':
         "Along an enemy's line, not its last thread: pierced there, cut from that corner to its forks or ends (dashed), the land it closed freed",
-      landStop: "A step along an enemy's line: stopped for good just before it, nothing pierced",
-      landMerge: "Along an enemy's line: nothing pierced, the two lines running side by side",
-      landEdges2:
+      'stop land': "A step along an enemy's line: stopped for good just before it, nothing pierced",
+      'pass land': "Along an enemy's line: nothing pierced, the two lines running side by side",
+      'cut land':
         "Into an enemy's land, along its body: the body cut where the head steps on it (dashed), the tiles the head goes through taken",
     },
     square: [
@@ -31266,11 +31304,11 @@ const BATTLE_CASES = {
     ],
   },
   across: {
+    by: ['hit'],
     words: {
-      landEdges: "Across an enemy's line, at a corner (in on one side, out on the other): pierced there, as along",
-      landStop:
-        "A step across an enemy's line, at a corner (in on one side, out on the other): stopped for good just before it",
-      landMerge: "Across an enemy's line, at a corner: nothing pierced, the lines crossing",
+      pierce: "Across an enemy's line, at a corner (in on one side, out on the other): pierced there, as along",
+      stop: "A step across an enemy's line, at a corner (in on one side, out on the other): stopped for good just before it",
+      pass: "Across an enemy's line, at a corner: nothing pierced, the lines crossing",
     },
     square: [
       { pre: [90, 90], moves: [null, null, 270, 270, 270] },
@@ -31282,10 +31320,13 @@ const BATTLE_CASES = {
     ],
   },
   touch: {
+    by: ['hit'],
     words: {
-      ...forLined("A head on an enemy's line, touching it (stopping there, or out on the side it came in by): nothing"),
+      pierce: "A head on an enemy's line, touching it (stopping there, or out on the side it came in by): nothing",
+      stop: "A head on an enemy's line, touching it (stopping there, or out on the side it came in by): nothing",
+      pass: "A head on an enemy's line, touching it (stopping there, or out on the side it came in by): nothing",
+      die: "A head on an enemy's line, touching it (stopping there, or out on the side it came in by): nothing",
       cut: "A head on another's body: cut there, from that corner back to its tail (dashed)",
-      landEdges2: "A head on another's body: cut there, from that corner back to its tail (dashed)",
     },
     square: [
       { pre: [90, 90], moves: [null, null, 270, 270] },
@@ -31301,9 +31342,9 @@ const BATTLE_CASES = {
     ],
   },
   neck: {
+    by: ['hit'],
     words: {
-      landEdges3:
-        "Along or across an enemy's last thread (from its head back to its fork): it dies, that thread let go; its loops and land stay",
+      die: "Along or across an enemy's last thread (from its head back to its fork): it dies, that thread let go; its loops and land stay",
     },
     square: [
       { pre: [0, 0, 0, 0, 90, 90], moves: [null, null, null, null, null, null, null, null, null, null, 270, 270, 270] },
@@ -31322,7 +31363,10 @@ const BATTLE_CASES = {
     ],
   },
   necks: {
-    words: { landEdges3: "Two last threads broken at once, each by the other's head: both die" },
+    by: ['hit'],
+    words: {
+      die: "Two last threads broken at once, each by the other's head: both die",
+    },
     square: [
       { pre: [90, 90, 90], moves: [270, 270, 270, 270, 270] },
       { pre: [180, 270], moves: [0, 0, 90, 180, 180] },
@@ -31333,13 +31377,14 @@ const BATTLE_CASES = {
     ],
   },
   heads: {
+    by: ['heads', 'hit'],
     words: {
-      landEdges: 'Heads meeting on a corner: both die, their lines and land staying',
-      cut: 'Heads meeting on a corner, as long: both die, their bodies gone (the shorter alone dies)',
-      landEdges2: 'Heads meeting on a corner: both die, their land staying',
-      landEdges3: "Heads meeting on a corner: both die, each one's last thread let go",
-      landStop: 'Heads meeting on a corner: both stopped there for good, their lines and land staying',
-      landMerge: 'Heads meeting on a corner: the battle over, every walker stopped there',
+      'die pierce': 'Heads meeting on a corner: both die, their lines and land staying',
+      'longest cut': 'Heads meeting on a corner, as long: both die, their bodies gone (the shorter alone dies)',
+      'die cut': 'Heads meeting on a corner: both die, their land staying',
+      'die die': "Heads meeting on a corner: both die, each one's last thread let go",
+      'stop stop': 'Heads meeting on a corner: both stopped there for good, their lines and land staying',
+      'end pass': 'Heads meeting on a corner: the battle over, every walker stopped there',
     },
     square: [
       { pre: [180, 180], moves: [0, 0] },
@@ -31355,13 +31400,14 @@ const BATTLE_CASES = {
     ],
   },
   crossing: {
+    by: ['heads', 'hit'],
     words: {
-      landEdges: 'Heads crossing, each along the edge the other comes by: both die, their lines and land staying',
-      cut: 'Heads crossing, each along the edge the other comes by, as long: both die, their bodies gone',
-      landEdges2: 'Heads crossing, each along the edge the other comes by: both die, their land staying',
-      landEdges3: "Heads crossing, each along the edge the other comes by: both die, each one's last thread let go",
-      landStop: 'Heads crossing, each along the edge the other comes by: both stopped for good before',
-      landMerge: 'Heads crossing, each along the edge the other comes by: the battle over, every walker stopped',
+      'die pierce': 'Heads crossing, each along the edge the other comes by: both die, their lines and land staying',
+      'longest cut': 'Heads crossing, each along the edge the other comes by, as long: both die, their bodies gone',
+      'die cut': 'Heads crossing, each along the edge the other comes by: both die, their land staying',
+      'die die': "Heads crossing, each along the edge the other comes by: both die, each one's last thread let go",
+      'stop stop': 'Heads crossing, each along the edge the other comes by: both stopped for good before',
+      'end pass': 'Heads crossing, each along the edge the other comes by: the battle over, every walker stopped',
     },
     square: [
       { pre: [180, 180], moves: [0, 0] },
@@ -31382,9 +31428,10 @@ const BATTLE_CASES = {
 // its words, each way's
 const BATTLE_CELL_CASES = {
   paint: {
+    by: ['hit'],
     words: {
-      landCells: "A head on a tile paints it its colour, an enemy's too",
-      landStop: "A step onto an enemy's tile: stopped for good just before it",
+      pierce: "A head on a tile paints it its colour, an enemy's too",
+      stop: "A step onto an enemy's tile: stopped for good just before it",
     },
     square: [
       { pre: [90, 90], moves: [null, null, null, null, 270, 270, 270] },
@@ -31400,17 +31447,19 @@ const BATTLE_CELL_CASES = {
     ],
   },
   close: {
+    by: ['hit'],
     words: {
-      landCells: 'A zone its colour closes (the tiles not its colour cut off) painted inside',
-      landStop: 'A zone its colour closes (the tiles not its colour cut off) painted inside',
+      pierce: 'A zone its colour closes (the tiles not its colour cut off) painted inside',
+      stop: 'A zone its colour closes (the tiles not its colour cut off) painted inside',
     },
     square: [{ moves: [90, 0, 0, 270, 270, 180, 180, 90] }, { pre: [0, 0, 0, 0, 0], moves: [90] }],
     hex: [{ moves: [30, 90, 150, 210, 270, 330] }, { pre: [210, 210, 210], moves: [270] }],
   },
   bite: {
+    by: ['body'],
     words: {
-      cut: "A head on another's body: cut there, back to its tail (dashed)",
-      snakeCells: "A head on another's body: bitten there, back to its tail (dashed), the cells it bites eaten",
+      tail: "A head on another's body: cut there, back to its tail (dashed)",
+      snake: "A head on another's body: bitten there, back to its tail (dashed), the cells it bites eaten",
     },
     square: [
       { pre: [90, 90], moves: [null, null, 270, 270] },
@@ -31426,11 +31475,11 @@ const BATTLE_CELL_CASES = {
     ],
   },
   heads: {
+    by: ['hit'],
     words: {
-      landCells: 'Heads meeting on a tile: both die, their tiles staying',
-      landStop: 'Heads meeting on a tile: both stopped there for good, their tiles staying',
+      pierce: 'Heads meeting on a tile: both die, their tiles staying',
+      stop: 'Heads meeting on a tile: both stopped there for good, their tiles staying',
       cut: 'Heads meeting on a tile, as long: both die, their bodies gone (the shorter alone dies)',
-      snakeCells: 'Heads meeting on a tile, as long: both die, their bodies gone (the shorter alone dies)',
     },
     square: [
       { pre: [180, 180, 180, 180], moves: [0, 0, 0, 0] },
@@ -31446,11 +31495,11 @@ const BATTLE_CELL_CASES = {
     ],
   },
   crossing: {
+    by: ['hit'],
     words: {
-      landCells: 'Heads crossing, each into the tile the other leaves: both die, their tiles staying',
-      landStop: 'Heads crossing, each into the tile the other leaves: both stopped for good before',
+      pierce: 'Heads crossing, each into the tile the other leaves: both die, their tiles staying',
+      stop: 'Heads crossing, each into the tile the other leaves: both stopped for good before',
       cut: 'Heads crossing, each into the tile the other leaves, as long: both die, their bodies gone',
-      snakeCells: 'Heads crossing, each into the tile the other leaves, as long: both die, their bodies gone',
     },
     square: [
       { pre: [180, 180, 180], moves: [0, 0, 0, 0] },
@@ -31611,36 +31660,38 @@ const battleRuleIcon = (p) => {
 };
 // a battle's cases, under its walk's (see walkTutorial): its way's, along the edges or on cells, on the walk's tiles
 function battleTutorial(w) {
-  const way = BATTLE_RULES[battleRuleInUse(w)][0],
+  const p = battleRuleInUse(w),
+    ways = battleWaysOf(p),
     g = walk.surface,
     grid = { 4: 'square', 3: 'tri', 6: 'hex' }[g?.sides];
   if (!battleOn()) return '';
-  const title = `<h2>Battle: ${BATTLE_RULES[battleRuleInUse(w)][1]}</h2>`,
+  const title = `<h2>Battle: ${BATTLE_RULES[p][1]}</h2>`,
     cells = !VARIANTS[w].edges; // (every battle's; its cases drawn on squares, triangles and hexagons)
   const loop = grid && { pre: BATTLE_LOOP_AT[grid], moves: BATTLE_LOOP[grid] };
   const figs = !grid
     ? []
     : Object.values(cells ? BATTLE_CELL_CASES : BATTLE_CASES)
-        .filter((c) => c[grid] && c.words[way])
-        .map((c) => {
+        .map((c) => [c, c.words[c.by.map((k) => ways[k]).join(' ')]]) // (its words by the ways it reads, see BATTLE_CASES)
+        .filter(([c, words]) => c[grid] && words)
+        .map(([c, words]) => {
           const svg = battleCaseFigure(
             grid,
-            battleRuleInUse(w),
+            p,
             c[grid].map((x) => (x === 'loop' ? loop : x)),
             cells,
           );
-          return svg && `<figure><div>${svg}</div><figcaption>${c.words[way]}</figcaption></figure>`;
+          return svg && `<figure><div>${svg}</div><figcaption>${words}</figcaption></figure>`;
         })
         .filter(Boolean);
   if (!figs.length) return `<div class="form-section">${title}<p>Its cases, drawn: to come later.</p></div>`;
   const how =
-    cells && (way === 'landCells' || way === 'landStop')
-      ? "Each walker paints the tiles it goes into its colour. All walkers step at once. Here red's last step makes the case" // (on cells, Land no collision paints too)
-      : !BATTLE_LINED.includes(way)
-        ? `Each walker's body: the ${cells ? 'tiles' : 'edges'} it has walked, from its tail to its head${way === 'landEdges2' ? '; its land, the tiles its body closed' : ''}. All walkers step at once. Here red's last step makes the case; a body cut off dashed`
+    cells && ways.wins === 'land'
+      ? "Each walker paints the tiles it goes into its colour. All walkers step at once. Here red's last step makes the case" // (on cells, land paints)
+      : ways.body !== 'line'
+        ? `Each walker's body: the ${cells ? 'tiles' : 'edges'} it has walked, from its tail to its head${ways.wins === 'land' ? '; its land, the tiles its body closed' : ''}. All walkers step at once. Here red's last step makes the case; a body cut off dashed`
         : "Each walker's line: the edges it has gone along, never let go by itself. All walkers step at once, each step judged on the lines as it found them. Here red's last step makes the case; a line let go dashed";
   return (
-    `<div class="form-section">${title}<p>${how}, a walker ${way === 'landStop' || way === 'landMerge' ? 'stopped' : 'dead'} crossed.</p>` +
+    `<div class="form-section">${title}<p>${how}, a walker ${ways.hit === 'stop' || ways.heads === 'end' ? 'stopped' : 'dead'} crossed.</p>` +
     `<div class="tut-row tut-walk tut-battle">${figs.join('')}</div></div>`
   );
 }
@@ -37364,7 +37415,6 @@ function getSetup() {
     RIVALS.slice(0, walkTeams - 1).forEach((id) => {
       s[`walkNumber${id.slice(-1)}`] = formulaOf($(id).value).text ?? $(id).value;
     }); // (xb, xc…)
-    s.battleRule = linkWord(BATTLE_RULES[battleRuleInUse(tabVariant())][1]); // (the one played, by its name: landNoCollision, the first landEdges1)
     s.battleWays = Object.values(battleWaysOf(battleRuleInUse(tabVariant()))).join('.'); // (its four ways, see BATTLE_WAYS: Custom rule's read back)
     s.battleStarts = startsWayNow(); // (its starts: symmetric, centred, random, see STARTS_WAYS)
     if (startsWayNow() === 'random') s.battleDraw = battleSeed;
@@ -37439,9 +37489,9 @@ function applySetup(s) {
   numberBase = readSetting(s, 'numberBase', (b) => b === 'all' || NUMBER_BASES.includes(Number(b)));
   if (numberBase !== 'all') numberBase = Number(numberBase);
   walkTeams = VARIANTS[w].life ? 1 : Number(readSetting(s, 'teams', (t) => TEAM_COUNTS.includes(Number(t)))); // (a walk's battle, if its surface allows it at its size: see battleOn)
-  const ruled = BATTLE_RULES.findIndex(([, name]) => linkWord(name) === readSetting(s, 'battleRule'));
-  battleRule = walkTeams > 1 && ruled > 0 ? ruled : 0; // (none: the first, Land)
-  if (BATTLE_RULES[battleRule][0] === 'custom') battleCustom = String(s.battleWays).replaceAll('.', ' '); // (Custom rule's ways)
+  const ways = String(readSetting(s, 'battleWays')).replaceAll('.', ' ');
+  battleRule = walkTeams > 1 ? battleRuleOfWays(ways) : 0; // (the rule named with its ways, else Custom rule's)
+  if (BATTLE_RULES[battleRule][0] === 'custom') battleCustom = ways;
   battleStartsWay = readSetting(s, 'battleStarts', (way) => STARTS_WAYS.some(([w]) => w === way));
   battleSeed = Number(s.battleDraw) || 1;
   exploreLook.rule = readSetting(s, 'exploreRule', (r) => EXPLORE_RULES.some(([key]) => key === r));
@@ -37567,7 +37617,7 @@ const variantOfWords = (s) =>
 // A setup's fields are the link's words, each saying what it holds, the same in the link, the Gallery and the code: what all
 // variants have, one word, no prefix (teams, playRule, maxSteps, step, version); what one family has, its prefix: grid (the
 // tiling's sheet), walk, battle, pop (a population: Life, Rewind, Replicators, Elementary); its variant by its parts (see
-// variantWords); a choice by its name, never its place (battleRule, battleStarts, gridOutline)
+// variantWords); a choice by its name, never its place (battleWays, battleStarts, gridOutline)
 // the variant's key a setup's words say (see variantOfWords), once a setup
 const setupVariants = new WeakMap();
 const setupVariant = (s) => {
@@ -37780,7 +37830,7 @@ const setupWords = (x) => {
     setupDetail(s),
     !VARIANTS[setupVariant(s)].life &&
       Number(s.teams) > 1 &&
-      (BATTLE_RULES.find(([, name]) => linkWord(name) === s.battleRule) ?? BATTLE_RULES[0])[1],
+      BATTLE_RULES[battleRuleOfWays(String(linkSetting(s, 'battleWays')).replaceAll('.', ' '))][1],
     base && `digits in base ${base}`,
   ]
     .filter(Boolean)

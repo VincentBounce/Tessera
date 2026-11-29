@@ -616,10 +616,12 @@
   }
   // Click everything, as a brute (a night's, clickAll): on each variant the crawl reaches, every control seen and not greyed (the
   // panel's, Display's, the player's), clicked then clicked again (back as it was), then a step on, a step back and the start:
-  // no error thrown, its control named. Not the crawl's own (tabs, spaces, shapes, tilings, rules, sides), nor what downloads,
+  // no error thrown, its control named; no click holding the page over CLICK_SLOW_MS (its handler's own time: a battle hunt's
+  // Search held it 2.7 s till v0.5.1013, every slanted grid built for its workers). Not the crawl's own (tabs, spaces, shapes, tilings, rules, sides), nor what downloads,
   // copies, erases or plays a sound (Display › Blocks threw from v0.4.21 to v0.4.503: the fuzz picks menus only)
   const CLICK_SKIP =
     '#modeTabs, #navSpace, #navShapes, #torusTiles, #navRules, #walkOn, #galleryPane, #exportPng, #copyRle, #copyNumber, [hidden]';
+  const CLICK_SLOW_MS = 500;
   function clickEverything(fail) {
     let errors = [],
       at = '';
@@ -631,7 +633,14 @@
           .flatMap((r) => [...r.querySelectorAll('button, label.check')])
           .filter((b) => b.offsetParent && !b.disabled && !b.closest(CLICK_SKIP) && b !== soundButton);
       const name = (b) => (b.querySelector('.mode-name') ?? b).textContent.trim().slice(0, 30) || b.id || b.className;
-      const done = new Set();
+      const done = new Set(),
+        slow = [],
+        click = (x) => {
+          const t = performance.now();
+          x.click();
+          const ms = performance.now() - t;
+          if (ms > CLICK_SLOW_MS) slow.push(`${name(x)} ${Math.round(ms)} ms`);
+        };
       for (let i = 0; i < 400; i++) {
         // (re-read each time: a click may draw the panel again)
         const b = list().find((x) => !done.has(name(x)));
@@ -639,11 +648,11 @@
         done.add(name(b));
         at = `${where} › ${name(b)}`;
         localStorage.tesseraClickAt = `${new Date().toTimeString().slice(0, 8)} ${at}`; // (the click under way: a slow one found)
-        b.click();
+        click(b);
         await wait(120);
         const again = list().find((x) => name(x) === name(b));
         if (again && !again.disabled) {
-          again.click();
+          click(again);
           await wait(120);
         }
         for (let t = 0; waits.size && t < 300; t++) await wait(100); // (a walk built again: its digits, its build)
@@ -657,6 +666,7 @@
       if (errors.length) {
         fail(`clickAll: ${errors.splice(0).slice(0, 3).join(' / ')}`);
       }
+      if (slow.length) fail(`clickAll: ${where}: clicks over ${CLICK_SLOW_MS} ms: ${slow.slice(0, 3).join(' / ')}`);
     };
   }
   // Each greyed control hovered, as a visitor would (its tooltip's why and its Allowed on, see setTile's pathsTo), at the size

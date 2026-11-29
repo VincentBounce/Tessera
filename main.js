@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1015';
+const VERSION = '0.5.1016';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -30551,7 +30551,7 @@ function blockTutorial(entry, to) {
       ? `This rule keeps the live cells (each block as many alive after), so a start of m alive cells on n comes back within C(n, m) × ${p} gens: the ways m cells can lie, times the phases.`
       : `This rule changes how many are alive, so a start on n cells comes back within 2<sup>n</sup> × ${p} gens: all the grid's states, times the phases.`) +
     (L
-      ? ` Here, ${formatNumber(L.seed.length)} cells${keeps ? `, ${formatNumber(L.seedAlive)} alive` : ''}: at most ${bigWords(B.log).replace(/\^(.*)/, '<sup>$1</sup>')}. ` +
+      ? ` Here, ${formatNumber(L.seed.length)} cells${keeps ? `, ${formatNumber(L.seedAlive)} alive` : ''}: at most ${B.exact} (${B.bound}). ` +
         (L.stable
           ? `This start comes back at gen ${formatNumber(L.stable.P)}.`
           : `This start: not back by gen ${formatNumber(Math.max(L.reached ?? 0, backSearch.life === L ? backSearch.gen : 0))} (Find its return to the start searches on).`)
@@ -32042,15 +32042,27 @@ const blockBack = (L, gen) =>
   gen > 0 && gen % L.margolus.turns.length === 0 && L.key === L.seedKey && L.alive.every((v, t) => v === L.seed[t]);
 const blockKeeps = (to) => to.length > 0 && to.every((v, st) => bitCount(v) === bitCount(st)); // (each block as many alive after)
 function blockBound(L, to = L.margolus.to, phases = L.margolus.turns.length) {
-  // its log10
+  // exact: its words as it is, 2^(n + its phases' bits), else 2^n × p or C(n, m) × p; bound: ≤ the power of 2, else under
+  // the power of 10 above it (its log10)
   const n = L.seed.length,
     m = L.seedAlive,
-    keeps = blockKeeps(to);
+    keeps = blockKeeps(to),
+    bits = Math.log2(phases);
+  if (!keeps && Number.isInteger(bits)) {
+    const exact = powerWords(2, n + bits);
+    return { keeps, exact, bound: `≤ ${exact}` };
+  }
   let c = 0;
   if (keeps) for (let i = 0; i < Math.min(m, n - m); i++) c += Math.log10((n - i) / (i + 1));
-  return { keeps, log: (keeps ? c : n * Math.LOG10E * Math.LN2) + Math.log10(phases) };
+  const log = (keeps ? c : n * Math.LOG10E * Math.LN2) + Math.log10(phases);
+  return {
+    keeps,
+    exact: `${keeps ? `C(${formatNumber(n)}, ${formatNumber(m)})` : powerWords(2, n)} × ${phases}`,
+    bound: `< ${powerWords(10, Math.ceil(log))}`,
+  };
 }
-const bigWords = (log) => (log < 15 ? formatNumber(Math.round(10 ** log)) : `10^${formatNumber(Math.floor(log))}`);
+// a count as a power, b^e, exact (a hunt's starts, a reversible rule's states)
+const powerWords = (b, e) => (e > 1 ? `${formatNumber(b)}^${formatNumber(e)}` : formatNumber(b));
 // the search for its return, past the generations played: the start stepped on its own, in slices (Find its return), on the
 // processor (one generation after another: a small grid's 20 times as fast as on the graphics card, a pass each; a large
 // grid's start hardly ever back, see backBtn's tip)
@@ -34638,12 +34650,15 @@ const zoneGreyed = (zone) =>
 function renderBack() {
   const L = walk.life;
   if (!L?.margolus) return; // (its section shown by its variant, see compute)
-  $('backBtn').innerHTML = L.stable
-    ? `${icon('search')} Back to start at gen ${formatNumber(L.stable.P)}`
-    : backSearch.life === L
-      ? `${icon('stop')} Stop · gen ${formatNumber(backSearch.gen)} searched`
-      : `${icon('search')} Find its return to the start`;
+  const searching = backSearch.life === L,
+    B = blockBound(L); // (its return at the latest)
+  $('backBtn').innerHTML = searching ? `${icon('stop')} Stop` : `${icon('search')} Find its return to the start`;
   setTile($('backBtn'), { greyed: L.stable ? 'Found already: it comes back to its start.' : '' });
+  $('backStatus').textContent = L.stable
+    ? `Back at gen ${formatNumber(L.stable.P)} (at most ${B.exact})`
+    : searching
+      ? `${formatNumber(backSearch.gen)} gens searched · not back yet (back ${B.bound})`
+      : ''; // (its state under its button, as the battles' hunt's)
 }
 // what Life's hunt's starts were found at: the game built (a new one at each surface, grid, rule or count of colours: a
 // number of its own, as a grid's, see gridKey), its goal and its zone
@@ -34938,7 +34953,7 @@ function huntClick() {
         return;
       }
       const [b, e] = plan.space ?? [],
-        of = all ? formatNumber(all) : b && e > 1 ? `${formatNumber(b)}^${formatNumber(e)}` : b ? formatNumber(b) : ''; // (the starts it has: all, or so many a cell's or colour's choices)
+        of = all ? formatNumber(all) : b ? powerWords(b, e) : ''; // (the starts it has: all, or so many a cell's or colour's choices)
       hunt.status = `${all ? '' : '🎲 '}${of ? `${formatNumber(n)} / ${of}` : formatNumber(n)} tried · ${formatNumber(hunt.top.length)} kept · ${formatNumber(on)} running, up to gen ${formatNumber(g)}`; // (🎲: drawn at random, not each in turn)
       renderHunt();
     },
@@ -44192,9 +44207,9 @@ function updateStats() {
     if (L.margolus && !L.stable) {
       const B = blockBound(L),
         far = Math.max(L.reached ?? 0, backSearch.life === L ? backSearch.gen : 0);
-      $('barLoop').textContent = `not back by gen ${formatNumber(far)} · ≤ ${bigWords(B.log)}`;
+      $('barLoop').textContent = `not back by gen ${formatNumber(far)} · ${B.bound}`;
       $('barLoop').title =
-        `A reversible rule: it comes back to its start, at the latest after ${bigWords(B.log)} gens (${B.keeps ? 'the ways its live cells can lie' : 'all its states'}, × its phases)`;
+        `A reversible rule: it comes back to its start, at the latest after ${B.exact}${B.bound.startsWith('<') ? ` ${B.bound}` : ''} gens (${B.keeps ? 'the ways its live cells can lie' : 'all its states'}, × its phases)`;
     }
     renderRanking(L); // (one colour: its gauges; a battle: the ranking's table)
     renderGauges(L);

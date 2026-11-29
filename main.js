@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1031';
+const VERSION = '0.5.1032';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9172,7 +9172,7 @@ function renderNumberPicker(active) {
 
 /* ---- 4.7 Sequences and digit helpers ------------------------------------------------------ */
 // the whole number k's digits in base b, its first first, written into digits from i on (as many as fit): the place after
-// them (as numbers: x.toString(b) writes 10 as a, read back as 49 in base 11 and over)
+// them (their values, never symbols: no text made and read back)
 function wholeDigitsInto(digits, i, k, b) {
   const ds = [];
   for (; k > 0; k = Math.floor(k / b)) ds.push(k % b);
@@ -9425,7 +9425,7 @@ function rivalsDigits(base, n, then) {
 }
 // whether a battle's other numbers' digits are all there (or wrong: the walk built says it), before its walk is built:
 // else then() once they are, the walk built only then (A's alone shown meanwhile, whole, was a flash of another walk)
-const rivalsReady = (then) => !battleOn() || rivalsDigits(VARIANTS[tabVariant()].base, digitsNeeded(), then) !== null;
+const rivalsReady = (then) => !battleOn() || rivalsDigits(digitsComputed.base, digitsNeeded(), then) !== null; // (in A's base)
 const stopRivals = () => {
   for (const id of Object.keys(rivalWorkers)) {
     rivalWorkers[id].terminate();
@@ -9456,8 +9456,8 @@ function digitsAhead() {
   return Uint8Array.from(out);
 }
 
-// Digits ds in base b written: the first head (its integer part), then a point and the rest (a 0 before it implicit: .001).
-// Up to base 36 one character per digit (0–9, then a–z); above that each digit as a decimal number, space-separated
+// Digits ds in base b written: the first head (its integer part), then a point and the rest (a 0 before it implicit: .001),
+// a symbol each (see DIGIT_SYMBOLS)
 const writeDigits = (ds, b, head) => {
   const write = (x) => Array.from(x, (v) => DIGIT_SYMBOLS[v]).join('');
   return ds.length > head ? `${write(ds.subarray(0, head))}.${write(ds.subarray(head))}` : head ? write(ds) : '0';
@@ -20527,7 +20527,7 @@ function buildCellsWalk(seq, variant, ahead = new Uint8Array(0)) {
         walkStart(g, variant)[0],
       )
     : null;
-  const base = ant && !antByDigits ? antStep.colours : variant.base,
+  const base = ant && !antByDigits ? antStep.colours : digitsComputed.base,
     turns = ant ? new Uint8Array(len) : null,
     rec = walkRecorder(seq, ahead, base, R, g.n, len);
   let state = walkStart(g, variant);
@@ -20536,7 +20536,7 @@ function buildCellsWalk(seq, variant, ahead = new Uint8Array(0)) {
   rec.begin(S.key(state)); // (tile, the edge it came in by)
   // a battle (see 7.6b): all its walks (battlePlayer), A's recorded (still once dead); the others' digits null while they
   // are computed: A alone meanwhile
-  const rivals = battleOn() && !ant ? rivalsDigits(variant.base, len, buildWalk) : null,
+  const rivals = battleOn() && !ant ? rivalsDigits(digitsComputed.base, len, buildWalk) : null,
     placed = Array.isArray(rivals) && battleStartsOrSay(g, state, false, rivals.length + 1);
   if (rivals?.error) walkSaid = rivals.error;
   if (placed) {
@@ -22448,12 +22448,8 @@ const battleHuntKey = () =>
   ].join('|'); // (what its battles are fought at: what it does not vary; a result played keeps it, see playBattle)
 // √r's first n digits in base b, its integer part first (on the page: one integer root, as numberSeed's)
 const rootDigits = (r, base, n) =>
-  typedOf(
-    Uint8Array,
-    iroot(BigInt(r) * BigInt(base) ** BigInt(2 * n), 2)
-      .toString(base)
-      .slice(0, n),
-    (c) => parseInt(c, 36),
+  typedOf(Uint8Array, digitString(iroot(BigInt(r) * BigInt(base) ** BigInt(2 * n), 2), base).slice(0, n), (c) =>
+    DIGIT_SYMBOLS.indexOf(c),
   );
 // The hunt's battles played in workers, one a core but the page's (the page draws their numbers and starts, 1 ms; a battle,
 // 30 ms at size 32): each made of the page's own code (see workerUrl: a rule changed, changed in them), set once to the
@@ -22504,7 +22500,7 @@ async function startBattleHunt() {
   const run = (battleHunt.run = { stop: false, workers: [] }),
     variant = VARIANTS[tabVariant()],
     n = digitsNeeded(),
-    base = variant.base,
+    base = digitsComputed.base,
     K = walkTeams,
     alongEdges = !!variant.edges,
     way = startsWayNow();
@@ -46079,7 +46075,7 @@ function showNumber() {
       toggle: {
         text: 'Base 10',
         title: `The number in base 10 instead of base ${B}`,
-        on: base10.on,
+        on: B !== 10 && shownBases().length === 1 && shownBases()[0] === 10, // (as shown: never lit greyed)
         greyed:
           shownBases().length > 1
             ? 'Every base shown already.'

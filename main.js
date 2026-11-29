@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1032';
+const VERSION = '0.5.1033';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9508,7 +9508,16 @@ const exactIn = (F, b) => !!ratioOf(F) && !!ratioDigits(b, ratioOf(F));
 const shownBases = () =>
   VARIANTS[walk.variant].bases && numberBase === 'all'
     ? NUMBER_BASES
-    : [base10.on && digitsComputed.base !== 10 ? 10 : digitsComputed.base];
+    : [base10.on && !base10WhyNot() ? 10 : digitsComputed.base];
+// why Base 10 cannot show the numbers (its greyed words), '' where it can: the button and the bases shown, one rule
+const base10WhyNot = () =>
+  VARIANTS[walk.variant].bases && numberBase === 'all'
+    ? 'Every base shown already.'
+    : digitsComputed.base === 10
+      ? 'In base 10 already.'
+      : numberFormulas().some((f) => formulaOf(f).kind === 'seq')
+        ? 'A sequence: its digits drawn in each base, another number in base 10.'
+        : '';
 // the numbers shown computed in base b from their formulas, as the walk's are (a fraction's digits exact: 3/4 = .75000…);
 // the page shown again once they are all there
 function numberDigitsIn(bases) {
@@ -46075,15 +46084,8 @@ function showNumber() {
       toggle: {
         text: 'Base 10',
         title: `The number in base 10 instead of base ${B}`,
-        on: B !== 10 && shownBases().length === 1 && shownBases()[0] === 10, // (as shown: never lit greyed)
-        greyed:
-          shownBases().length > 1
-            ? 'Every base shown already.'
-            : B === 10
-              ? 'In base 10 already.'
-              : rows.some((r) => formulaOf(r.formula).kind === 'seq')
-                ? 'A sequence: its digits drawn in each base, another number in base 10.'
-                : '',
+        on: base10.on && !base10WhyNot(),
+        greyed: base10WhyNot(),
         click: () => {
           base10.on = !base10.on;
           showNumber();

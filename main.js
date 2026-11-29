@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1005';
+const VERSION = '0.5.1006';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23787,59 +23787,30 @@ function dsatur(count, eachNeighbour) {
   const order = [],
     colour = new Uint8Array(count),
     seen = new Uint32Array(count), // (each node's neighbours' colours so far, as bits)
-    bound = dsaturBuckets(count, 33); // (the nodes not coloured, by how many colours their neighbours have)
+    bound = Array.from({ length: 33 }, () => new Set()); // (the nodes not coloured, by how many colours their neighbours have)
   const colours = (bits) => {
     let k = 0;
     for (; bits; bits &= bits - 1) k++;
     return k;
   };
-  for (let a = 0; a < count; a++) bound.add(0, a);
+  for (let a = 0; a < count; a++) bound[0].add(a);
   for (let most = 0; order.length < count;) {
-    while (most > 0 && !bound.size[most]) most--;
-    const a = bound.first(most);
-    bound.delete(a);
+    while (most > 0 && !bound[most].size) most--;
+    const a = bound[most].values().next().value;
+    bound[most].delete(a);
     order.push(a);
     let k = 1;
     while (seen[a] & (1 << k)) k++;
     colour[a] = k;
     eachNeighbour(a, (b) => {
       if (colour[b] || seen[b] & (1 << k)) return;
-      bound.delete(b);
+      bound[colours(seen[b])].delete(b);
       seen[b] |= 1 << k;
-      bound.add(colours(seen[b]), b);
+      bound[colours(seen[b])].add(b);
       most = Math.max(most, colours(seen[b]));
     });
   }
   return { order, colour };
-}
-// DSatur's buckets: each a list of nodes in the order they came in, as a Set's (its first the one there the longest), its
-// first found at once: a node's entries stamped, an entry stale once its node left or came in again (dropped as the list's
-// head passes it). Sets' first after many deletions walks past every deleted one: 6.7 s on the Menger sponge's 336,384
-// cells till v0.5.1003, 0.1 s so
-function dsaturBuckets(count, n) {
-  const queue = Array.from({ length: n }, () => []),
-    head = new Int32Array(n),
-    size = new Int32Array(n),
-    where = new Int8Array(count).fill(-1),
-    stamp = new Uint32Array(count);
-  return {
-    size,
-    add(s, a) {
-      where[a] = s;
-      queue[s].push(a, ++stamp[a]);
-      size[s]++;
-    },
-    delete(a) {
-      if (where[a] < 0) return;
-      size[where[a]]--;
-      where[a] = -1;
-    },
-    first(s) {
-      const q = queue[s];
-      while (where[q[head[s]]] !== s || stamp[q[head[s]]] !== q[head[s] + 1]) head[s] += 2;
-      return q[head[s]];
-    },
-  };
 }
 // a small graph's colours, 1 to P, no two neighbours alike: in DSatur's order, each node its first colour free of those
 // before it, back to the last with another free when none is (a search, complete, as long as the graph is small: a solid's
@@ -23946,10 +23917,19 @@ const tilesPalette = () =>
 const tilesOn = () =>
   !!tilesPalette() && shows('tiles', tabVariant()) && !(thumbnailWanted && !walk.plane && !walk.surface); // (a thumbnail of a walk or a creature on the infinite plane: its path alone, no ground, as no grid's lines)
 // Display › Grid's ground outside Explore (Blush, Mist…): Distance's rings in 2 colours on the spheres whose rings go round
-// them (rosettes, the globe, the icosahedron's and the dodecahedron's: bands), the cube's pits and bumps (round each) and the 2D circles, but those
+// them (rosettes, the globe, the icosahedron's and the dodecahedron's: bands), the cube's pits and bumps (round each), Menger's
+// sponge (Tiles' DSatur 7 s on its 336,384 cells, the same squares alternating) and the 2D circles, but those
 // whose Tiles the user keeps (Hexa 3k, Flower 4k, Hats, Spectre, Pinwheel and its triangle); else Tiles; never Explore's own
 // rule (its look: see exploreLevels)
-const DISTANCE_GROUNDS = ['rosettes', 'globe', 'icosahedron', 'dodecahedron', 'cubePits', 'cubeBumps'],
+const DISTANCE_GROUNDS = [
+    'rosettes',
+    'globe',
+    'icosahedron',
+    'dodecahedron',
+    'cubePits',
+    'cubeBumps',
+    'cubeMengerSponge',
+  ],
   TILES_CIRCLES = ['hats', 'spectre', 'pinwheel', 'pinwheelTriangle'];
 const groundLook = (w) => {
   const { shape } = variantWords(w),
@@ -35180,27 +35160,21 @@ function cellPlace(t) {
   if (!cubeRoom(g)) return null; // (no face a grid of squares: no frame, no pattern laid there, see laidChoices)
   const S = g.uncut ?? g;
   if (S.onFloor && !S.onFloor.has(g.uncut ? Math.floor(t / g.per) : t)) return null; // (a carved cube's: its floors' cells only, its frame's, see patternFrame)
-  return {
-    on: 'cube',
-    f: AXES.reduce(
-      (b, d, k) =>
-        dot3(Array.from(g.nrm.subarray(3 * t, 3 * t + 3)), d) >
-        dot3(Array.from(g.nrm.subarray(3 * t, 3 * t + 3)), AXES[b])
-          ? k
-          : b,
-      0,
-    ),
-  };
+  const n = g.nrm.subarray(3 * t, 3 * t + 3);
+  return { on: 'cube', f: AXES.reduce((b, d, k) => (dot3(n, d) > dot3(n, AXES[b]) ? k : b), 0) };
 }
 // the side, in squares, of a face's grid on a solid the cube's frame holds on (see cellPlace), else 0: its faces the cube's
 // (a carved cube's, its pits' floors, see cubePits), each a grid of squares (not Menger's sponge's, holed through), its cells
 // on a square lattice (squares, Tetrakis's triangles four a square)
 function cubeRoom(g) {
-  const S = g.uncut ?? g,
-    [a, b] = gridMotif(cellKind(g)).basis,
-    surface = VARIANTS[walk.variant].surface;
-  const square = Math.abs(dot(a, b)) < 1e-9 && Math.abs(Math.hypot(...a) - Math.hypot(...b)) < 1e-9;
-  return (FACE_BASE[surface] ?? surface) === 'cube' && !S.holed && square ? (S.floorSize ?? S.size) : 0;
+  // (once a surface: asked for each of its cells, see cellPlace)
+  return (g.cubeRoom ??= (() => {
+    const S = g.uncut ?? g,
+      [a, b] = gridMotif(cellKind(g)).basis,
+      surface = VARIANTS[walk.variant].surface;
+    const square = Math.abs(dot(a, b)) < 1e-9 && Math.abs(Math.hypot(...a) - Math.hypot(...b)) < 1e-9;
+    return (FACE_BASE[surface] ?? surface) === 'cube' && !S.holed && square ? (S.floorSize ?? S.size) : 0;
+  })());
 }
 // a solid's face f of squares (the cube's, its pit's floor's on the cube with pits, a hull solid's), on the solid a cut cuts:
 // its squares' side, a square's index by its row and column, its middle in space
@@ -36861,16 +36835,12 @@ function laidChoices(centred, any = false) {
     return huntParts(0, K, undefined, false).map((part, i) => {
       const here = new Set(part),
         laid = shapes.map((cells) => [cells, cells.name]),
-        frames = new Map(),
-        frameAt = new Map();
-      // (a cell's frame, its place's: once a cell, every shape tried on it after, see anyMove; once a place, its cells')
+        frames = new Map();
       const frameOf = (t) => {
-        if (frameAt.has(t)) return frameAt.get(t);
         const pl = cellPlace(t),
           key = pl && `${pl.on}|${pl.face ?? pl.f ?? pl.c0 ?? ''}`;
         if (pl && !frames.has(key)) frames.set(key, patternFrame(i, K, pl));
-        frameAt.set(t, pl && frames.get(key));
-        return frameAt.get(t);
+        return pl && frames.get(key);
       };
       const lay = ([cells, name], t) => {
         const F = frameOf(t),
@@ -36884,9 +36854,10 @@ function laidChoices(centred, any = false) {
         }
         return patternNamed(Int32Array.from(cs), name);
       };
-      const moves = laid.length * part.length,
-        move = (k) => lay(laid[Math.floor(k / part.length)], part[k % part.length]),
-        anyMove = (k) => lay(laid[k % laid.length], part[Math.floor(k / laid.length)]), // (whether any: cell by cell, every shape at each, so one too big for every cell is not tried on all of them first)
+      const spots = frameless(g) ? part : part.filter((t) => frameOf(t)), // (the part's cells on a frame: a pit's walls, none, see cellPlace)
+        moves = laid.length * spots.length,
+        move = (k) => lay(laid[Math.floor(k / spots.length)], spots[k % spots.length]),
+        anyMove = (k) => lay(laid[k % laid.length], spots[Math.floor(k / laid.length)]), // (whether any: cell by cell, every shape at each, so one too big for every cell is not tried on all of them first)
         out = [];
       for (let k = 0; k < moves && !((any || moves > PATTERNS_ALL) && out.length); k++) {
         const f = (any ? anyMove : move)(k);
@@ -36896,7 +36867,7 @@ function laidChoices(centred, any = false) {
       laid.forEach(([, name], k) => firstShape.has(name) || firstShape.set(name, k));
       return moves > PATTERNS_ALL && !any && out.length
         ? Object.assign(lazyList(moves, move), {
-            firstOf: (name) => (firstShape.has(name) ? firstShape.get(name) * part.length : undefined),
+            firstOf: (name) => (firstShape.has(name) ? firstShape.get(name) * spots.length : undefined),
           })
         : out; // (a big grid's: one fits, so a draw ends; each pattern's moves in a row, see choiceWord)
     });

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1006';
+const VERSION = '0.5.1007';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23918,7 +23918,8 @@ const tilesOn = () =>
   !!tilesPalette() && shows('tiles', tabVariant()) && !(thumbnailWanted && !walk.plane && !walk.surface); // (a thumbnail of a walk or a creature on the infinite plane: its path alone, no ground, as no grid's lines)
 // Display › Grid's ground outside Explore (Blush, Mist…): Distance's rings in 2 colours on the spheres whose rings go round
 // them (rosettes, the globe, the icosahedron's and the dodecahedron's: bands), the cube's pits and bumps (round each), Menger's
-// sponge (Tiles' DSatur 7 s on its 336,384 cells, the same squares alternating) and the 2D circles, but those
+// sponge (the same squares alternating; Distance a breadth-first pass, where Tiles' DSatur, for each next cell, walks past
+// every one already taken out of its Sets: 7 s on its 336,384 cells) and the 2D circles, but those
 // whose Tiles the user keeps (Hexa 3k, Flower 4k, Hats, Spectre, Pinwheel and its triangle); else Tiles; never Explore's own
 // rule (its look: see exploreLevels)
 const DISTANCE_GROUNDS = [

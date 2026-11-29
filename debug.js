@@ -27,18 +27,14 @@
 /* ---- Its look ---------------------------------------------------------------------------------- */
 const DEBUG_STYLE = `
 #debugPanel {
-  position: absolute;
   left: calc(var(--view-left) + var(--view-gap));
   top: var(--view-top);
   z-index: 5;
   width: 240px;
   padding: 8px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--box-background);
   color: var(--text-color);
   font-size: var(--label-text-size);
-}
+} /* a box of the view's (.stage-box: its look, its blur), its place and size */
 #debugPanel .text-tabs { margin: 0 40px 6px 0; } /* (beside its cross) */
 #debugPanel h4 { min-height: 32px; margin: 0 0 6px; padding-right: 40px; font-size: var(--text-size); } /* (as high as its cross) */
 #debugPanel .tut-tools { top: 4px; right: 4px; } /* (its cross, How it works' own, in its corner) */
@@ -76,6 +72,7 @@ function debugPanel(spec) {
   if (!panel) {
     panel = document.createElement('div');
     panel.id = 'debugPanel';
+    panel.className = 'stage-box';
     keepsItsPresses(panel); // (a slider dragged moves it, never the view: main.js's)
     document.getElementById('stage').append(panel);
   } else if (panel.dataset.key === `${spec.key}|${spec.showsDrawer && drawnBy}`) return; // (shown already: its sliders and picks as they are)

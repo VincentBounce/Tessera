@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1011';
+const VERSION = '0.5.1012';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -957,7 +957,7 @@ const BANDS = 256;
 // The walk's colours, per theme (see applyTheme): the rainbow darker on a light page, the digits'
 // grey instead of white, the one colour a deeper amber
 const PALETTES = {
-  // unlit: the surfaces' tiles not walked (ocean: Ocean's, a sea blue; lands: its walkers', a map's green, ice white, yellow, lime, a glacier's cyan, ochre, a tundra's mauve: a Septet's); dying: a Life cell's dying stages (a Generations rule's), to unlit; trail: Trail, a Life cell just dead, fading to unlit in amber; alive: Life in one colour
+  // unlit: the surfaces' tiles not walked (ocean: Ocean's, a sea blue; lands: its walkers', a map's green, a glacier's cyan, yellow, ochre, lime, a tundra's mauve, ice white: a Septet's); dying: a Life cell's dying stages (a Generations rule's), to unlit; trail: Trail, a Life cell just dead, fading to unlit in amber; alive: Life in one colour
   // directions: each step's colour by where it goes (its arrow), the same in every walk: left blue, straight
   // on (north) gold, right pink, back (south) turquoise, then the diagonals (↖ green, ↗ magenta, ↘ orange,
   // ↙ violet: the opposite turns far apart) and up, down;
@@ -981,7 +981,7 @@ const PALETTES = {
     },
     unlit: '#1f2630',
     ocean: '#1f63b8',
-    lands: ['#2ea833', '#e8edf0', '#e0b812', '#a3d01a', '#4cc9d6', '#e87a18', '#9a6a9a'],
+    lands: ['#2ea833', '#4cc9d6', '#e0b812', '#e87a18', '#a3d01a', '#9a6a9a', '#e8edf0'],
     dying: '#6b7f99',
     alive: '#e6edf3',
     edgeRgb: [255, 255, 255],
@@ -1008,7 +1008,7 @@ const PALETTES = {
     },
     unlit: '#eef1f5',
     ocean: '#2a7de1',
-    lands: ['#34c23a', '#ffffff', '#f7cf1a', '#b5e61d', '#5fd6e3', '#ff8a1f', '#b07fb0'],
+    lands: ['#34c23a', '#5fd6e3', '#f7cf1a', '#ff8a1f', '#b5e61d', '#b07fb0', '#ffffff'],
     dying: '#7d8896',
     alive: '#1f2328',
     edgeRgb: [0, 0, 0],
@@ -1081,7 +1081,7 @@ function rainbowHue(h) {
 const appRainbowAt = (f) => rainbowHue(190 + 200 * f);
 // Earth's (Ocean's switch): its seven lands in a rainbow's order, green, lime, yellow, ochre, a tundra's mauve, a glacier's
 // cyan, ice white, a theme's (see PALETTES: their order there a Septet's teams', the near ones apart)
-const earthColours = (P = PALETTE) => [0, 3, 2, 5, 6, 4, 1].map((k) => P.lands[k]);
+const earthColours = (P = PALETTE) => [0, 4, 2, 3, 5, 1, 6].map((k) => P.lands[k]);
 // the rainbow now, GRADIENT filled again in place whenever the theme or Ocean changed (gradientKey: what it was made for):
 // the app's (appRainbowAt); on Ocean, Earth's colours (earthColours)
 let gradientKey = null;
@@ -30034,8 +30034,8 @@ const fitTeams = () => {
   lifeTeams = teamsOn(tabVariant(), lifeTeams);
 };
 const teamBlock = (k, newcomer = false, cs = k === 1 ? [LIFE_ALIVE] : LIFE_COLOURS.slice(0, k)) => {
-  // (its colours squares all, as many a row as their blocks, else as near a square: 5, 3 and 2, a hole; newcomer: its last one's outline only, Newcomer's; cs: other colours, Earth's)
-  const cols = { 5: 3, 7: 4 }[k] ?? TEAM_GRID[k][0],
+  // (its colours squares all, as many a row as their blocks, else in 3 columns, as the Sextet's (8 px a square in a 24 px icon): 5 a hole, 7 two; newcomer: its last one's outline only, Newcomer's; cs: other colours, Earth's)
+  const cols = { 5: 3, 7: 3 }[k] ?? TEAM_GRID[k][0],
     rows = Math.ceil(k / cols);
   return `<svg viewBox="0 0 ${cols} ${rows}" aria-hidden="true">${cs.map((c, i) => (newcomer && i === k - 1 ? `<rect x="${(i % cols) + 0.1}" y="${Math.floor(i / cols) + 0.1}" width="0.8" height="0.8" fill="none" stroke="${c}" stroke-width="0.2"/>` : `<rect x="${i % cols}" y="${Math.floor(i / cols)}" width="1" height="1" fill="${c}"/>`)).join('')}</svg>`;
 };
@@ -39993,7 +39993,7 @@ const readableColour = (colour) => {
     : colour;
 };
 const teamColour = (s) => (oceanOn() ? LANDS[s] : LIFE_COLOURS[s]); // (team s, a battle's walker or Life's colour: Earth's lands, else Life's colours)
-const LAND_NAMES = ['green', 'white', 'yellow', 'lime', 'cyan', 'ochre', 'mauve']; // (Earth's lands, see PALETTES)
+const LAND_NAMES = ['green', 'cyan', 'yellow', 'ochre', 'lime', 'mauve', 'white']; // (Earth's lands, see PALETTES)
 const teamName = (s) => (oceanOn() ? LAND_NAMES[s] : LIFE_COLOUR_NAMES[s]);
 // Cut: Off, or a fixed plane through the middle facing South, East or Up (the sides View's South, East and Up look from),
 // the half on that axis's side gone: its notches on a row as Flat ── Inflated (see sizeGauge)

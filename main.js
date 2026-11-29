@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1041';
+const VERSION = '0.5.1042';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -30189,7 +30189,11 @@ const teamsOn = (w, from, size = null, rule = lifeRuleAsked()) => {
 const fitTeams = () => {
   lifeTeams = teamsOn(tabVariant(), lifeTeams);
 };
-const teamBlock = (k, newcomer = false, cs = k === 1 ? [LIFE_ALIVE] : LIFE_COLOURS.slice(0, k)) => {
+const teamBlock = (
+  k,
+  newcomer = false,
+  cs = k === 1 ? [LIFE_ALIVE] : Array.from({ length: k }, (_, s) => teamColour(s)),
+) => {
   // (its colours squares all, as many a row as their blocks, else in 3 columns, as the Sextet's (8 px a square in a 24 px icon): 5 a hole, 7 two; newcomer: its last one's outline only, Newcomer's; cs: other colours, Earth's)
   const cols = { 5: 3, 7: 3 }[k] ?? TEAM_GRID[k][0],
     rows = Math.ceil(k / cols);
@@ -45686,8 +45690,10 @@ $('glass').addEventListener('change', () => {
 $('ocean').addEventListener('change', () => {
   needsFull = statsDirty = true;
   tintBattleFormulas();
+  renderTeams();
+  renderWalkTeams();
   if (walk.n) describe(walk.base);
-}); // (a battle's colours: its fields, its title, its ranking)
+}); // (a battle's colours: its fields, its title, its ranking, the teams' pictures)
 pillRow(
   $('cutRow'),
   'Cut',

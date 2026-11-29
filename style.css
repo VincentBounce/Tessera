@@ -2384,6 +2384,9 @@ fades out, slowly then fast */
 main:has(.middle-box:not([hidden])) :is(.display-menu, .stage-bar) {
   display: none;
 } /* (Display and the player under a page or the Gallery: hidden while it shows, the view alone seen through it) */
+main:has(.middle-box:not([hidden]):not(#numberPreview)) #numberPreview {
+  display: none;
+} /* (the number under another page, or the Gallery: Bases' figure, never closed, back as that one closes) */
 .tut-body {
   position: absolute;
   inset: 0;

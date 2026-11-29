@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1024">
+  <link rel="stylesheet" href="style.css?v=0.5.1025">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -159,6 +159,7 @@
           <label id="primorialRow" hidden>
             <select id="primorialP"></select>
           </label>
+          <div id="numberBaseRow" hidden></div>  <!-- Bases': the base it is written in (see numberBase) -->
         </div>
         <div id="battleStart" hidden>  <!-- a battle's: how they fight, each walker's formula (A's the number's own, moved here: see renderWalkTeams), Random, the longest battles (see 7.6c) -->
           <div id="startWays" hidden></div>  <!-- a battle's starts: Symmetric, Centred, Random, over the start row (see renderWalkTeams) -->
@@ -352,11 +353,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1024"></script>
-  <script src="punkgen.js?v=0.5.1024"></script>
-  <script src="loops.js?v=0.5.1024"></script>
-  <script src="emoji.js?v=0.5.1024"></script>
-  <script src="debug.js?v=0.5.1024"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1024"></script>
+  <script src="pixelarticons.js?v=0.5.1025"></script>
+  <script src="punkgen.js?v=0.5.1025"></script>
+  <script src="loops.js?v=0.5.1025"></script>
+  <script src="emoji.js?v=0.5.1025"></script>
+  <script src="debug.js?v=0.5.1025"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1025"></script>
 </body>
 </html>

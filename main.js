@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1024';
+const VERSION = '0.5.1025';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -725,9 +725,8 @@ function formulaWorker() {
       const intPart = s.slice(0, s.length - n);
       const digits = new Uint8Array(n);
       for (let i = 0; i < n; i++) {
-        const c = s.charCodeAt(intPart.length + i);
-        digits[i] = base < 64 && c >= 97 ? c - 87 : c - 48;
-      } // past base 10: a, b, c…
+        digits[i] = DIGIT_SYMBOLS.indexOf(s[intPart.length + i]);
+      }
       // the first guard digits all 0 or all b − 1: the value is extremely close to a round number,
       // and the last digits kept could be off by one
       const top = (v % G) / B ** BigInt(guard - 12);
@@ -6230,6 +6229,7 @@ const LINK_DEFAULTS = {
   kleinShape: 0,
   battleRule: () => linkWord(BATTLE_RULES[0][1]),
   battleStarts: 'symmetric',
+  numberBase: 2,
   popMixed: 0,
   duelCut: 0,
   teamsApart: 0,
@@ -9267,16 +9267,15 @@ function seqDigits(ast, n, base) {
   return { intPart: '0', digits };
 }
 
-// Digits of a non-negative integer (Number or BigInt) in base b, one character per digit
-// with character code 48 + digit ('0'–'9' in base ≤ 10). BigInt.toString stops at base 36,
-// so base 64 is read from the binary expansion, 6 bits per digit.
+// a digit's symbol, its value's place: 0-9 a-z (toString's, up to base 36), then A-Z - _ (up to base 64)
+const DIGIT_SYMBOLS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
+// Digits of a non-negative integer in base b, a symbol each (see DIGIT_SYMBOLS): toString's up to base 36, a BigInt's past it
 function digitString(x, base) {
-  if (base !== 64) return x.toString(base);
-  const bits = x.toString(2);
-  const pad = bits.padStart(Math.ceil(bits.length / 6) * 6, '0');
+  if (base <= 36) return x.toString(base);
+  const B = BigInt(base);
   let out = '';
-  for (let i = 0; i < pad.length; i += 6) out += String.fromCharCode(48 + parseInt(pad.slice(i, i + 6), 2));
-  return out;
+  for (; x > 0n; x /= B) out = DIGIT_SYMBOLS[Number(x % B)] + out;
+  return out || '0';
 }
 
 // Sieve of Eratosthenes: composite[k] = 1 for every composite k ≤ limit (and for 0 and 1)
@@ -9294,7 +9293,7 @@ function sieve(limit) {
 // integer's [N, 1]
 function setCurrent(entry, base, kind, ratio = null) {
   digitsComputed = {
-    head: headDigits(entry.intPart, base),
+    head: headDigits(entry.intPart),
     digits: entry.digits,
     base,
     variant: tabVariant(),
@@ -9304,13 +9303,10 @@ function setCurrent(entry, base, kind, ratio = null) {
   }; // its digits a pattern: a fraction's period, a dragon's folds (see patternAreaCap)
 }
 // an integer part's digits (its text, without its leading zeros), one a byte
-function headDigits(intPart, base) {
+function headDigits(intPart) {
   const t = intPart.replace(/^0+/, ''),
     head = new Uint8Array(t.length);
-  for (let i = 0; i < t.length; i++) {
-    const c = t.charCodeAt(i);
-    head[i] = base < 64 && c >= 97 ? c - 87 : c - 48;
-  } // past base 10: a, b, c…
+  for (let i = 0; i < t.length; i++) head[i] = DIGIT_SYMBOLS.indexOf(t[i]);
   return head;
 }
 
@@ -9320,7 +9316,7 @@ function knownDigits(F, base, n) {
   if (F.kind === 'seq') return seqDigits(F.ast, n, base).digits;
   const hit = digitsCache[digitsKey(F, base)];
   if (!hit || hit.intPart.length + hit.digits.length < n) return null;
-  const head = headDigits(hit.intPart, base),
+  const head = headDigits(hit.intPart),
     all = new Uint8Array(head.length + hit.digits.length);
   all.set(head);
   all.set(hit.digits, head.length);
@@ -9445,7 +9441,7 @@ function digitsAhead() {
 // Digits ds in base b written: the first head (its integer part), then a point and the rest (a 0 before it implicit: .001).
 // Up to base 36 one character per digit (0–9, then a–z); above that each digit as a decimal number, space-separated
 const writeDigits = (ds, b, head) => {
-  const write = (x) => (b <= 36 ? Array.from(x, (v) => v.toString(36)).join('') : Array.from(x).join(' '));
+  const write = (x) => Array.from(x, (v) => DIGIT_SYMBOLS[v]).join('');
   return ds.length > head ? `${write(ds.subarray(0, head))}.${write(ds.subarray(head))}` : head ? write(ds) : '0';
 };
 // the formulas shown (see showNumber): the Digits' one (its digits', never a formula read since), or a battle's, each walker's
@@ -9475,7 +9471,7 @@ function numberRows(b = digitsComputed.base) {
           ? digitsComputed.head.length
           : F.kind === 'seq'
             ? ds.length
-            : headDigits(digitsCache[digitsKey(F, b)].intPart, b).length,
+            : headDigits(digitsCache[digitsKey(F, b)].intPart).length,
       h = Math.min(lead, n); // (its integer part's digits)
     return {
       s,
@@ -10476,8 +10472,10 @@ VARIANTS.elementarySquares = {
 };
 VARIANT_ICONS.elementarySquares = VARIANT_ICONS.lifeSquares;
 NAV.elementarySquares = ['Elementary', NAV.lifeSquares[1], NAV.lifeSquares[2], 'Wolfram', ''];
-// Bases: a number written in a base, its Full number shown and kept (see showNumber), no figure
-VARIANTS.basesNumber = { base: 2, bases: true, where: 'a number written in a base' };
+// Bases: a number written in a base, its Full number shown and kept (see showNumber), no figure; its base one of Base's
+const NUMBER_BASES = Array.from({ length: 63 }, (_, k) => k + 2); // (2 to 64)
+let numberBase = LINK_DEFAULTS.numberBase;
+VARIANTS.basesNumber = { bases: true, where: 'a number written in a base' }; // (its base Base's, see numberBase)
 NAV.basesNumber = ['Bases', '', '', '', ''];
 const MODE_TABS = [
   ['Life', 'glider', 'Cells born and dying by their neighbours, generation after generation'],
@@ -12043,6 +12041,20 @@ function compute() {
   syncDigitsStepper();
   for (const [id, used] of Object.entries(sectionsOf(tabVariant()))) $(id).hidden = !used;
   $('walkStartHeading').innerHTML = variant.bases ? `${icon('barcode')}Numbers` : `${icon('play')}Start`; // (a walk's start, or Bases' number written)
+  $('numberBaseRow').hidden = !variant.bases;
+  if (variant.bases)
+    pillRow(
+      $('numberBaseRow'),
+      'Base',
+      'The base the number is written in',
+      NUMBER_BASES.map((b) => [String(b), '']),
+      NUMBER_BASES.indexOf(numberBase),
+      0,
+      (k) => {
+        numberBase = NUMBER_BASES[k];
+        compute();
+      },
+    );
   if (variant.explore && exploreRuleWhyNot(exploreLook.rule, tabVariant())) {
     exploreLook.rule = linkDefault(getSetup(), 'exploreRule'); // (a colouring greyed on the grid clicked: the default, as a link's, see setupFrom)
     syncDefaults();
@@ -37231,6 +37243,7 @@ function getSetup() {
       ...(readsDigits(w) ? { [life ? 'popNumber' : 'walkNumberA']: formulaInUse } : {}),
     };
   if (!variant.life || gensShown()) s.maxSteps = lengthAsked(); // (the length asked: digits, or generations)
+  if (variant.bases) s.numberBase = numberBase;
   // (a size of two dimensions, a ring's rows and length, written whole as played: the link opens it as shown, whatever the
   // usual length then; see torusDims, widthSize)
   if (variant.surface)
@@ -37323,6 +37336,7 @@ function applySetup(s) {
     pickNumber(formulaInUse, w);
   }
   if (s.maxSteps !== undefined) lengthPicked = Number(s.maxSteps);
+  numberBase = Number(readSetting(s, 'numberBase', (b) => NUMBER_BASES.includes(Number(b))));
   walkTeams = VARIANTS[w].life ? 1 : Number(readSetting(s, 'teams', (t) => TEAM_COUNTS.includes(Number(t)))); // (a walk's battle, if its surface allows it at its size: see battleOn)
   const ruled = BATTLE_RULES.findIndex(([, name]) => linkWord(name) === readSetting(s, 'battleRule'));
   battleRule = walkTeams > 1 && ruled > 0 ? ruled : 0; // (none: the first, Land)
@@ -37675,6 +37689,7 @@ const setupWords = (x) => {
 // colours painted by their parts, as Formula's: see startParts)
 const numberBaseOf = (s) => {
   const m = VARIANTS[setupVariant(s)];
+  if (m.bases) return Number(readSetting(s, 'numberBase'));
   if (m.life) return NUMBER_START_BASE;
   return m.net ? walkTakes(m, ruleWords(s).code).length : m.base;
 };
@@ -45977,7 +45992,7 @@ function ratioDigits(b, ratio = digitsComputed.ratio, max = digitsNeeded()) {
     rem %= q;
   }
   const at = seen.get(rem),
-    write = (v) => (b <= 36 ? v.map((d) => d.toString(36)).join('') : v.join(' ')),
+    write = (v) => v.map((d) => DIGIT_SYMBOLS[d]).join(''),
     int = `${p0 < 0n ? '−' : ''}${p < q && ds.length ? '' : digitString(p / q, b)}`; // (a 0 before the point implicit: .001)
   if (rem && at === undefined) return null;
   return {

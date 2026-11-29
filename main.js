@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1030';
+const VERSION = '0.5.1031';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -145,15 +145,16 @@ function formulaWorker() {
       return false;
     }
 
-    // Random prime with the requested number of decimal digits: pick a random odd start, sieve a
-    // window of candidates by small primes, then Miller–Rabin (base 2, then 24 random bases).
-    function randomPrime(size, seed) {
-      const lo = 10n ** BigInt(size - 1);
+    // Random prime of size digits in base b, the base it is written in (as random's digits are drawn in theirs): a random
+    // odd start among them, a window of candidates sieved by small primes, then Miller–Rabin (base 2, then 24 random bases)
+    function randomPrime(size, seed, b) {
+      const B = BigInt(b),
+        lo = B ** BigInt(size - 1);
       const primes = smallPrimes(20000).slice(1); // odd primes only
-      const expected = size * Math.log(10) * 0.0567; // ≈ Miller–Rabin tests before a prime shows up
+      const expected = size * Math.log(b) * 0.0567; // ≈ Miller–Rabin tests before a prime shows up
       const W = 8192;
-      // the start comes from the seed, so the same seed always finds the same prime
-      let start = lo + randomBigInt(9n * lo - 2n * BigInt(W), seededRandom(seed >>> 0));
+      // the start comes from the seed, so the same seed always finds the same prime (in a base)
+      let start = lo + randomBigInt((B - 1n) * lo - 2n * BigInt(W), seededRandom(seed >>> 0));
       if ((start & 1n) === 0n) start++;
       let tests = 0;
       for (;;) {
@@ -601,7 +602,7 @@ function formulaWorker() {
       exactValue(x, (c) => {
         const arg = (i) => Number(c.args[i].v);
         if (c.f === 'primorial') return [primorial(arg(0)), 1n];
-        if (c.f === 'randprime') return [randomPrime(arg(0), arg(1)), 1n];
+        if (c.f === 'randprime') return [randomPrime(arg(0), arg(1), base), 1n];
         const k = c.f === 'sqrt' ? 2 : c.f === 'cbrt' ? 3 : arg(1); // a root found exact by checkFormula
         const [p, q] = exactOf(c.args[0]);
         return [iroot(p, k), iroot(q, k)];
@@ -6373,8 +6374,7 @@ function digitsNeeded() {
   // a worm by the digits: one read at a new situation only (its free lines at a corner, met for the first time: a few
   // dozen at most, see wormMind), the number's next that fits: WORM_DIGITS enough, its steps the length asked
   if (variant.worm) return Math.min(lengthAsked(), WORM_DIGITS);
-  // a random prime is walked whole: its size (decimal digits) written in the number's base (see numberBaseOf)
-  return size ? Math.ceil((size * Math.log(10)) / Math.log(numberBaseOf(getSetup()))) + 1 : lengthAsked();
+  return size ?? lengthAsked(); // (a random prime walked whole: its size, its digits in the base it is drawn in)
 }
 
 // The Play card says what is shown: its title the number, the loop and the base; open, the walk and
@@ -7610,8 +7610,8 @@ const lengthAsked = () => Math.min(lengthMost(), Math.max(DIGIT_STEPS[0], Math.r
 // The number of digits as a stepper, like the surface size: [ − ] 20,000 digits [ + ] goes through
 // DIGIT_STEPS and recomputes at once. The count can also be typed in the middle; any other count
 // (typed, or from a link) then steps to the next one in DIGIT_STEPS.
-// For a random prime, walked whole, the stepper sets the prime's size instead, in decimal digits:
-// [ − ] 300 digits (p) [ + ], through PRIME_STEPS (100 to 2,000).
+// For a random prime, walked whole, the stepper sets the prime's size instead, in digits of the base it is drawn in (the
+// number's): [ − ] 300 digits (p) [ + ], through PRIME_STEPS (100 to 2,000).
 const DIGIT_STEPS = [
   1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1e6, 2e6, 5e6, 1e7,
   2e7, 5e7,
@@ -12194,7 +12194,7 @@ function compute() {
       () =>
         [
           F.root === 'randprime' &&
-            `a random ${formatNumber(Number(F.ast.args[0].v))}-digit probable prime, found after ${formatNumber(entry.tests)} Miller–Rabin tests`,
+            `a random ${formatNumber(Number(F.ast.args[0].v))}-digit probable prime in base ${base}, found after ${formatNumber(entry.tests)} Miller–Rabin tests`,
           note,
           walkSaid,
           entry.uncertain && '⚠ the value is extremely close to a round number: the last digits could be off by one',
@@ -12226,7 +12226,7 @@ function compute() {
   setBusy(
     true,
     (F.root === 'randprime'
-      ? `Searching for a random ${formatNumber(Number(F.ast.args[0].v))}-digit prime`
+      ? `Searching for a random ${formatNumber(Number(F.ast.args[0].v))}-digit prime in base ${base}`
       : `Computing ${sym} in base ${base}`) + (slow ? ' (this can take a minute or more)' : ''),
   );
   numberWorker.onmessage = (e) => {
@@ -46042,19 +46042,30 @@ function showNumber() {
   // digits (cut: …), a battle's on one line, in base b (10 when switched on); an exact number's its value instead (= .75,
   // = .(101)), all of it, and when it repeats its period written 3 times under it, in grey: to read it, never copied
   const exact = rows.map((r) => r.ratio && ratioDigits(r.b, r.ratio));
+  // its count, a link to the digits stepper (it sets how many are shown)
+  const counted = (words) =>
+    `<a class="gen-link" href="#" data-stepper title="Their count from the digits asked: a click shows its stepper, at the top right">${words}</a>`;
   const inBase = (r, cut = Infinity) => {
     return [
       `≈ ${writeDigits(Uint8Array.from([...r.head, ...r.frac.subarray(0, cut)]), r.b, r.head.length)}…`,
-      `<a class="gen-link" href="#" data-stepper title="Their count from the digits asked: a click shows its stepper, at the top right">all first ${formatNumber(r.n)} digits</a>`,
+      counted(`all first ${formatNumber(r.n)} digits`),
     ];
+  };
+  // an exact number's value, its first r.n digits as the others' (the stepper's), cut after them (…), its count said
+  const exactShown = (r, { exact: words }) => {
+    const all = words.replace(/[=.() ]/g, '').length;
+    if (all <= r.n) return [words, counted(`exact, its ${formatNumber(all)} digits`)];
+    let end = 0;
+    for (let seen = 0; seen < r.n; end++) if (!'=.() '.includes(words[end])) seen++; // (past its n-th digit)
+    return [`${words.slice(0, end)}…`, counted(`exact, first ${formatNumber(r.n)} of its ${formatNumber(all)} digits`)];
   };
   // a battle's numbers one line each: their first digits only (more than a line holds, the rest cut by its style), their
   // words the whole number's; copied whole
-  const shown = rows.map((r, j) =>
-      exact[j] ? [exact[j].exact, 'exact'] : inBase(r, one ? ONE_LINE_DIGITS : undefined),
-    ),
+  const shown = rows.map((r, j) => (exact[j] ? exactShown(r, exact[j]) : inBase(r, one ? ONE_LINE_DIGITS : undefined))),
     copied = () =>
-      rows.map((r, j) => `${r.name} ${baseWords(r.b)} ${(one && !exact[j] ? inBase(r) : shown[j])[0]}`).join('\n\n'); // (a battle's: a blank line between)
+      rows
+        .map((r, j) => `${r.name} ${baseWords(r.b)} ${exact[j] ? exact[j].exact : (one ? inBase(r) : shown[j])[0]}`)
+        .join('\n\n'); // (whole; a battle's: a blank line between)
   v.innerHTML = `<div class="tut-body">${rows
     .map((r, j) => {
       const wiki = wikiLink(r.formula),

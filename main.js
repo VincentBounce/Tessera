@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1007';
+const VERSION = '0.5.1008';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10632,7 +10632,7 @@ const shapeLabel = (shape) => SHAPE_SHORT[shape] ?? shape;
 // walk; never its name: the button's (Squares) again
 const rideOf = (w) => {
   const a = VARIANTS[w].antOf;
-  return a ? (VARIANTS[a].cells ? a : VARIANTS[a].twin) : SURFACE_WORMS[w]?.[0];
+  return a ? (VARIANTS[a].cells ? a : VARIANTS[a].twin) : SURFACE_WORMS[w];
 };
 const variantWhere = (w) => capitalised(VARIANTS[w].where ?? VARIANTS[rideOf(w)]?.where ?? VARIANTS[w].label);
 // the section's title
@@ -13165,14 +13165,17 @@ const SURFACE_ANTS = Object.fromEntries(
     )
     .map((w) => [`ant${w.slice(4).replace(/TurtleCells$/, 'Cells')}`, [w, NAV[w][2]]]),
 );
-// the worms on the triangles' grids of the surfaces with ants on triangles: their walks along it, its Edges tab beside the ants'
-const SURFACE_WORMS = {
-  antIcosahedronTrianglesEdges: ['walkIcosahedronTrianglesTurtleEdges', 'sphere'],
-  antTorusTrianglesEdges: ['walkTorusTrianglesTurtleEdges', 'torus'],
-  antMobiusStripTrianglesEdges: ['walkMobiusStripTrianglesTurtleEdges', 'Möbius'],
-  antKleinBottleTrianglesEdges: ['walkKleinBottleTrianglesTurtleEdges', 'Klein'],
-}; // (each its walk, its surface's word)
-for (const [w, [walkVariant, word]] of Object.entries(SURFACE_WORMS)) {
+// on every surface where a walk goes along the lines of triangles: Paterson's worm along them (its Edges tab beside the ants'
+// Cells), named as its walk (walkTorusTrianglesTurtleEdges: antTorusTrianglesEdges)
+const SURFACE_WORMS = Object.fromEntries(
+  Object.keys(VARIANTS)
+    .filter(
+      (w) =>
+        NAV[w]?.[0] === 'Walk' && NAV[w][4] === 'edges' && !!VARIANTS[w].surface && tilingNameOf(w) === 'Triangles',
+    )
+    .map((w) => [`ant${w.slice(4).replace(/TurtleEdges$/, 'Edges')}`, w]),
+);
+for (const [w, walkVariant] of Object.entries(SURFACE_WORMS)) {
   const { surface, initial, turns } = VARIANTS[walkVariant];
   VARIANTS[w] = {
     base: 5,
@@ -13182,7 +13185,7 @@ for (const [w, [walkVariant, word]] of Object.entries(SURFACE_WORMS)) {
     initial,
     turns,
     worm: true,
-    label: `Triangle ${word} worm — base 5 (5 relative turns)`,
+    label: `${VARIANTS[walkVariant].label.split(' — ')[0]} worm — base 5 (5 relative turns)`, // (its walk's words)
     get rule() {
       return wormRuleText();
     },

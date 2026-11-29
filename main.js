@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1035';
+const VERSION = '0.5.1036';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6635,12 +6635,12 @@ const DISPLAY_DEFAULTS = {
     'gridFinish',
     ['tab', 'exploreRule'],
     (variant, w) => {
-      if (['Life', 'Ant', 'Rewind'].includes(NAV[w][0]))
+      if (['Life', 'Walk', 'Ant', 'Rewind'].includes(NAV[w][0]))
         return GRID_LINES.length + TILES_PALETTES.light.indexOf('Mist');
       if (variant.explore) return ['kind', 'distance', 'hemispheres', 'lunes'].includes(exploreLook.rule) ? 3 : 0;
       return NAV[w][1].startsWith('2D') || NAV[w][1] === '3D' ? 1 : 2; // (11% in 2D and in a lattice, 20% on a solid)
     },
-  ], // (Life, Ant and Rewind: Tiles' Mist, Slate in the dark; else its lines Faint in 2D, Medium in 3D; Explore's colours alone, no seams drawn over them, but its kinds of tile's, distances', hemispheres' and lunes', Strong: see GRID_LINES)
+  ], // (Life, Walk, Ant and Rewind: Tiles' Mist, Slate in the dark; else its lines Faint in 2D, Medium in 3D; Explore's colours alone, no seams drawn over them, but its kinds of tile's, distances', hemispheres' and lunes', Strong: see GRID_LINES)
   trail: ['lifeTrail', ['tab', 'theme'], (variant, w) => NAV[w][0] === 'Life' && themeName() === 'light'], // (Life's Trail: on a light page, in Solo and in teams, its colour the one that died, see lifeBook; off in the dark)
   ocean: ['ocean', ['tab', 'battle'], (variant, w) => battleAt(w) && NAV[w][0] === 'Walk'], // (on in a walk's battle on a surface; picked, kept till the battle starts or ends)
   cut: [null, [], 0],
@@ -10519,21 +10519,15 @@ const MODE_TABS = [
   ['Walk', 'compass', "A path, each step the number's next digit"],
   ['Ant', 'ant', "A creature on the cells, turned by each cell's colour, by its rule or by the digits"],
   ['Explore', 'search', "Life's grids to look at, each cell coloured by its neighbours, its sides or its distance"],
-  ['Bases', 'barcode', 'A number written in any base', true],
+  ['Bases', 'barcode', 'A number written in any base'],
   ['Rewind', 'reversible', 'Rules on blocks of cells that play backwards as well: nothing is ever lost'],
-  [
-    'Replicators',
-    'replicator',
-    "Langton's loops: a pattern that makes copies of itself, by a table of transitions",
-    true,
-  ],
+  ['Replicators', 'replicator', "Langton's loops: a pattern that makes copies of itself, by a table of transitions"],
   [
     'Elementary',
     'elementary',
     "Wolfram's 256 rules: a row of cells, each generation the next row down, each cell by the three above it",
-    true,
   ],
-]; // (name, picture, tooltip, in the "…" tab's menu whatever the room; in this order: the tabs, the Gallery's sections)
+]; // (name, picture, tooltip; in this order: the tabs, the Gallery's sections; those that do not fit the row in the "…" menu)
 // the spaces, in turn, each its name and picture: a walk's or an ant's plane without an edge; Life's grids on the plane, those
 // that repeat (walls in a hexagon too) and its round ones, never repeating (see APERIODIC); everyone's solids, and surfaces
 // (a sheet rolled up); the walks through a 3D lattice
@@ -11717,9 +11711,8 @@ function fitModeTabs() {
     (moreTabs.hidden ? moreTabs.previousElementSibling : moreTabs).getBoundingClientRect().right <=
     row.getBoundingClientRect().right;
   for (const b of [...moreMenu.children]) row.insertBefore(b, moreTabs);
-  moreMenu.append(...row.querySelectorAll('[data-in-more]')); // (there whatever the room: see MODE_TABS)
   moreTabs.hidden = true;
-  moreTabs.hidden = fits() && !moreMenu.children.length;
+  moreTabs.hidden = fits();
   while (!fits() && moreTabs.previousElementSibling) moreMenu.prepend(moreTabs.previousElementSibling);
 }
 new ResizeObserver(fitModeTabs).observe(document.querySelector('.header-row'));
@@ -11735,7 +11728,7 @@ function renderModePicker() {
   moreMenu.replaceChildren();
   $('modeTabs').replaceChildren(
     galleryTab(),
-    ...MODE_TABS.map(([k, pic, title, inMore]) => {
+    ...MODE_TABS.map(([k, pic, title]) => {
       const b = button(
         `${icon(pic)} <span class="tab-name">${k}</span>`,
         k === kind,
@@ -11747,11 +11740,10 @@ function renderModePicker() {
       );
       b.setAttribute('role', 'tab');
       b.dataset.choice = `mode:${k}`; // (its choice's key, see choicesAt)
-      b.toggleAttribute('data-in-more', !!inMore);
       return b;
     }),
     about,
-  ); // (About, the app's tab: in the "…" menu whatever the room, its last)
+  ); // (About, the app's tab, the last)
   $('modeTabs').append(moreTabs);
   fitModeTabs();
   if (!space) return renderAntRow(); // (no space, no grid to pick: Bases, see sectionsOf; its number placed all the same)
@@ -23832,12 +23824,12 @@ const EXPLORE_PALETTES = [
   ['Stained glass', ['#8B1E3F', '#3C153B', '#F2A541', '#1B998B'], 'Wine, plum, amber and jade'],
   ['Abyss', ['#0B132B', '#1C2541', '#3A506B', '#5BC0BE', '#C6F1EE'], 'From night blue to sea foam'],
   ['Embers', ['#2B0F0E', '#7A1F1A', '#D1495B', '#F79256', '#FCE38A'], 'From soot to flame'],
-  ['Blush', ['#F6E6E1', '#F0DCD5', '#EAD1C9', '#E3C6BD'], 'Faded pinks of one hue, barely apart'],
   ['Mist', ['#E6EDF3', '#DCE5EE', '#D1DDE8', '#C6D4E2'], 'Faded blues of one hue, barely apart'],
+  ['Blush', ['#F6E6E1', '#F0DCD5', '#EAD1C9', '#E3C6BD'], 'Faded pinks of one hue, barely apart'],
   ['Celadon', ['#E4F0E9', '#D9E9E0', '#CDE2D6', '#C2DACC'], 'Faded greens of one hue, barely apart'],
   ['Lilac', ['#EEE7F3', '#E5DCEE', '#DCD1E8', '#D2C6E2'], 'Faded violets of one hue, barely apart'],
-  ['Garnet', ['#3A2A2D', '#43303A', '#4C3639', '#553C40'], 'Dark pinks of one hue, barely apart'],
   ['Slate', ['#26303B', '#2C3743', '#323E4B', '#384553'], 'Dark blues of one hue, barely apart'],
+  ['Garnet', ['#3A2A2D', '#43303A', '#4C3639', '#553C40'], 'Dark pinks of one hue, barely apart'],
   ['Moss', ['#26332C', '#2C3A32', '#324138', '#38483E'], 'Dark greens of one hue, barely apart'],
   ['Plum', ['#30293A', '#372F42', '#3E354A', '#453B52'], 'Dark violets of one hue, barely apart'],
 ]; // (name, colours, words)
@@ -23970,8 +23962,8 @@ const planeColouring = (kind, W, torus = planeTorus(kind)) => {
 // palette of its, the theme's (TILES_PALETTES, Grid's last choices, after its lines: see GRID_LINES; exploreLevels on the grid shown), packed; off,
 // null: one ground for all, Earth's sea or the theme's (see blankTile)
 const TILES_PALETTES = {
-  light: ['Blush', 'Mist', 'Celadon', 'Lilac'],
-  dark: ['Garnet', 'Slate', 'Moss', 'Plum'],
+  light: ['Mist', 'Blush', 'Celadon', 'Lilac'],
+  dark: ['Slate', 'Garnet', 'Moss', 'Plum'],
 }; // (Explore's palettes by name, the page's theme's: pale in the light, the black live cells read over them, dark in the dark, the light ones; a pill each pair, its place kept from one theme to the other)
 const tilesPalettes = () => TILES_PALETTES[themeName()];
 const tilesPalette = () =>
@@ -23979,7 +23971,7 @@ const tilesPalette = () =>
   null;
 const tilesOn = () =>
   !!tilesPalette() && shows('tiles', tabVariant()) && !(thumbnailWanted && !walk.plane && !walk.surface); // (a thumbnail of a walk or a creature on the infinite plane: its path alone, no ground, as no grid's lines)
-// Display › Grid's ground outside Explore (Blush, Mist…): Distance's rings in 2 colours on the spheres whose rings go round
+// Display › Grid's ground outside Explore (Mist, Blush…): Distance's rings in 2 colours on the spheres whose rings go round
 // them (rosettes, the globe, the icosahedron's and the dodecahedron's: bands), the cube's pits and bumps (round each), Menger's
 // sponge (the same squares alternating; Distance a breadth-first pass, where Tiles' DSatur, for each next cell, walks past
 // every one already taken out of its Sets: 7 s on its 336,384 cells) and the 2D circles, but those

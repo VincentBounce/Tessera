@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1025';
+const VERSION = '0.5.1026';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9458,45 +9458,55 @@ const numberLength = (b) => {
 // the numbers shown in base b: each its digits (n of them), its integer part's (head) and the rest (frac), an exact
 // number's value (ratio, its period shown), its formula (its Wikipedia link, see wikiLink); in another base than the walk's (Base 10), computed from its formula as the walk's are: null while some are
 // not (see numberDigitsIn)
-function numberRows(b = digitsComputed.base) {
-  const own = b === digitsComputed.base,
-    { head, frac } = digitsInUse(),
-    n = numberLength(b);
-  const rows = numberFormulas().map((f, s) => {
-    const F = formulaOf(f),
-      ds = !s && own ? Uint8Array.from([...head, ...frac]) : knownDigits(F, b, n);
-    if (!ds) return null;
-    const lead =
-        !s && own
-          ? digitsComputed.head.length
-          : F.kind === 'seq'
-            ? ds.length
-            : headDigits(digitsCache[digitsKey(F, b)].intPart).length,
-      h = Math.min(lead, n); // (its integer part's digits)
-    return {
-      s,
-      name: s ? (F.text ?? f) : f,
-      formula: f,
-      n,
-      head: ds.subarray(0, h),
-      frac: ds.subarray(h, n),
-      ratio: s ? smallExact(F.ast) : digitsComputed.ratio,
-    };
+function numberRows(bases = shownBases()) {
+  const { head, frac } = digitsInUse();
+  const rows = bases.flatMap((b) => {
+    const own = b === digitsComputed.base,
+      n = numberLength(b);
+    return numberFormulas().map((f, s) => {
+      const F = formulaOf(f),
+        ds = !s && own ? Uint8Array.from([...head, ...frac]) : knownDigits(F, b, n);
+      if (!ds) return null;
+      const lead =
+          !s && own
+            ? digitsComputed.head.length
+            : F.kind === 'seq'
+              ? ds.length
+              : headDigits(digitsCache[digitsKey(F, b)].intPart).length,
+        h = Math.min(lead, n); // (its integer part's digits)
+      return {
+        s,
+        b,
+        name: s ? (F.text ?? f) : f,
+        formula: f,
+        n,
+        head: ds.subarray(0, h),
+        frac: ds.subarray(h, n),
+        ratio: s ? smallExact(F.ast) : digitsComputed.ratio,
+      };
+    });
   });
   return rows.includes(null) ? null : rows;
 }
+// the bases the numbers show in: their own (the walk's, Bases' Base), 10 when Base 10 is on, or Bases' All every one
+const shownBases = () =>
+  VARIANTS[walk.variant].bases && numberBase === 'all'
+    ? NUMBER_BASES
+    : [base10.on && digitsComputed.base !== 10 ? 10 : digitsComputed.base];
 // the numbers shown computed in base b from their formulas, as the walk's are (a fraction's digits exact: 3/4 = .75000…);
 // the page shown again once they are all there
-function numberDigitsIn(b) {
+function numberDigitsIn(bases) {
   if (waits.has('numberBase')) return;
-  const n = numberLength(b),
-    missing = numberFormulas()
+  const missing = bases.flatMap((b) =>
+    numberFormulas()
       .map(formulaOf)
-      .filter((F) => !knownDigits(F, b, n));
+      .filter((F) => !knownDigits(F, b, numberLength(b)))
+      .map((F) => [F, b]),
+  );
   let left = missing.length;
-  waitBegin('numberBase', `Computing the digits in base ${b}`);
-  for (const F of missing)
-    digitsWorker(F, b, n, (error) => {
+  waitBegin('numberBase', `Computing the digits in ${bases.length > 1 ? `${bases.length} bases` : `base ${bases[0]}`}`);
+  for (const [F, b] of missing)
+    digitsWorker(F, b, numberLength(b), (error) => {
       if (error) base10.on = false;
       if (--left) return;
       waitEnd('numberBase');
@@ -10472,7 +10482,8 @@ VARIANTS.elementarySquares = {
 };
 VARIANT_ICONS.elementarySquares = VARIANT_ICONS.lifeSquares;
 NAV.elementarySquares = ['Elementary', NAV.lifeSquares[1], NAV.lifeSquares[2], 'Wolfram', ''];
-// Bases: a number written in a base, its Full number shown and kept (see showNumber), no figure; its base one of Base's
+// Bases: a number written in a base, its Full number shown and kept (see showNumber), no figure; its base one of Base's, or
+// All: every one (numberBase 'all')
 const NUMBER_BASES = Array.from({ length: 63 }, (_, k) => k + 2); // (2 to 64)
 let numberBase = LINK_DEFAULTS.numberBase;
 VARIANTS.basesNumber = { bases: true, where: 'a number written in a base' }; // (its base Base's, see numberBase)
@@ -12047,11 +12058,11 @@ function compute() {
       $('numberBaseRow'),
       'Base',
       'The base the number is written in',
-      NUMBER_BASES.map((b) => [String(b), '']),
-      NUMBER_BASES.indexOf(numberBase),
-      0,
+      [['All', 'Every base, a line each'], ...NUMBER_BASES.map((b) => [String(b), ''])],
+      numberBase === 'all' ? 0 : NUMBER_BASES.indexOf(numberBase) + 1,
+      1,
       (k) => {
-        numberBase = NUMBER_BASES[k];
+        numberBase = k ? NUMBER_BASES[k - 1] : 'all';
         compute();
       },
     );
@@ -37336,7 +37347,8 @@ function applySetup(s) {
     pickNumber(formulaInUse, w);
   }
   if (s.maxSteps !== undefined) lengthPicked = Number(s.maxSteps);
-  numberBase = Number(readSetting(s, 'numberBase', (b) => NUMBER_BASES.includes(Number(b))));
+  numberBase = readSetting(s, 'numberBase', (b) => b === 'all' || NUMBER_BASES.includes(Number(b)));
+  if (numberBase !== 'all') numberBase = Number(numberBase);
   walkTeams = VARIANTS[w].life ? 1 : Number(readSetting(s, 'teams', (t) => TEAM_COUNTS.includes(Number(t)))); // (a walk's battle, if its surface allows it at its size: see battleOn)
   const ruled = BATTLE_RULES.findIndex(([, name]) => linkWord(name) === readSetting(s, 'battleRule'));
   battleRule = walkTeams > 1 && ruled > 0 ? ruled : 0; // (none: the first, Land)
@@ -37689,7 +37701,7 @@ const setupWords = (x) => {
 // colours painted by their parts, as Formula's: see startParts)
 const numberBaseOf = (s) => {
   const m = VARIANTS[setupVariant(s)];
-  if (m.bases) return Number(readSetting(s, 'numberBase'));
+  if (m.bases) return Number(readSetting(s, 'numberBase')) || 2; // (All: the others from base 2's, see shownBases)
   if (m.life) return NUMBER_START_BASE;
   return m.net ? walkTakes(m, ruleWords(s).code).length : m.base;
 };
@@ -46003,18 +46015,19 @@ function ratioDigits(b, ratio = digitsComputed.ratio, max = digitsNeeded()) {
 function showNumber() {
   const B = digitsComputed.base,
     v = $('numberPreview'),
-    ten = base10.on && B !== 10,
-    b = ten ? 10 : B,
-    rows = numberRows(b);
-  if (!rows) return numberDigitsIn(b); // (Base 10 switched on: shown once its digits are computed)
+    rows = numberRows();
+  if (!rows) {
+    showPage(v);
+    return numberDigitsIn(shownBases());
+  } // (another base: open, filled once its digits are computed)
   const one = rows.length > 1 ? ' one-line' : '';
   // each number (see numberRows): its title, in its walker's colour in a battle, and how many of its digits; then its
   // digits (cut: …), a battle's on one line, in base b (10 when switched on); an exact number's its value instead (= .75,
   // = .(101)), all of it, and when it repeats its period written 3 times under it, in grey: to read it, never copied
-  const exact = rows.map((r) => r.ratio && ratioDigits(b, r.ratio));
+  const exact = rows.map((r) => r.ratio && ratioDigits(r.b, r.ratio));
   const inBase = (r, cut = Infinity) => {
     return [
-      `≈ ${writeDigits(Uint8Array.from([...r.head, ...r.frac.subarray(0, cut)]), b, r.head.length)}…`,
+      `≈ ${writeDigits(Uint8Array.from([...r.head, ...r.frac.subarray(0, cut)]), r.b, r.head.length)}…`,
       `all first ${formatNumber(r.n)} digits`,
     ];
   };
@@ -46024,18 +46037,19 @@ function showNumber() {
       exact[j] ? [exact[j].exact, 'exact'] : inBase(r, one ? ONE_LINE_DIGITS : undefined),
     ),
     copied = () =>
-      rows.map((r, j) => `${r.name} ${baseWords(b)} ${(one && !exact[j] ? inBase(r) : shown[j])[0]}`).join('\n\n'); // (a battle's: a blank line between)
+      rows.map((r, j) => `${r.name} ${baseWords(r.b)} ${(one && !exact[j] ? inBase(r) : shown[j])[0]}`).join('\n\n'); // (a battle's: a blank line between)
   v.innerHTML = `<div class="tut-body">${rows
     .map((r, j) => {
       const wiki = wikiLink(r.formula),
         page = wiki && !one ? `<h3>Wikipedia ${wiki}</h3>` : ''; // (its page, if it has one, as a rule's Birth: see ruleTutorial)
-      return `<h2><span style="color:${one ? teamColour(r.s) : ''}">${withIcons(r.name)}</span> <code>${baseWords(b)}</code> <span class="muted">${shown[j][1]}</span></h2>${page}<p class="number-digits${one}" data-row="${j}"></p>${exact[j]?.repeated ? `<p class="number-digits muted${one}">${exact[j].repeated}</p>` : ''}`;
+      return `<h2><span style="color:${numberFormulas().length > 1 ? teamColour(r.s) : ''}">${withIcons(r.name)}</span> <code>${baseWords(r.b)}</code> <span class="muted">${shown[j][1]}</span></h2>${page}<p class="number-digits${one}" data-row="${j}"></p>${exact[j]?.repeated ? `<p class="number-digits muted${one}">${exact[j].repeated}</p>` : ''}`;
     })
     .join('')}</div>`;
   for (const p of v.querySelectorAll('.number-digits[data-row]')) p.textContent = shown[p.dataset.row][0]; // (its digits as text)
   v.prepend(
     tutTools({
-      toggle: B !== 10 &&
+      toggle: shownBases().length === 1 &&
+        B !== 10 &&
         !rows.some((r) => formulaOf(r.formula).kind === 'seq') && {
           text: 'Base 10',
           title: `The number in base 10 instead of base ${B}`,

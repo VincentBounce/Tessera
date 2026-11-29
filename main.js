@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1036';
+const VERSION = '0.5.1037';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -21413,6 +21413,19 @@ const unionFind = (parent, i) => {
   }
   return i;
 }; // (its root, the path halved)
+// corners a and b joined by a wall (parent: their union–find): whether they were already, its loop closed; else joined
+const loopCloses = (parent, a, b) => {
+  const ra = unionFind(parent, a),
+    rb = unionFind(parent, b);
+  if (ra !== rb) parent[rb] = ra;
+  return ra === rb;
+};
+// the nodes the link j of L just cut closes off: its smaller side (see smallerSide), if it was outside (closed: nonzero
+// where a node is closed already); null: none, its ends joined round it, or a closed region split (both its parts closed)
+const closedOff = (L, cut, closed, j) => {
+  const X = smallerSide(L, cut, j);
+  return X && !closed[X[0]] ? X : null;
+};
 // the link j of L just cut (cut: nonzero where a link is): its ends still joined round it (null), or the nodes of its
 // smaller side, found by a search from both ends at once (its cost: that side's)
 function smallerSide(L, cut, j) {
@@ -21796,15 +21809,8 @@ function battlePlayer(g, alongEdges, S, starts, digits, pen = battleRuleInUse(ta
   const closeWall = (s, a0, b0) => {
     const j = L.index.get(G.key(a0, b0));
     if (j === undefined) return;
-    const first = cutsOf[s][j]++ === 0,
-      p = wallsOf[s],
-      a = unionFind(p, a0),
-      b = unionFind(p, b0);
-    if (a !== b) {
-      p[b] = a;
-      return;
-    }
-    if (!first) return;
+    const first = cutsOf[s][j]++ === 0;
+    if (!loopCloses(wallsOf[s], a0, b0) || !first) return;
     const X = smallerSide(L, cutsOf[s], j);
     if (X) for (const t of X) if (land[t] !== s + 1) own(t, s);
   };
@@ -21839,11 +21845,7 @@ function battlePlayer(g, alongEdges, S, starts, digits, pen = battleRuleInUse(ta
       openSpans[s].set(j, spans.length);
       spans.push([s, a, b, i - 1, SEGMENT_NEVER]);
     }
-    const p = piecesOf[s],
-      ra = unionFind(p, a),
-      rb = unionFind(p, b);
-    if (ra !== rb) p[rb] = ra;
-    else splitLine(s, j);
+    if (loopCloses(piecesOf[s], a, b)) splitLine(s, j);
   };
   const removeLine = (s, a, b) => {
     const j = linkOf(a, b);
@@ -21860,8 +21862,8 @@ function battlePlayer(g, alongEdges, S, starts, digits, pen = battleRuleInUse(ta
   // a region of s's split by its new edge j: its smaller side closed if it was the outside's (as battleAreas); the outside
   // no longer the largest, all made again
   const splitLine = (s, j) => {
-    const X = smallerSide(L, lineOf[s], j);
-    if (!X || closedOf[s][X[0]]) return;
+    const X = closedOff(L, lineOf[s], closedOf[s], j);
+    if (!X) return;
     outside[s] -= X.length;
     largest[s] = Math.max(largest[s], X.length);
     if (outside[s] < largest[s]) {
@@ -22260,8 +22262,8 @@ function battleAreas(P) {
   // the link j just cut by a wall closing a loop: its ends still joined (a search from both at once), or the smaller
   // side, closed if it was the outside's; false when it must be made whole again
   const split = (s, j) => {
-    const X = smallerSide(L, A.cut[s], j);
-    if (!X || A.node[s][X[0]]) return true; // (still joined round it; or a closed region split: both parts still closed)
+    const X = closedOff(L, A.cut[s], A.node[s], j);
+    if (!X) return true;
     A.outside[s] -= X.length;
     A.largest[s] = Math.max(A.largest[s], X.length);
     if (A.outside[s] < A.largest[s]) return false; // (the outside no longer the largest)
@@ -22281,12 +22283,7 @@ function battleAreas(P) {
       if (!w) continue;
       if (A.cut[s][w.j]) continue; // (a wall again)
       A.cut[s][w.j] = 1;
-      const a = find(A.walls[s], w.a),
-        b = find(A.walls[s], w.b);
-      if (a !== b) {
-        A.walls[s][b] = a;
-        continue;
-      }
+      if (!loopCloses(A.walls[s], w.a, w.b)) continue;
       changed = true;
       if (!split(s, w.j)) {
         remake(s);
@@ -39535,9 +39532,8 @@ function firstVisits() {
   return (firstVisitData = first);
 }
 
-// Area on a surface, as for a 2D walk (see Area in 11.5): a region is an area while it is a disc (its Euler
-// characteristic 1, see enclosedFrom): a region that goes round the surface (a torus' band, its χ 0) or holds the walk
-// (the rest of a torus, χ −1) is none. A sphere's regions are all discs: the largest at the end plays the outside.
+// Area on a surface, as for a 2D walk (see Area in 11.5): the smaller side of each loop the walk closes, as a battle's land
+// (see areaSteps); a loop round a torus closing nothing (its ends still joined round it).
 // A number with a pattern along the edges: only its areas of PATTERN_AREA tiles at most (see patternAreaCap).
 // A number with a pattern (a fraction's digits repeat; a dragon's, a Thue–Morse's, a rabbit's, a Rudin–Shapiro's are made
 // by a rule, see FORMULA_NAMES): along the edges, its walk draws the same figure round and round, its strands closing off
@@ -39569,94 +39565,36 @@ const sweetSpot = () => {
   return (walk.sweetSpot = ocean !== null ? ocean - 1 : null);
 };
 const patternAreaCap = () => (walk.stepTiles && digitsComputed?.patterned ? PATTERN_AREA : Infinity);
-// A walk along the edges (on cells none: Area greyed, see areaWhyNot): the regions are made of tiles, two neighbouring
-// tiles being separated once the walk has gone along the edge between them, so the areas follow the path exactly; their
-// faces, the corners all round
+// A walk along the edges (on cells none: Area greyed, see areaWhyNot): its regions made of tiles, two neighbouring tiles
+// apart once the walk has gone along the edge between them, so the areas follow the path exactly; enclosed as a battle's
+// land is (see battleAreas), step by step: each loop its walk closes, its smaller side, if it was outside, from the next
+// step on (see closedOff; none of more than patternAreaCap's tiles). Each tile's step (−1: never)
 let areaData = null;
 function areaSteps() {
   if (areaData) return areaData;
   const g = walk.surface,
     G = edgeGraph(g),
-    eu = [],
-    ev = [],
-    crossed = [],
-    faces = [],
-    index = new Map();
-  const sphere = G.nv - G.edgeTiles.size + g.n === 2;
-  for (const [e, sides] of G.edgeTiles) {
-    index.set(e, eu.length);
-    eu.push(sides[0]);
-    ev.push(sides[1]);
-    crossed.push(-1);
-    faces.push([Math.floor(e / G.nv), e % G.nv]);
-  } // (nodes: tiles; links: the edges between two; faces: the corners)
+    L = battleLinks(g),
+    cap = patternAreaCap(),
+    corners = typedOf(Int32Array, G.nv, (v) => v),
+    cut = new Uint8Array(L.eu.length),
+    closed = new Uint8Array(g.n),
+    at = new Int32Array(g.n).fill(-1);
   for (let i = 0; i < walk.n; i++) {
-    const j = index.get(G.key(walk.vert[i], walk.vert[i + 1]));
-    if (j !== undefined && crossed[j] < 0) crossed[j] = i;
+    const a = walk.vert[i],
+      b = walk.vert[i + 1],
+      j = L.index.get(G.key(a, b));
+    if (j === undefined || cut[j]) continue;
+    cut[j] = 1;
+    if (!loopCloses(corners, a, b)) continue;
+    const X = closedOff(L, cut, closed, j);
+    if (X && X.length <= cap)
+      for (const t of X) {
+        closed[t] = 1;
+        at[t] = i + 1;
+      }
   }
-  return (areaData = enclosedFrom(g.n, G.nv, eu, ev, faces, crossed, sphere, patternAreaCap()));
-}
-
-// The step from which each node is enclosed (−1: never), for links eu[e]–ev[e] cut at step crossed[e] (−1: never),
-// on a closed surface (welded: every link between two nodes) of nf faces, link e bordering faces[e]: going back in
-// time with a union–find, from the regions at the end, the links are restored from the last cut to the first. Each
-// region keeps its Euler characteristic, nodes − links + faces whole (all their links restored): 1, a disc, enclosed;
-// 0 or less, it goes round the surface or holds the walk, outside. A region only grows going back, so once outside it
-// stays so; one enclosed that stops being from the step after the cut restored. Each region keeps its nodes as a
-// linked list. maxSize: a region of more nodes at the end is outside too.
-function enclosedFrom(n, nf, eu, ev, faces, crossed, sphere, maxSize = Infinity) {
-  const parent = typedOf(Int32Array, n, (i) => i),
-    chi = new Int32Array(n).fill(1),
-    size = new Int32Array(n).fill(1),
-    out = new Uint8Array(n);
-  const head = typedOf(Int32Array, n, (i) => i),
-    tail = Int32Array.from(head),
-    next = new Int32Array(n).fill(-1);
-  const at = new Int32Array(n).fill(-1),
-    around = new Int32Array(nf),
-    restored = new Int32Array(nf);
-  for (const f of faces) for (const c of f) around[c]++;
-  const find = (i) => unionFind(parent, i);
-  const leave = (r, step) => {
-    if (!out[r]) for (let m = head[r]; m >= 0; m = next[m]) at[m] = step + 1;
-    out[r] = 1;
-  }; // (enclosed until this step)
-  const join = (e, step) => {
-    let a = find(eu[e]),
-      b = find(ev[e]),
-      whole = 0;
-    for (const c of faces[e]) if (++restored[c] === around[c]) whole++;
-    if (a === b) {
-      chi[a] += whole - 1;
-      if (step >= 0 && chi[a] !== 1) leave(a, step);
-      return;
-    } // (a cycle: round a face, or round the surface)
-    const outside = step >= 0 && (out[a] || out[b] || chi[a] + chi[b] - 1 + whole !== 1); // (at the end, joined in any order: judged once whole)
-    if (outside) {
-      leave(a, step);
-      leave(b, step);
-    }
-    if (size[b] > size[a]) [a, b] = [b, a];
-    parent[b] = a;
-    size[a] += size[b];
-    chi[a] += chi[b] - 1 + whole;
-    out[a] = outside ? 1 : 0;
-    next[tail[a]] = head[b];
-    tail[a] = tail[b];
-  };
-  for (let e = 0; e < eu.length; e++) if (crossed[e] < 0) join(e, -1); // the regions at the end
-  let largest = find(0);
-  for (let v = 0; v < n; v++)
-    if (find(v) === v) {
-      out[v] = chi[v] !== 1 || size[v] > maxSize ? 1 : 0;
-      if (size[v] > size[largest]) largest = v;
-    }
-  if (sphere) out[largest] = 1;
-  const byStep = Array.from(eu, (_, e) => e)
-    .filter((e) => crossed[e] >= 0)
-    .sort((x, y) => crossed[y] - crossed[x]);
-  for (const e of byStep) join(e, crossed[e]);
-  return at;
+  return (areaData = at);
 }
 
 // Rainbow along the walk on a surface: the path through the tile centres up to the current step,

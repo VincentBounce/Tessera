@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1016">
+  <link rel="stylesheet" href="style.css?v=0.5.1017">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -169,6 +169,7 @@
             <div id="battleNumbers" class="nav-shapes"></div>  <!-- the walkers' first numbers (see battleFirsts), Roll (see battleRandom) -->
           </div>
           <h3>Battle rule</h3>
+          <button id="battleRuleHow" class="wide how-it-works on-list" data-icon="info" type="button">How it works</button>  <!-- the walk's How it works (see walkTutorialToggle), its battle part under its rule's, on its first card -->
           <div id="battleRuleCards" class="mode-list rule-cards" role="listbox"></div>  <!-- a battle's way with an enemy's body: the Land grids, Land cells, Cut, Land no collision, as cards (see BATTLE_RULES) -->
         </div>
       </section>
@@ -197,7 +198,7 @@
       <section id="walkRuleSection">  <!-- a walk's rule or a creature's (Ant, Turmite, Worm): its rules' cards (a command per digit), Spiral; a walk's along the grid or on cells -->
         <h2 data-icon="turtle">Walking rule</h2>
         <div id="walkOn" class="nav-shapes"></div>  <!-- along the grid, or on cells: one choice, a tab group of tiles (as the Start's), first, above How it works -->
-        <button id="walkRuleHow" class="wide how-it-works on-list" data-icon="info" type="button" title="The rule in use, step by step: what each cell (each step) sees, and what it does (a click on a rule card's picture, too)">How it works</button>  <!-- how the rule works (see walkTutorialToggle), on its first card -->
+        <button id="walkRuleHow" class="wide how-it-works on-list" data-icon="info" type="button">How it works</button>  <!-- how the rule works (see walkTutorialToggle), on its first card -->
         <div id="navRules" class="mode-list rule-cards" role="listbox"></div>  <!-- the rules of that shape, where there are several; a walk by a rule: its rules' cards; a creature's, the creatures, the one in use with its rules (see ruleCards) -->
         <div id="antCustomRow" hidden><h3 id="antRuleName"></h3>  <!-- not a label: a click on ↵ would focus the field again; moved right after its card (see ruleCards) -->
           <span class="field"><input id="antRule" class="custom rule" type="text" autocomplete="off" spellcheck="false" title="Type a rule, then Enter"><button class="enter" type="button" tabindex="-1" title="Apply (Enter)">↵</button></span>
@@ -209,7 +210,7 @@
       <section id="automataSection" hidden>  <!-- Life: its rule -->
         <h2 data-icon="glider">Rule</h2>
         <div id="ruleTabs" class="nav-shapes"></div>  <!-- Elementary's: Main | Others -->
-        <button id="watchRule" class="wide how-it-works on-list" data-icon="info" type="button" title="The rule in use, step by step: what each cell (each step) sees, and what it does (a click on a rule card's picture, too)">How it works</button>  <!-- how the rule in use works (see ruleTutorial), on its first card -->
+        <button id="watchRule" class="wide how-it-works on-list" data-icon="info" type="button">How it works</button>  <!-- how the rule in use works (see ruleTutorial), on its first card -->
         <div id="ruleCards" class="mode-list rule-cards" role="listbox"></div>  <!-- the rules for the grid's shape, as cards -->
         <div class="rule-build">  <!-- your own: the states (a cell's: alive, its dying stages, dead), how many live neighbours give birth, let survive -->
           <div id="ruleCountTabs"></div>  <!-- by counts of live neighbours (the chips) or by shares of them, in % (the sliders) -->
@@ -351,11 +352,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1016"></script>
-  <script src="punkgen.js?v=0.5.1016"></script>
-  <script src="loops.js?v=0.5.1016"></script>
-  <script src="emoji.js?v=0.5.1016"></script>
-  <script src="debug.js?v=0.5.1016"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1016"></script>
+  <script src="pixelarticons.js?v=0.5.1017"></script>
+  <script src="punkgen.js?v=0.5.1017"></script>
+  <script src="loops.js?v=0.5.1017"></script>
+  <script src="emoji.js?v=0.5.1017"></script>
+  <script src="debug.js?v=0.5.1017"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1017"></script>
 </body>
 </html>

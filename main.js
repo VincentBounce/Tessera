@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1016';
+const VERSION = '0.5.1017';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11924,7 +11924,7 @@ function renderModePicker() {
   const sides = walkSidesOf(w);
   // (kept, the same height, where there are neither: a spiral's steps from cell to cell, its Cells picked)
   const alone = sides.includes('');
-  $('walkRuleHow').hidden = !walkTutorialFits(w);
+  for (const id of ['walkRuleHow', 'battleRuleHow']) $(id).hidden = !walkTutorialFits(w);
   // its tabs (see walkOn): each picked where it is, greyed where there is none (why, in its tooltip)
   const side = (b, s, word, none) => {
     b.querySelector('span').textContent = word;
@@ -45576,6 +45576,9 @@ $('perspective').addEventListener('change', () => {
   if ($('autoFit').checked) fitWhole();
 });
 // How it works on a walk's rules or a creature's: as Life's (one on each list of rules, on its first card); the digits' chips too
+for (const b of document.querySelectorAll('.how-it-works.on-list'))
+  b.title =
+    "The rule in use, step by step: what each cell (each step) sees, and what it does (a click on a rule card's picture, too)"; // (each list's button, one tooltip)
 document.addEventListener('click', (e) => {
   if (!e.target.closest?.('.how-it-works, .rule-chip') || e.target.closest('.how-it-works') === $('watchRule')) return;
   if (VARIANTS[tabVariant()].life) $('watchRule').click();

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1027';
+const VERSION = '0.5.1028';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6366,8 +6366,8 @@ function digitsNeeded() {
   // a worm by the digits: one read at a new situation only (its free lines at a corner, met for the first time: a few
   // dozen at most, see wormMind), the number's next that fits: WORM_DIGITS enough, its steps the length asked
   if (variant.worm) return Math.min(lengthAsked(), WORM_DIGITS);
-  // a random prime is walked whole: its size (decimal digits) written in the walk's base
-  return size ? Math.ceil((size * Math.log(10)) / Math.log(variant.base)) + 1 : lengthAsked();
+  // a random prime is walked whole: its size (decimal digits) written in the number's base (see numberBaseOf)
+  return size ? Math.ceil((size * Math.log(10)) / Math.log(numberBaseOf(getSetup()))) + 1 : lengthAsked();
 }
 
 // The Play card says what is shown: its title the number, the loop and the base; open, the walk and

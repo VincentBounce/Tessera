@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1040';
+const VERSION = '0.5.1041';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6976,7 +6976,7 @@ function renderHeadTiles() {
       ]),
       ...tilesPalettes().map((name) => [name, `The cells' ground in ${name}`, ({ w }) => viewWhyNot('tiles', w)]),
     ],
-    Number($('gridFinish').value),
+    Math.min(Number($('gridFinish').value), GRID_LINES.length + tilesPalettes().length - 1), // (under Earth, any palette its one)
     defaultOf('gridFinish', tabVariant()),
     (k) => {
       $('gridFinish').value = k;
@@ -23927,6 +23927,8 @@ const EXPLORE_PALETTES = [
   ['Garnet', ['#3A2A2D', '#43303A', '#4C3639', '#553C40'], 'Dark pinks of one hue, barely apart'],
   ['Moss', ['#26332C', '#2C3A32', '#324138', '#38483E'], 'Dark greens of one hue, barely apart'],
   ['Plum', ['#30293A', '#372F42', '#3E354A', '#453B52'], 'Dark violets of one hue, barely apart'],
+  ['Ocean', ['#3283E4', '#2D80E2', '#2A7DE1', '#2678DB'], "Earth's sea blues, barely apart"],
+  ['Deep ocean', ['#2569BF', '#2266BB', '#1F63B8', '#1C5FB2'], "Earth's sea blues in the dark, barely apart"],
 ]; // (name, colours, words)
 const exploreLook = { rule: 'tiles', palette: 0, colours: LINK_DEFAULTS.exploreColours, isolated: 0 }, // (colours: so many of its rule's, 0 all of them, see exploreLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link)
   explorePalette = () => EXPLORE_PALETTES[exploreLook.palette][1];
@@ -24060,10 +24062,16 @@ const TILES_PALETTES = {
   light: ['Mist', 'Blush', 'Celadon', 'Lilac'],
   dark: ['Slate', 'Garnet', 'Moss', 'Plum'],
 }; // (Explore's palettes by name, the page's theme's: pale in the light, the black live cells read over them, dark in the dark, the light ones; a pill each pair, its place kept from one theme to the other)
-const tilesPalettes = () => TILES_PALETTES[themeName()];
-const tilesPalette = () =>
-  EXPLORE_PALETTES.find(([name]) => name === tilesPalettes()[Number($('gridFinish').value) - GRID_LINES.length])?.[1] ??
-  null;
+// under Earth, Grid's palettes one: its sea's blues, the theme's (any palette picked: it)
+const EARTH_PALETTES = { light: 'Ocean', dark: 'Deep ocean' };
+const tilesPalettes = () => (oceanOn() ? [EARTH_PALETTES[themeName()]] : TILES_PALETTES[themeName()]);
+const tilesPalette = () => {
+  const at = Number($('gridFinish').value) - GRID_LINES.length,
+    names = tilesPalettes();
+  return at < 0
+    ? null
+    : (EXPLORE_PALETTES.find(([name]) => name === names[Math.min(at, names.length - 1)])?.[1] ?? null);
+};
 const tilesOn = () =>
   !!tilesPalette() && shows('tiles', tabVariant()) && !(thumbnailWanted && !walk.plane && !walk.surface); // (a thumbnail of a walk or a creature on the infinite plane: its path alone, no ground, as no grid's lines)
 // Display › Grid's ground outside Explore (Mist, Blush…): Distance's rings in 2 colours on the spheres whose rings go round

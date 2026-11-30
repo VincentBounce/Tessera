@@ -42,7 +42,7 @@ The cards fill in the formula field; you can also type your own.
 
 ### How each number is computed
 
-Times are for one computation in the browser's worker, in base 10 (other bases are about the same), on a recent laptop. A formula costs the sum of its parts: π² costs about one π.
+Times are for one computation in the browser's worker, in base 10, on a recent laptop (other bases: see the table by base below). A formula costs the sum of its parts: π² costs about one π.
 
 Binary splitting and Newton's method cost a few multiplications of huge integers, so ten times more digits take about 15 to 25 times longer. A series summed term by term needs one long division per term, so ten times more digits take about a hundred times longer: only ζ(5), ζ(7)… still work that way.
 
@@ -67,6 +67,53 @@ Binary splitting and Newton's method cost a few multiplications of huge integers
 | `2^136279841-1` | exact `BigInt`, then its digits (all 41,024,320 of them, whatever the count asked) | 15 s | 15 s |
 | `primorial(9562633)+1` | exact `BigInt`, primes multiplied as a balanced tree | 1.3 s | 1.3 s |
 | `randprime(size, seed)` | sieve, then Miller–Rabin; the time depends on the size, not on the digits asked | 300 digits: 0.05 s, 1,000: 1.5 s | 2,000 digits: minutes |
+
+**Each card by base.** 50,000 digits of each card of ℝ (Constants, Sequences) and of Random and primes (each prime one setting below its menu's default and one above), in bases 2 to 10, in milliseconds (2026-11-30, a hidden Chrome on a recent laptop). A worker's time counts its start, about 5 ms; the sequences are computed on the page. At the same number of digits, a higher base asks more precision (50,000 digits in base 10 are 166,000 bits, in base 2 50,000): the constants cost 3 to 6 times more in base 10 than in base 2. Only `gamma`, `catalan` and `exp(gamma)` pass 100 ms in base 2; a prime's cost is its menu's setting (a random prime's size, a Mersenne's or a primorial's p), not the base. A row whose bases differ by 2 ms or 25 % at most is one cell, its range. An integer's digits end in 0s (N = N.000…): a walk longer than the number goes on reading 0s.
+
+<table>
+<tr><th>Group</th><th>Number</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+<tr><td>Constants</td><td><code>pi</code></td><td align="right">10</td><td align="right">14</td><td align="right">15</td><td align="right">21</td><td align="right">22</td><td align="right">25</td><td align="right">25</td><td align="right">29</td><td align="right">31</td></tr>
+<tr><td>Constants</td><td><code>e</code></td><td align="right">7</td><td align="right">9</td><td align="right">9</td><td align="right">12</td><td align="right">13</td><td align="right">14</td><td align="right">12</td><td align="right">15</td><td align="right">16</td></tr>
+<tr><td>Constants</td><td><code>phi</code></td><td align="right">7</td><td align="right">9</td><td align="right">8</td><td align="right">12</td><td align="right">15</td><td align="right">14</td><td align="right">11</td><td align="right">16</td><td align="right">17</td></tr>
+<tr><td>Constants</td><td><code>gamma</code></td><td align="right">152</td><td align="right">288</td><td align="right">374</td><td align="right">476</td><td align="right">555</td><td align="right">597</td><td align="right">656</td><td align="right">710</td><td align="right">826</td></tr>
+<tr><td>Constants</td><td><code>catalan</code></td><td align="right">102</td><td align="right">186</td><td align="right">247</td><td align="right">290</td><td align="right">358</td><td align="right">390</td><td align="right">429</td><td align="right">461</td><td align="right">485</td></tr>
+<tr><td>Constants</td><td><code>erdos</code></td><td align="right">7</td><td align="right">12</td><td align="right">10</td><td align="right">17</td><td align="right">19</td><td align="right">22</td><td align="right">15</td><td align="right">25</td><td align="right">26</td></tr>
+<tr><td>Constants</td><td><code>sqrt(2)</code></td><td align="right">6</td><td align="right">9</td><td align="right">9</td><td align="right">13</td><td align="right">13</td><td align="right">16</td><td align="right">14</td><td align="right">16</td><td align="right">19</td></tr>
+<tr><td>Constants</td><td><code>cbrt(2)</code></td><td align="right">8</td><td align="right">13</td><td align="right">13</td><td align="right">20</td><td align="right">18</td><td align="right">23</td><td align="right">21</td><td align="right">23</td><td align="right">24</td></tr>
+<tr><td>Constants</td><td><code>cbrt((9+sqrt(69))/18)+cbrt((9-sqrt(69))/18)</code></td><td align="right">15</td><td align="right">25</td><td align="right">34</td><td align="right">37</td><td align="right">43</td><td align="right">52</td><td align="right">50</td><td align="right">55</td><td align="right">59</td></tr>
+<tr><td>Constants</td><td><code>ln(2)</code></td><td align="right">13</td><td align="right">21</td><td align="right">25</td><td align="right">32</td><td align="right">36</td><td align="right">40</td><td align="right">40</td><td align="right">46</td><td align="right">48</td></tr>
+<tr><td>Constants</td><td><code>log(3,2)</code></td><td align="right">19</td><td align="right">33</td><td align="right">42</td><td align="right">52</td><td align="right">59</td><td align="right">66</td><td align="right">77</td><td align="right">83</td><td align="right">82</td></tr>
+<tr><td>Constants</td><td><code>e^pi</code></td><td align="right">32</td><td align="right">58</td><td align="right">77</td><td align="right">97</td><td align="right">108</td><td align="right">124</td><td align="right">127</td><td align="right">143</td><td align="right">153</td></tr>
+<tr><td>Constants</td><td><code>2^sqrt(2)</code></td><td align="right">37</td><td align="right">70</td><td align="right">89</td><td align="right">114</td><td align="right">126</td><td align="right">146</td><td align="right">151</td><td align="right">167</td><td align="right">182</td></tr>
+<tr><td>Constants</td><td><code>exp(gamma)</code></td><td align="right">170</td><td align="right">314</td><td align="right">428</td><td align="right">550</td><td align="right">640</td><td align="right">697</td><td align="right">760</td><td align="right">821</td><td align="right">948</td></tr>
+<tr><td>Constants</td><td><code>pi^2/6</code></td><td align="right">10</td><td align="right">15</td><td align="right">16</td><td align="right">24</td><td align="right">28</td><td align="right">30</td><td align="right">24</td><td align="right">32</td><td align="right">36</td></tr>
+<tr><td>Constants</td><td><code>zeta(3)</code></td><td align="right">20</td><td align="right">33</td><td align="right">42</td><td align="right">52</td><td align="right">59</td><td align="right">64</td><td align="right">67</td><td align="right">77</td><td align="right">82</td></tr>
+<tr><td>Constants</td><td><code>6/pi^2</code></td><td align="right">10</td><td align="right">16</td><td align="right">18</td><td align="right">26</td><td align="right">29</td><td align="right">33</td><td align="right">27</td><td align="right">35</td><td align="right">40</td></tr>
+<tr><td>Constants</td><td><code>e^(pi*sqrt(163))</code></td><td align="right">55</td><td align="right">62</td><td align="right">81</td><td align="right">104</td><td align="right">118</td><td align="right">133</td><td align="right">138</td><td align="right">155</td><td align="right">170</td></tr>
+<tr><td>Constants</td><td><code>rho</code></td><td align="right">9</td><td align="right">11</td><td align="right">10</td><td align="right">12</td><td align="right">15</td><td align="right">15</td><td align="right">13</td><td align="right">16</td><td align="right">17</td></tr>
+<tr><td>Sequences</td><td><code>thuemorse</code></td><td colspan="9" align="center">0.04</td></tr>
+<tr><td>Sequences</td><td><code>rabbit</code></td><td colspan="9" align="center">0.04–0.05</td></tr>
+<tr><td>Sequences</td><td><code>champernowne</code></td><td colspan="9" align="center">0.38–0.56</td></tr>
+<tr><td>Sequences</td><td><code>primebarcode</code></td><td colspan="9" align="center">0.13–0.14</td></tr>
+<tr><td>Sequences</td><td><code>primegaps</code></td><td colspan="9" align="center">1.46–1.50</td></tr>
+<tr><td>Sequences</td><td><code>dragon</code></td><td colspan="9" align="center">0.18</td></tr>
+<tr><td>Sequences</td><td><code>rudinshapiro</code></td><td colspan="9" align="center">0.15–0.16</td></tr>
+<tr><td>Sequences</td><td><code>kolakoski</code></td><td colspan="9" align="center">0.19–0.21</td></tr>
+<tr><td>Sequences</td><td><code>liouville</code></td><td colspan="9" align="center"><0.01</td></tr>
+<tr><td>Sequences</td><td><code>copelanderdos</code></td><td colspan="9" align="center">0.67–0.82</td></tr>
+<tr><td>Sequences</td><td><code>kempner</code></td><td colspan="9" align="center"><0.01</td></tr>
+<tr><td>Sequences</td><td><code>moserdebruijn</code></td><td colspan="9" align="center">0.31–0.32</td></tr>
+<tr><td>Random and primes</td><td><code>random(seed)</code></td><td colspan="9" align="center">0.30–1.30</td></tr>
+<tr><td>Random and primes</td><td><code>randprime(200, seed)</code></td><td align="right">9.00</td><td align="right">7.00</td><td align="right">9.00</td><td align="right">11</td><td align="right">11</td><td align="right">16</td><td align="right">11</td><td align="right">12</td><td align="right">12</td></tr>
+<tr><td>Random and primes</td><td><code>randprime(300, seed)</code></td><td align="right">7.00</td><td align="right">9.00</td><td align="right">12</td><td align="right">17</td><td align="right">20</td><td align="right">28</td><td align="right">20</td><td align="right">27</td><td align="right">25</td></tr>
+<tr><td>Random and primes</td><td><code>randprime(500, seed)</code></td><td align="right">11</td><td align="right">38</td><td align="right">26</td><td align="right">45</td><td align="right">63</td><td align="right">53</td><td align="right">149</td><td align="right">149</td><td align="right">95</td></tr>
+<tr><td>Random and primes</td><td><code>2^23209-1</code></td><td colspan="9" align="center">4.00–5.00</td></tr>
+<tr><td>Random and primes</td><td><code>2^44497-1</code></td><td colspan="9" align="center">4.00–5.00</td></tr>
+<tr><td>Random and primes</td><td><code>2^86243-1</code></td><td colspan="9" align="center">4.00–6.00</td></tr>
+<tr><td>Random and primes</td><td><code>primorial(145823)+1</code></td><td align="right">9.00</td><td align="right">14</td><td align="right">9.00</td><td align="right">14</td><td align="right">14</td><td align="right">14</td><td align="right">9.00</td><td align="right">13</td><td align="right">13</td></tr>
+<tr><td>Random and primes</td><td><code>primorial(392113)+1</code></td><td align="right">16</td><td align="right">35</td><td align="right">17</td><td align="right">35</td><td align="right">34</td><td align="right">38</td><td align="right">16</td><td align="right">34</td><td align="right">34</td></tr>
+<tr><td>Random and primes</td><td><code>primorial(843301)-1</code></td><td align="right">31</td><td align="right">80</td><td align="right">30</td><td align="right">80</td><td align="right">77</td><td align="right">77</td><td align="right">30</td><td align="right">77</td><td align="right">76</td></tr>
+</table>
 
 **When one function has two methods.** The choice depends on the formula, never on the number of digits asked:
 - **ln of a fraction:** by binary splitting when, once brought between 1/√2 and √2, its gap to 1 has a short numerator (64 bits, about 19 decimal digits): `ln(3)`, `ln(22/7)`, `ln(2^127-1)`. Otherwise every term of the series would carry the long numbers, and the general ln is faster.

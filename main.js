@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1044';
+const VERSION = '0.5.1045';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -1618,7 +1618,7 @@ const PRESETS = {
     f: 'moserdebruijn',
     wiki: 'Moser–de_Bruijn_sequence',
   },
-  // (last: the cards' order the hunts' and Roll's, ρ last of them, see BATTLE_CARDS)
+  // (last: the cards' order the hunts' and Roll's, ρ the last of ℝ's, see DRAWN_CARDS)
   primeConstant: {
     group: 'Constants',
     sym: 'ρ',
@@ -6414,6 +6414,7 @@ const stepLook = (look) => {
 let lifeStart = null; // where a Life start comes from when it is not the number's digits (see setLifeSeed)
 let barTitle = ''; // a walk's title: its number, a creature's name and what it turns by (its loop's link after it, see updateStats)
 function describe(base) {
+  if (!sectionsOf(walk.variant).animBar) return; // (no player to title: Explore's, Bases', see sectionsOf)
   const variant = VARIANTS[walk.variant],
     sym = withIcons(shownSymbol); // (the walk shown's, described once built)
   setLinks($('barNum'), (barTitle = withIcons(shownSymbol)));
@@ -9156,20 +9157,16 @@ function renderNumberPicker(active) {
           return b;
         }),
       );
-      // a drawn card's (draw: Random digits, Random prime) wide button under its group: the card picked's, none of the group
-      // picked the first's (Random digits); another draw at each click
-      const drawn = ids.includes(active) ? [active] : ids;
-      const draws = drawn
-        .filter((id) => PRESETS[id].draw)
-        .slice(0, 1)
-        .map((id) => {
-          const b = document.createElement('button');
-          b.className = 'wide';
-          b.innerHTML = `${icon('dice')} ${PRESETS[id].name}`;
-          b.title = 'Another draw'; // (an action: the card picked shows lit, never this button)
-          b.addEventListener('click', () => pick(id));
-          return b;
-        });
+      // a drawn card's wide button under its group, the card picked (Random prime): another draw at each click; Random
+      // digits' none, ⚄ Digits in every tab (see numberDraws)
+      const draws = (ids.includes(active) && PRESETS[active].draw && active !== 'random' ? [active] : []).map((id) => {
+        const b = document.createElement('button');
+        b.className = 'wide';
+        b.innerHTML = `${icon('dice')} ${PRESETS[id].name}`;
+        b.title = 'Another draw'; // (an action: the card picked shows lit, never this button)
+        b.addEventListener('click', () => pick(id));
+        return b;
+      });
       box.append(grid, ...draws);
       if (group === 'Random and primes') {
         numberTip($('mersenneRow'), 'mersenne'); // (a prime's menu: its card's tooltip)
@@ -9549,6 +9546,50 @@ function numberDigitsIn(bases) {
       waitEnd('numberBase');
       if (!$('numberPreview').hidden) showNumber();
     });
+}
+
+/* ---- 4.7b The numbers drawn ------------------------------------------------------------------ */
+// The numbers drawn, one pool: a battle's hunt and Roll its cards and roots, Life's Formula hunt its fractions and roots
+// (their digits made at once, see exactDigits), Surprise me! any (see drawAnyNumber). Its cards each named (one added later
+// drawn once written here), the PRESETS' order: ℝ's but gamma, catalan and exp(gamma) (slow: see the README's table by
+// base), then Random digits, its seed fixed (a hunt's numbers replayed by their formulas); no prime (an integer's digits
+// end in 0s, see the README: a prime of its menu's too short for a walk or a grid)
+const DRAWN_CARDS = [
+  ...['pi', 'e', 'phi', 'erdos', 'thuemorse', 'rabbit', 'sqrt2', 'cbrt2', 'plastic', 'ln2', 'fifth', 'epi'],
+  ...['gelfondSchneider', 'basel', 'zeta3', 'coprime', 'ramanujan', 'champernowne', 'primeBarcode', 'primeGaps'],
+  ...['dragon', 'rudinshapiro', 'kolakoski', 'liouville', 'copelanderdos', 'kempner', 'moserdebruijn', 'primeConstant'],
+]
+  .map((id) => PRESETS[id].f)
+  .concat('random(1)');
+// its exact numbers: the fractions in their lowest terms, q from 2 to 999, q by q then p by p (1/2, 1/3, 2/3, 1/4, 3/4…:
+// 303,791), and the roots √n, n from 2 to 9,999, no square (9,900)
+const DRAWN_FRACTIONS = [];
+for (let q = 2; q <= 999; q++) for (let p = 1; p < q; p++) if (gcd(p, q) === 1) DRAWN_FRACTIONS.push(`${p}/${q}`);
+const DRAWN_ROOTS = Array.from({ length: 9998 }, (_, i) => i + 2)
+  .filter((n) => !Number.isInteger(Math.sqrt(n)))
+  .map((n) => `sqrt(${n})`);
+// one of a list's items at random
+const randomOf = (a) => a[Math.floor(Math.random() * a.length)];
+// a number of the whole pool: its kind first, a card, a fraction or a root, a third each (else a fraction 97 times in 100)
+const drawAnyNumber = () => randomOf(randomOf([DRAWN_CARDS, DRAWN_FRACTIONS, DRAWN_ROOTS]));
+// an exact number's first n digits in base b (p/q, sqrt(r)), its whole part's first (none for 0), made on the page at once:
+// a fraction by long division, a root by one integer root (see iroot); a battle's workers' too (no RegExp: see workerParts)
+function exactDigits(f, base, n) {
+  if (f.startsWith('sqrt('))
+    return typedOf(
+      Uint8Array,
+      digitString(iroot(BigInt(f.slice(5, -1)) * BigInt(base) ** BigInt(2 * n), 2), base).slice(0, n),
+      (c) => DIGIT_SYMBOLS.indexOf(c),
+    );
+  const [p, q] = f.split('/').map(Number),
+    digits = new Uint8Array(n);
+  let i = wholeDigitsInto(digits, 0, Math.floor(p / q), base);
+  for (let rest = p % q; i < n; i++) {
+    rest *= base;
+    digits[i] = Math.floor(rest / q);
+    rest %= q;
+  }
+  return digits;
 }
 
 /* ==============================================================================================
@@ -10523,8 +10564,8 @@ NAV.elementarySquares = ['Elementary', NAV.lifeSquares[1], NAV.lifeSquares[2], '
 // All: every one (numberBase 'all')
 const NUMBER_BASES = Array.from({ length: 63 }, (_, k) => k + 2); // (2 to 64)
 let numberBase = LINK_DEFAULTS.numberBase;
-VARIANTS.basesNumber = { bases: true, where: 'a number written in a base' }; // (its base Base's, see numberBase)
-NAV.basesNumber = ['Bases', '', '', '', ''];
+VARIANTS.bases = { bases: true, where: 'a number written in a base' }; // (its base Base's, see numberBase)
+NAV.bases = ['Bases', '', '', '', ''];
 const MODE_TABS = [
   ['Life', 'glider', 'Cells born and dying by their neighbours, generation after generation'],
   ['Walk', 'compass', "A path, each step the number's next digit"],
@@ -22423,8 +22464,8 @@ function battleAreas(P) {
 /* ---- 7.6c Hunting the longest battles ----------------------------------------------------- */
 /* A battle's hunt (under its numbers): battles fought one after another at the surface, size and digits shown, until
  * stopped, each set once; what it varies, its switches over it (huntVary): Formulas, as many numbers as walkers (Duel
- * 2, Trio 3) drawn at random, the Number cards' reals and sequences (but Random) and the square roots of Life's Formula
- * hunt (√2 to √9999, see DRAWN_ROOTS; no fraction, whose digits go round), else the numbers in the fields; Starts, the
+ * 2, Trio 3) drawn at random, the cards and the roots of the numbers drawn (see DRAWN_CARDS; no fraction, whose digits
+ * go round), else the numbers in the fields; Starts, the
  * start picked at random (Symmetric: its number; Random: its draw; Centred: nothing to vary, all its centres alike), else
  * the start shown. What it ranks, its tabs under them (HUNT_RANKS): Longest, two lists apart, the battles ended (see
  * battleWinner), the 8 longest, and those still on when the digits end (at least as long: ≥), the first 8; Even lands,
@@ -22432,9 +22473,6 @@ function battleAreas(P) {
  * Latest first stop, one list, the 8 whose first walker to stop (or die) does so the latest, none stopping the best
  * (walkers packed apart: in Land no collision, none touching another). Each card plays its battle again, its numbers
  * and its start. */
-const BATTLE_CARDS = Object.values(PRESETS)
-  .filter((p) => ['Constants', 'Sequences'].includes(p.group) && typeof p.f === 'string')
-  .map((p) => p.f);
 const huntVary = { formulas: false, starts: false };
 // its rankings: [picture, name, tooltip, the button's words, a battle's score (none: Longest's two lists)]
 // how rare a score is among all the starts a hunt tried (scores): its place from the best over their count (the best of 30
@@ -22563,11 +22601,6 @@ const battleHuntKey = () =>
     huntVary.formulas || BATTLE_FORMULAS.map((id) => $(id).value).join(), // (its numbers, each in its field: it draws their starts' order, never in its key, see startsOrder)
     huntStarts() || `${startNo()}|${battleSeed}|${startsOrder(walkTeams)}`, // (Starts off: the starts shown, in their order)
   ].join('|'); // (what its battles are fought at: what it does not vary; a result played keeps it, see playBattle)
-// √r's first n digits in base b, its integer part first (on the page: one integer root, as numberSeed's)
-const rootDigits = (r, base, n) =>
-  typedOf(Uint8Array, digitString(iroot(BigInt(r) * BigInt(base) ** BigInt(2 * n), 2), base).slice(0, n), (c) =>
-    DIGIT_SYMBOLS.indexOf(c),
-  );
 // The hunt's battles played in workers, one a core but the page's (the page draws their numbers and starts, 1 ms; a battle,
 // 30 ms at size 32): each made of the page's own code (see workerUrl: a rule changed, changed in them), set once to the
 // surface, its grid or cells, its walk's acts, the way, base and digits (the cards' made, the roots' made there), then sent
@@ -22583,7 +22616,7 @@ function battleWorkerMain() {
       return;
     }
     const { g, alongEdges, pen, base, n, cards, fixed, S } = game,
-      digits = fixed ?? m.fs.map((f) => cards.get(f) ?? rootDigits(Number(f.slice(5, -1)), base, n)); // (the shown numbers: each its walker's, their starts dealt in the order drawn, see placed)
+      digits = fixed ?? m.fs.map((f) => cards.get(f) ?? exactDigits(f, base, n)); // (the shown numbers: each its walker's, their starts dealt in the order drawn, see placed)
     postMessage({ id: m.id, ...huntScore(battlePlayer(g, alongEdges, S, m.placed, digits, pen)) });
   };
 }
@@ -22621,7 +22654,7 @@ async function startBattleHunt() {
     K = walkTeams,
     alongEdges = !!variant.edges,
     way = startsWayNow();
-  const numbers = [...BATTLE_CARDS, ...DRAWN_ROOTS],
+  const numbers = [...DRAWN_CARDS, ...DRAWN_ROOTS],
     N = numbers.length;
   const starts = huntStarts() ? huntStartPlaces() : 1;
   // the numbers' orders, A's place first: where the walkers start as one group's images (Symmetric, Centred), K orders turned round
@@ -22636,7 +22669,7 @@ async function startBattleHunt() {
   renderBattleHunt(); // (its button Stop at once, as Life's hunt: whatever it varies)
   // the cards' digits first, once (a worker each, cached as A's); the roots' made as they are drawn
   if (huntVary.formulas)
-    for (const f of BATTLE_CARDS) {
+    for (const f of DRAWN_CARDS) {
       const F = formulaOf(f);
       const status = (p) => {
         battleHunt.status = `Computing ${F.sym}… ${Math.floor(100 * p)} %`;
@@ -22653,7 +22686,7 @@ async function startBattleHunt() {
     g = walk.surface,
     { head, frac } = digitsInUse(),
     shownFs = BATTLE_FORMULAS.slice(0, K).map((id) => $(id).value);
-  const cards = new Map(BATTLE_CARDS.map((f) => [f, knownDigits(formulaOf(f), base, n)]));
+  const cards = new Map(DRAWN_CARDS.map((f) => [f, knownDigits(formulaOf(f), base, n)]));
   const shownDigits = (f, s) => (s ? knownDigits(formulaOf(f), base, n) : Uint8Array.from([...head, ...frac]));
   // the next battle not fought yet: its numbers and its start (none left: null)
   let id = 0,
@@ -22840,7 +22873,7 @@ function renderBattleHunt() {
   $('battleHuntBtn').dataset.limits = [
     `Each battle up to ${formatNumber(digitsNeeded())} steps (${STEPS_GLYPH}, the length asked)`,
     huntVary.formulas &&
-      `Numbers: the ${BATTLE_CARDS.length} cards and the roots √n, n up to 9,999 (${formatNumber(BATTLE_CARDS.length + DRAWN_ROOTS.length)})`,
+      `Numbers: the ${DRAWN_CARDS.length} cards and the roots √n, n up to 9,999 (${formatNumber(DRAWN_CARDS.length + DRAWN_ROOTS.length)})`,
     huntStarts() &&
       huntStartPlaces() > 1 &&
       (startsWayNow() === 'symmetric'
@@ -33232,7 +33265,7 @@ function huntRuns(L, { cells, copies, all, choices, nth }, cap, goal, report) {
     for (const [t, k] of cells) if (Math.random() < density) s[t] = k; // (alive in its colour: one colour's, 1; never a dying state, see numberBaseOf)
     for (let k = 1; k <= K; k++) {
       const mine = cells.filter((c) => c[1] === k);
-      if (mine.length && !mine.some(([t]) => s[t] === k)) s[mine[Math.floor(Math.random() * mine.length)][0]] = k;
+      if (mine.length && !mine.some(([t]) => s[t] === k)) s[randomOf(mine)[0]] = k;
     }
     return copy(s);
   };
@@ -33295,7 +33328,7 @@ function huntRuns(L, { cells, copies, all, choices, nth }, cap, goal, report) {
   const nextSeed = () => {
     if (all) return made < all ? (nth ? nth(made++) : choices ? nthPick(made++) : nthSeed(made++)) : null; // (Formula: its numbers, nth's)
     if (!top.length || made++ % 3 === 0) return choices ? randomPick() : randomSeed();
-    const base = top[Math.floor(Math.random() * top.length)];
+    const base = randomOf(top);
     if (choices) {
       const pick = base.pick.slice(),
         c = Math.floor(Math.random() * choices.length); // (a team's: Newcomer's none)
@@ -33304,7 +33337,7 @@ function huntRuns(L, { cells, copies, all, choices, nth }, cap, goal, report) {
     }
     const seed = base.seed.slice(),
       swap = Math.random() < 0.5,
-      any = () => cells[Math.floor(Math.random() * cells.length)];
+      any = () => randomOf(cells);
     for (let m = 1 + Math.floor(Math.random() * 3); m > 0; m--) {
       if (!swap) {
         const [t, k] = any();
@@ -34686,13 +34719,8 @@ const huntOwn = () => {
     });
   return own;
 }; // (each cell's colour: its part's; one colour, none)
-// (the numbers, each once, each its own digits: the fractions in their lowest terms, q by q then p by p (1/2, 1/3, 2/3, 1/4,
-// 3/4…: 303,791), then the roots; number k of them all through a stride prime to their count, the hunt's order mixed)
-const DRAWN_FRACTIONS = [];
-for (let q = 2; q <= 999; q++) for (let p = 1; p < q; p++) if (gcd(p, q) === 1) DRAWN_FRACTIONS.push(`${p}/${q}`);
-const DRAWN_ROOTS = Array.from({ length: 9998 }, (_, i) => i + 2)
-  .filter((n) => !Number.isInteger(Math.sqrt(n)))
-  .map((n) => `sqrt(${n})`);
+// (the numbers, each once: the fractions, then the roots (see DRAWN_FRACTIONS); number k of them all through a stride prime
+// to their count, the hunt's order mixed)
 const DRAWN = DRAWN_FRACTIONS.length + DRAWN_ROOTS.length;
 const nthNumber = (k) => {
   const j = (k * 104729) % DRAWN;
@@ -34703,29 +34731,8 @@ const NUMBER_DRAWN = /^(\d+)\/(\d+)$|^sqrt\((\d+)\)$/; // (p/q, sqrt(n): a link'
 const NUMBER_START_BASE = 2; // (a Life start's number, Digits' or Formula's, laid in base 2: alive or dead, a colour each its part's)
 function numberSeed(x, own) {
   const n = walk.life.seed.length,
-    B = NUMBER_START_BASE,
-    digits = new Uint8Array(n),
-    seed = new Uint8Array(n),
-    [, p, q, root] = NUMBER_DRAWN.exec(x);
-  if (root) {
-    const d = iroot(BigInt(root) * BigInt(B) ** BigInt(2 * n), 2).toString(B);
-    for (let i = 0; i < n; i++) digits[i] = parseInt(d[i], B);
-  } // (√n × Bⁿ, whole: its whole part's digits, then n more)
-  else {
-    // (its whole part's digits, if any, then its others by long division)
-    const whole = Math.floor(Number(p) / Number(q)),
-      lead = whole ? [...whole.toString(B)].map((c) => parseInt(c, B)) : [];
-    for (let i = 0, r = Number(p) % Number(q); i < n; i++) {
-      if (i < lead.length) {
-        digits[i] = lead[i];
-        continue;
-      }
-      r *= B;
-      digits[i] = Math.floor(r / Number(q));
-      r %= Number(q);
-    }
-  }
-  digitsOn(seed, digits);
+    seed = new Uint8Array(n);
+  digitsOn(seed, exactDigits(x, NUMBER_START_BASE, n));
   const sym = startSymmetry();
   if (sym !== 'none') for (let t = 0; t < n; t++) if (firstCopy(t, sym) !== t) seed[t] = 0; // (its first copies only, the others theirs, as Wild's soup: see symmetricStart)
   if (lifeParts() > 1) paintOwn(seed, own);
@@ -45509,12 +45516,33 @@ for (const [low, top, label] of [
   $('primorialP').append(group);
 }
 $('primorialP').value = '392113,1';
-// A menu choice, or a new value in its helper menu, writes its formula
-const pickPreset = (id) => {
-  $('formula').value = presetFormula(id);
-  pickNumber($('formula').value, tabVariant());
+// a formula picked: written in Formula, its number computed, framed
+const pickFormula = (f) => {
+  $('formula').value = f;
+  pickNumber(f, tabVariant());
   computeFramed();
 };
+// A menu choice, or a new value in its helper menu, writes its formula
+const pickPreset = (id) => pickFormula(presetFormula(id));
+// ⚄ All, ⚄ Digits, under the cards in every tab: a number of the pool (see drawAnyNumber), or Random digits' new draw; the
+// tab shown kept (see renderNumberPicker)
+$('numberDraws').append(
+  tile({
+    id: 'drawAll',
+    row: true,
+    pic: icon('dice'),
+    text: 'All',
+    title:
+      'A number drawn: a card, a fraction or a root, a third of the time each. The cards: ℝ’s constants and sequences, and Random digits; the fractions p/q, q up to 999; the roots √n, n up to 9,999. Left out: γ, Catalan’s G and e^γ, slow (up to a second for 50,000 digits), and the primes, whose digits end in 0s',
+  }),
+  tile({ id: 'drawDigits', row: true, pic: icon('dice'), text: 'Digits', title: PRESETS.random.detail }),
+);
+const pickDrawn = (f) => {
+  numberShown = presetOf(f).id;
+  pickFormula(f);
+};
+$('drawAll').addEventListener('click', () => pickDrawn(drawAnyNumber()));
+$('drawDigits').addEventListener('click', () => pickDrawn(presetFormula('random')));
 $('mersenneP').addEventListener('change', () => pickPreset('mersenne'));
 $('primorialP').addEventListener('change', () => pickPreset('primorial'));
 // The theme: a switch, Light on, Dark off (its picture and name the theme shown), kept in this browser once clicked; at a
@@ -45945,58 +45973,53 @@ function shareView(b) {
   copyFlash(b, pageLink());
 }
 $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // (the header's, left of the length)
-// Surprise me!: a random Life or Walk, as the menu's graph knows it (see choicesAt): its tab, then a few of its clicks at
-// random, each one the menu offers there (none greyed), Display's settings never, a walk along the edges of a 3D solid's
-// grid (no cells, no 2D, no Lattice; Life's spaces all), played (see clickPath); its size then one of those within SURPRISE_CELLS (neither huge nor too small to
-// see), a surface's or the plane's; its teams; a Life its start a hunt's or its digits (SURPRISE_STARTS); then played
-const SURPRISE_CELLS = [2000, 40000],
-  SURPRISE_STARTS = ['start:random', 'start:digits'];
+// Surprise me!: a random Life or Walk, opened as a link is (see applySetup), Display's settings never: its variant (a walk's
+// along the edges of a 3D solid's grid, a Life's on any of its spaces), a number of the pool (see drawAnyNumber), a size within
+// SURPRISE_CELLS (neither huge nor too small to see), a walk Solo or a battle half the time each, a Life's teams among
+// those its shape allows, its start a soup or its digits; then played
+const SURPRISE_CELLS = [2000, 40000];
 async function surprise() {
-  const pick = (a) => a[Math.floor(Math.random() * a.length)],
-    mode = pick(['Life', 'Walk']),
-    path = [];
-  let s = setupNow();
-  for (let k = 0; k < 8; k++) {
-    const there = choicesAt(s).filter(
-        ([key, to]) =>
-          !k
-            ? key === `mode:${mode}`
-            : k === 7
-              ? SURPRISE_STARTS.includes(key)
-              : !/^(mode|look):/.test(key) && // (Display's looks never)
-                (!key.startsWith('start:') || SURPRISE_STARTS.includes(key)) &&
-                !(mode === 'Walk' && (VARIANTS[to.w].cells || NAV[to.w][1] !== '3D solids')), // (from cells or another space: its first click out)
+  const fits = (n) => n >= SURPRISE_CELLS[0] && n <= SURPRISE_CELLS[1],
+    walking = Math.random() < 0.5,
+    battle = walking && Math.random() < 0.5,
+    number = drawAnyNumber();
+  for (let tries = 0; tries < 20; tries++) {
+    const w = randomOf(
+        Object.keys(NAV).filter((u) =>
+          walking ? NAV[u][0] === 'Walk' && NAV[u][1] === '3D solids' && !VARIANTS[u].cells : NAV[u][0] === 'Life',
+        ),
       ),
-      click = pick(there);
-    if (!click) continue; // (its tab already; a walk, no start)
-    path.push(click);
-    s = click[1];
-  } // (its last click a Life's start, a hunt's or its digits)
-  clickPath(path);
-  const v = VARIANTS[tabVariant()],
-    fits = (n) => n >= SURPRISE_CELLS[0] && n <= SURPRISE_CELLS[1];
-  if (v.plane && v.life) {
-    const sides = planeSides(planeKind(v.plane)).filter((f) => fits(planeCells(f)));
-    if (sides.length) {
-      cellsAsked = planeCells(pick(sides));
-      compute();
-    }
-  } else if (v.surface) {
-    const kind = surfaceOf(v),
-      sizes = sizesOf(kind, v).filter((f) => fits(SURFACES[kind].tiles(f)));
-    if (sizes.length) {
-      $('gridSizeField').value = pick(sizes);
-      sizeChanged();
-    }
-  } // (a walk on the infinite plane: no size)
-  // its teams, out of the graph (see OFF_GRAPH): one of those their tiles allow at its size, as their whyNot says
-  const w = tabVariant(),
-    field = v.life ? 'lifeTeams' : walkTeamsHere(w) ? 'teams' : null,
-    k = field && pick(TEAM_COUNTS.filter((k) => !(v.life ? lifeTeamsWhyNot(k, w) : teamsWhyNot(k, w))));
-  if (k) clickPath([[`${field}:${k}`]]);
-  if (waits.size) await whenBuilt(); // (its build on its way, see compute's buildShown)
-  seekTo(0); // (a walk shown whole: from its start)
-  play(true);
+      v = VARIANTS[w],
+      kind = !v.plane && surfaceOf(v),
+      size = randomOf(
+        v.plane
+          ? planeSides(planeKind(v.plane)).filter((f) => fits(planeCells(f)))
+          : sizesOf(kind, v).filter((f) => fits(SURFACES[kind].tiles(f))),
+      ),
+      teams = walking
+        ? battle
+          ? randomOf(TEAM_COUNTS.filter((k) => k > 1 && !teamsWhyNot(k, w, size)))
+          : 1
+        : randomOf(TEAM_COUNTS.filter((k) => !lifeTeamsWhyNot(k, w, size, lifeRuleAt(lifeRuleAsked(), w)))); // (its shape's rule)
+    if (size === undefined || !teams) continue; // (none fits: another variant)
+    const start = walking
+      ? {}
+      : randomOf([
+          { popStart: 'random', popDraw: `30.${1 + Math.floor(Math.random() * 999)}` },
+          { popStart: 'digits' },
+        ]);
+    applySetup({
+      ...variantWords(w),
+      [walking ? 'walkNumberA' : 'popNumber']: number,
+      gridSize: size,
+      teams,
+      ...start,
+    });
+    await whenBuilt();
+    seekTo(0); // (a walk shown whole: from its start)
+    play(true);
+    return;
+  }
 }
 $('surpriseMe').addEventListener('click', surprise);
 // Draw it: the generation shown as the cells drawn, in Draw (there already: an edit, Undo's; else Draw opened with them, Undo
@@ -46570,7 +46593,7 @@ BATTLE_FORMULAS.forEach((id, s) =>
   }),
 );
 $('battleHuntBtn').addEventListener('click', () => (battleHunt.run ? stopBattleHunt() : startBattleHunt()));
-// Random (under the battle's ways): as many numbers as walkers, each another, drawn from the hunt's (BATTLE_CARDS, DRAWN_ROOTS), fought
+// Random (under the battle's ways): as many numbers as walkers, each another, drawn from the hunt's (DRAWN_CARDS, DRAWN_ROOTS), fought
 $('battleNumbers').append(
   tile({ id: 'battleFirsts', row: true, title: 'Each walker back to its first number' }),
   tile({
@@ -46579,15 +46602,15 @@ $('battleNumbers').append(
     pic: icon('dice'),
     text: 'Roll',
     title:
-      "As many numbers as walkers drawn at random from the hunt's (the Number cards' reals and sequences, √2 to √9999), fought here",
+      "As many numbers as walkers drawn at random from the hunt's (the Number cards but the slowest and the primes, √2 to √9999), fought here",
   }),
 ); // (a battle's row tiles, see tile's row)
 $('battleFirsts').addEventListener('click', () => playBattle(battleFirsts()));
 $('battleRandom').addEventListener('click', () => {
-  const numbers = [...BATTLE_CARDS, ...DRAWN_ROOTS],
+  const numbers = [...DRAWN_CARDS, ...DRAWN_ROOTS],
     fs = [];
   while (fs.length < walkTeams) {
-    const f = numbers[Math.floor(Math.random() * numbers.length)];
+    const f = randomOf(numbers);
     if (!fs.includes(f)) fs.push(f);
   }
   playBattle(fs);

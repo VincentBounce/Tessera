@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1054';
+const VERSION = '0.5.1055';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6685,7 +6685,7 @@ function syncDefaults(w = tabVariant()) {
   if (!changed) return;
   needsFull = true;
   updateDisplayMenu(); // (the Display box as its settings now are: every tile and row, Trail's too)
-  debugTuning(); // (the debug panel: the mode's numbers)
+  if (devPage) debugTuning(); // (the debug panel: the mode's numbers)
 }
 // a setting's default for variant w: its tab's, else all's, or by the variant
 const defaultOf = (key, w) => {
@@ -6774,7 +6774,7 @@ function updateDisplayMenu() {
     cut: 'cutRow',
   };
   for (const [item, id] of Object.entries(rows)) $(id).hidden = !shows(item, tabVariant());
-  debugTuning(); // (the debug panel, Life's)
+  if (devPage) debugTuning(); // (the debug panel, Life's)
   // Heatmap of visits and Digits instead of a list of colours, on cells only (Digits in 2D only;
   // a spiral marks its cells, each once: both greyed out)
   const variant = VARIANTS[tabVariant()];
@@ -7008,7 +7008,7 @@ function renderHeadTiles() {
     (k) => {
       $('shine').value = k;
       needsFull = true;
-      debugTuning(); // (the debug panel: this mode's numbers)
+      if (devPage) debugTuning(); // (the debug panel: this mode's numbers)
     },
   );
 }
@@ -30373,7 +30373,7 @@ const choiceTabs = (field, list, now, pick, whyNot, then) =>
 // Teams, Life's and a walk's alike (its own: see walkTeamTiles)
 function renderTeams() {
   const w = tabVariant();
-  debugTuning(); // (the debug panel's Solo or battle)
+  if (devPage) debugTuning(); // (the debug panel's Solo or battle)
   const zones = lifeTeams > 1 && walk.life && walk.variant === w ? zoneShapeOf(lifeTeams) : null, // (the walk shown's, built)
     cut = PART_CHOICES.torusCut,
     cutNow = cut.now(),
@@ -45597,14 +45597,6 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   paletteChanged();
 }
-// The debug panel (debug.js) over the 3D view wherever Cells shows (Life, a walk on a surface), Solo or a battle: the numbers of Cells'
-// mode shown (see SHINE_LIGHT, shineLightOf), and the battles' colours: in Solo, a pick the live cell's colour (the theme's palette's, till the page
-// is opened again), in a battle the teams' shown
-const ALIVE_FIRST = { dark: PALETTES.dark.alive, light: PALETTES.light.alive }; // (the live cell's colours as the palettes have them)
-// the debug panel open (Credits › Actions' switch, or D) and its tab: Cells (wherever Cells shows) or Light
-// (a 3D view), the first allowed where the tab picked has nothing to tune
-let debugOpen = false,
-  debugTab = 'Shine';
 // A walk's line glowing (Display › Shine › Glow, its numbers in the debug panel's Shine): its light blurred round it by LED's
 // halo (see gpuHalo), on the edges only, in 2D and on a surface; share: its light's, reach: its blurs (1 to 4, wider)
 const lineGlow = { share: 0.3, reach: 2 };
@@ -45626,122 +45618,9 @@ const debugSwitch = tile({
   text: 'Debug panel',
   toggle: true,
   title: "Numbers tried by eye: Display › Shine's light and Glow, the live cell's colour, a 3D view's glint",
-  click: () => {
-    debugOpen = !debugOpen;
-    setTile(debugSwitch, { on: debugOpen });
-    debugTuning();
-  },
+  click: () => setTile(debugSwitch, { on: devPage && debugToggle() }), // (see debug.js)
 });
 debugSwitch.hidden = !devPage; // (the dev's page only)
-// the debug panel's tabs, each greyed where it has nothing to tune (allowed: true where it has)
-const DEBUG_TABS = [
-  ['Shine', (w) => shows('shine', w)], // (Display › Shine: their light's numbers, the live cell's colour; Glow's)
-  ['Light', (w) => shows('glint', w)], // (a 3D view's light: its glint)
-];
-function debugTuning() {
-  if (!devPage) return;
-  const w = tabVariant(),
-    allowed = DEBUG_TABS.filter(([, allows]) => allows(w)).map(([name]) => name);
-  if (!debugOpen) return debugPanel(null);
-  const tab = allowed.includes(debugTab) ? debugTab : allowed[0],
-    tabs = textTabs(
-      DEBUG_TABS.map(([name, allows]) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = name;
-        b.disabled = !allows(w);
-        b.classList.toggle('active', name === tab);
-        b.addEventListener('click', () => {
-          debugTab = name;
-          debugTuning();
-        });
-        return b;
-      }),
-    );
-  // (none allowed: its tabs greyed)
-  if (!allowed.length) return debugPanel({ key: 'none', tabs, title: '', numbers: {}, onNumbers() {} });
-  if (tab === 'Light')
-    return debugPanel({
-      key: `light|${SCOPE_PARTS.tab(tabVariant())}|${allowed}`, // (its mode's default, again at each tab: see syncDefaults)
-      tabs,
-      title: 'Light › Glint',
-      numbers: glintTuning,
-      firsts: { glint: defaultOf('glint', w) },
-      onNumbers: () => (needsFull = true),
-      note: '0: in each tile’s own colour, never past it; 1: white added on it',
-      controls: [
-        tile({
-          text: 'Side light',
-          toggle: true,
-          on: $('light').checked,
-          click: (e) => {
-            $('light').checked = !$('light').checked;
-            $('light').dispatchEvent(new Event('change'));
-            setTile(e.currentTarget, { on: $('light').checked });
-          },
-        }),
-      ], // (Display's tile once, out of its view's switches: see VIEW_TILES)
-    });
-  // (the Shines tried: picked here, out of Display › Shine)
-  const trials = textTabs(
-    SHINES.slice(SHINES_SHOWN).map(([name], j) =>
-      tile({
-        text: name,
-        on: shineNow() === SHINES_SHOWN + j,
-        whyNot: lampWhyNot,
-        click: () => {
-          $('shine').value = SHINES_SHOWN + j;
-          needsFull = true;
-          debugTuning();
-        },
-      }),
-    ),
-  );
-  if (SHINES[shineNow()][0] === 'Glow')
-    return debugPanel({
-      key: `glow|${allowed}`, // (its tabs as they are greyed)
-      tabs,
-      title: 'Shine › Glow',
-      showsDrawer: true,
-      numbers: lineGlow,
-      onNumbers: () => (needsFull = true),
-      controls: [trials],
-    });
-  const theme = themeName(),
-    solo = lifeTeams === 1,
-    lights = shineLightNow(), // (Solo on a light page its own)
-    lightColour = { Panel: 'panelColour', Debug: 'debugColour' }[SHINES[shineNow()][0]], // (Panel, Debug: a pick its light's colour, the cell's left as it is)
-    sizes = ringFamily(w) === 'klein' && kleinForm().sizes; // (a Klein bottle's shape with sizes to tune)
-  debugPanel({
-    key: `${theme}|${solo}|${shineNow()}|${sizes && shapeOn('klein')}|${allowed}`, // (its shape's sizes kept as they slide; its tabs as they are greyed)
-    tabs,
-    title: `Shine › ${SHINES[shineNow()][0]}`, // (the mode whose numbers it shows)
-    showsDrawer: true,
-    numbers: lights,
-    shown: shineLightOf(SHINES[shineNow()][0]),
-    shared: ['shineBody', 'shineSky', 'shineDarkInk'], // (every lit mode's)
-    signed: ['debugMiddle'], // (below 0: its middle dark)
-    onNumbers: rebuildGpuView,
-    colours: [ALIVE_FIRST[theme], '#ffffff', ...LIFE_COLOURS],
-    picked: lightColour ? lights[lightColour] : PALETTES[theme].alive,
-    onPick: !solo
-      ? null
-      : lightColour
-        ? (c) => {
-            lights[lightColour] = c;
-            rebuildGpuView();
-          }
-        : (c) => {
-            PALETTES[theme].alive = c;
-            paletteChanged();
-          },
-    controls: [trials],
-    note: !solo
-      ? 'The battles’ colours, the teams’'
-      : `A colour: ${lightColour ? 'its light' : 'the live cell’s'}, till the page is opened again`,
-    more: sizes && { title: `Klein bottle › ${KLEIN_SHAPES[shapeOn('klein')][0]}`, numbers: sizes, onNumbers: compute }, // (its shape's sizes, its meshes kept by them: see kleinShapeKey)
-  });
-}
 // the theme's palette read again (a theme, or a colour of it changed: see debugTuning) and everything drawn in it
 function paletteChanged() {
   setPalette(themeName());

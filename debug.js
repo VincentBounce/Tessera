@@ -55,6 +55,16 @@ const DEBUG_STYLE = `
 // the function that drew the view last, its Shine mode with it, each writing its name as it draws (main.js's gpuPlane,
 // gpuSurface, gpuLatticeWalk)
 const debugFirst = new WeakMap(); // (each numbers object's values as it came first: its sliders' ranges, Reset's values)
+// a button of the panel's, a word or two
+function debugButton(words, title, click) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'debug-button';
+  b.textContent = words;
+  b.title = title;
+  b.addEventListener('click', click);
+  return b;
+}
 function debugPanel(spec) {
   let panel = document.getElementById('debugPanel');
   if (!spec) {
@@ -95,23 +105,7 @@ function debugPanel(spec) {
   const firstOf = (o) => (debugFirst.has(o) ? debugFirst.get(o) : debugFirst.set(o, { ...o }).get(o)),
     first = firsts ?? firstOf(numbers);
   panel.replaceChildren();
-  // its buttons, a word each: Camera first, over its tabs and a line, then the others under the sliders
-  const button = (words, title, click) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'debug-button';
-    b.textContent = words;
-    b.title = title;
-    b.addEventListener('click', click);
-    panel.append(b);
-  };
-  button('Camera', 'The view’s angle copied, as main.js sets it again: Object.assign(camera, …)', (e) =>
-    copyFlash(
-      e.currentTarget,
-      `Object.assign(camera, ${JSON.stringify({ r: camera.r, u: camera.u, v: camera.v }, (k, x) => (typeof x === 'number' ? +x.toFixed(4) : x))})`,
-    ),
-  ); // (the solid turns not: a drag or a spin turns the camera round it, see rotateView)
-  panel.append(document.createElement('hr'));
+  const button = (...made) => panel.append(debugButton(...made)); // (its buttons under the sliders)
   if (tabs) panel.append(tabs);
   const head = document.createElement('h4');
   head.textContent = title;
@@ -166,24 +160,27 @@ function debugPanel(spec) {
     slider(name);
   }
   let pickedNow = picked; // (the colour picked, as Copy copies it)
-  button('Reset', 'Every number back to its first value', () => {
-    Object.assign(numbers, first);
-    onNumbers();
-    if (more) {
-      Object.assign(more.numbers, firstOf(more.numbers));
-      more.onNumbers();
-    }
-    panel.dataset.key = '';
-    debugPanel(spec);
-  });
-  button('Copy', 'The numbers shown and the colour picked, copied as JSON', () =>
-    navigator.clipboard.writeText(
-      JSON.stringify({
-        [title]: { ...Object.fromEntries(shown.map((name) => [name, numbers[name]])), colour: pickedNow },
-        ...(more && { [more.title]: { ...more.numbers } }),
-      }),
-    ),
-  );
+  if (shown.length) {
+    // (Reset and Copy: numbers to put back or copy only)
+    button('Reset', 'Every number back to its first value', () => {
+      Object.assign(numbers, first);
+      onNumbers();
+      if (more) {
+        Object.assign(more.numbers, firstOf(more.numbers));
+        more.onNumbers();
+      }
+      panel.dataset.key = '';
+      debugPanel(spec);
+    });
+    button('Copy', 'The numbers shown and the colour picked, copied as JSON', () =>
+      navigator.clipboard.writeText(
+        JSON.stringify({
+          [title]: { ...Object.fromEntries(shown.map((name) => [name, numbers[name]])), colour: pickedNow },
+          ...(more && { [more.title]: { ...more.numbers } }),
+        }),
+      ),
+    );
+  }
   if (colours.length) {
     const row = document.createElement('div');
     row.className = 'debug-colours';
@@ -239,12 +236,14 @@ function debugPanel(spec) {
 // the tooltips of the controls main.js puts in the panel, by their words, and why its tabs are greyed: here, the dev's page's
 // only (none in the app's code); the Shines tried, their own words (see SHINES_TRIED)
 const DEBUG_TIPS = {
+    Pose: 'The shape turned round z, then x, then y, as its view at first shows it: its angles copied for Claude, who turns its coordinates so',
     Shine: "Display › Shine: their light's numbers, the live cell's colour; Glow's",
     Light: "A 3D view's light: its glint",
     'Side light':
       'A lamp at the top left, with its glints and shadows; off, lit from the front (from the viewer, no shadows)',
   },
   DEBUG_GREYED = {
+    Pose: 'A 3D view only',
     Shine: 'Display › Shine shows in Life, on a walk and on a surface only',
     Light: 'A 3D view only',
   };
@@ -324,3 +323,176 @@ const LAMPS_TRIED = {
     }),
   },
 };
+
+/* ---- Its tabs ------------------------------------------------------------------------------------- */
+// The debug panel (debug.js) over the 3D view wherever Cells shows (Life, a walk on a surface), Solo or a battle: the numbers of Cells'
+// mode shown (see SHINE_LIGHT, shineLightOf), and the battles' colours: in Solo, a pick the live cell's colour (the theme's palette's, till the page
+// is opened again), in a battle the teams' shown
+let ALIVE_FIRST = null; // (the live cell's colours as the palettes have them: main.js's, read at the panel's first opening, before any pick)
+// the debug panel open (Credits › Actions' switch, or D) and its tab: Cells (wherever Cells shows) or Light
+// (a 3D view), the first allowed where the tab picked has nothing to tune
+let debugOpen = false,
+  debugTab = 'Shine';
+// Credits › Actions' switch (main.js's debugSwitch): the panel opened or closed, its new state
+function debugToggle() {
+  debugOpen = !debugOpen;
+  debugTuning();
+  return debugOpen;
+}
+// the debug panel's tabs, each greyed where it has nothing to tune (allowed: true where it has)
+const DEBUG_TABS = [
+  ['Shine', (w) => shows('shine', w)], // (Display › Shine: their light's numbers, the live cell's colour; Glow's)
+  ['Light', (w) => shows('glint', w)], // (a 3D view's light: its glint)
+  ['Pose', (w) => shows('glint', w)], // (a 3D view's shape turned: see debug.js's debugPoseTab)
+];
+function debugTuning() {
+  ALIVE_FIRST ??= { dark: PALETTES.dark.alive, light: PALETTES.light.alive };
+  const w = tabVariant(),
+    allowed = DEBUG_TABS.filter(([, allows]) => allows(w)).map(([name]) => name);
+  if (!debugOpen) return debugPanel(null);
+  const tab = allowed.includes(debugTab) ? debugTab : allowed[0],
+    tabs = textTabs(
+      DEBUG_TABS.map(([name, allows]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = name;
+        b.disabled = !allows(w);
+        b.classList.toggle('active', name === tab);
+        b.addEventListener('click', () => {
+          debugTab = name;
+          debugTuning();
+        });
+        return b;
+      }),
+    );
+  // (none allowed: its tabs greyed)
+  if (!allowed.length) return debugPanel({ key: 'none', tabs, title: '', numbers: {}, onNumbers() {} });
+  if (tab === 'Pose') return debugPoseTab(tabs);
+  if (tab === 'Light')
+    return debugPanel({
+      key: `light|${SCOPE_PARTS.tab(tabVariant())}|${allowed}`, // (its mode's default, again at each tab: see syncDefaults)
+      tabs,
+      title: 'Light › Glint',
+      numbers: glintTuning,
+      firsts: { glint: defaultOf('glint', w) },
+      onNumbers: () => (needsFull = true),
+      note: '0: in each tile’s own colour, never past it; 1: white added on it',
+      controls: [
+        tile({
+          text: 'Side light',
+          toggle: true,
+          on: $('light').checked,
+          click: (e) => {
+            $('light').checked = !$('light').checked;
+            $('light').dispatchEvent(new Event('change'));
+            setTile(e.currentTarget, { on: $('light').checked });
+          },
+        }),
+      ], // (Display's tile once, out of its view's switches: see VIEW_TILES)
+    });
+  // (the Shines tried: picked here, out of Display › Shine)
+  const trials = textTabs(
+    SHINES.slice(SHINES_SHOWN).map(([name], j) =>
+      tile({
+        text: name,
+        on: shineNow() === SHINES_SHOWN + j,
+        whyNot: lampWhyNot,
+        click: () => {
+          $('shine').value = SHINES_SHOWN + j;
+          needsFull = true;
+          debugTuning();
+        },
+      }),
+    ),
+  );
+  if (SHINES[shineNow()][0] === 'Glow')
+    return debugPanel({
+      key: `glow|${allowed}`, // (its tabs as they are greyed)
+      tabs,
+      title: 'Shine › Glow',
+      showsDrawer: true,
+      numbers: lineGlow,
+      onNumbers: () => (needsFull = true),
+      controls: [trials],
+    });
+  const theme = themeName(),
+    solo = lifeTeams === 1,
+    lights = shineLightNow(), // (Solo on a light page its own)
+    lightColour = { Panel: 'panelColour', Debug: 'debugColour' }[SHINES[shineNow()][0]], // (Panel, Debug: a pick its light's colour, the cell's left as it is)
+    sizes = ringFamily(w) === 'klein' && kleinForm().sizes; // (a Klein bottle's shape with sizes to tune)
+  debugPanel({
+    key: `${theme}|${solo}|${shineNow()}|${sizes && shapeOn('klein')}|${allowed}`, // (its shape's sizes kept as they slide; its tabs as they are greyed)
+    tabs,
+    title: `Shine › ${SHINES[shineNow()][0]}`, // (the mode whose numbers it shows)
+    showsDrawer: true,
+    numbers: lights,
+    shown: shineLightOf(SHINES[shineNow()][0]),
+    shared: ['shineBody', 'shineSky', 'shineDarkInk'], // (every lit mode's)
+    signed: ['debugMiddle'], // (below 0: its middle dark)
+    onNumbers: rebuildGpuView,
+    colours: [ALIVE_FIRST[theme], '#ffffff', ...LIFE_COLOURS],
+    picked: lightColour ? lights[lightColour] : PALETTES[theme].alive,
+    onPick: !solo
+      ? null
+      : lightColour
+        ? (c) => {
+            lights[lightColour] = c;
+            rebuildGpuView();
+          }
+        : (c) => {
+            PALETTES[theme].alive = c;
+            paletteChanged();
+          },
+    controls: [trials],
+    note: !solo
+      ? 'The battles’ colours, the teams’'
+      : `A colour: ${lightColour ? 'its light' : 'the live cell’s'}, till the page is opened again`,
+    more: sizes && { title: `Klein bottle › ${KLEIN_SHAPES[shapeOn('klein')][0]}`, numbers: sizes, onNumbers: compute }, // (its shape's sizes, its meshes kept by them: see kleinShapeKey)
+  });
+}
+
+/* ---- Pose ------------------------------------------------------------------------------------- */
+// The panel's Pose (main.js's debugTuning): the shape shown turned round z, then x, then y, in degrees, as its view at first
+// shows it so turned (that view turned the other way, its vectors by the turn's transpose: see turnCam), its angles copied
+// to give Claude, who then turns the shape's own coordinates so (its group's construction: no turn kept in the app)
+const debugPose = { z: 0, x: 0, y: 0 };
+function poseView() {
+  const rad = (a) => (a * Math.PI) / 180,
+    R = matMul(rotY(rad(debugPose.y)), matMul(rotX(rad(debugPose.x)), rotZ(rad(debugPose.z)))),
+    back = (w) => [0, 1, 2].map((j) => R[0][j] * w[0] + R[1][j] * w[1] + R[2][j] * w[2]);
+  Object.assign(camera, { r: back(CAMERA_START.r), u: back(CAMERA_START.u), v: back(CAMERA_START.v) });
+  rotateView([0, 0, 0]);
+  needsFull = true;
+}
+function debugPoseTab(tabs) {
+  const rows = ['z', 'x', 'y'].map((axis) => {
+    const row = document.createElement('label'),
+      words = document.createElement('span'),
+      input = document.createElement('input'),
+      value = document.createElement('output');
+    words.textContent = `Round ${axis}`;
+    Object.assign(input, { type: 'range', min: -180, max: 180, step: 1, value: debugPose[axis] });
+    input.title = `Round ${axis}, from −180° to 180°`;
+    value.textContent = `${debugPose[axis]}°`;
+    input.addEventListener('input', () => {
+      debugPose[axis] = Number(input.value);
+      value.textContent = `${input.value}°`;
+      poseView();
+    });
+    row.append(words, input, value);
+    return row;
+  });
+  const copy = debugButton('Copy pose', 'The angles copied, in degrees: round z, then x, then y', (e) =>
+      copyFlash(e.currentTarget, `pose: z ${debugPose.z}°, x ${debugPose.x}°, y ${debugPose.y}°`),
+    ),
+    camera3 = debugButton(
+      'Camera',
+      'The view’s angle copied, as main.js sets it again: Object.assign(camera, …)',
+      (e) =>
+        copyFlash(
+          e.currentTarget,
+          `Object.assign(camera, ${JSON.stringify({ r: camera.r, u: camera.u, v: camera.v }, (k, x) => (typeof x === 'number' ? +x.toFixed(4) : x))})`,
+        ),
+    ); // (the solid turns not: a drag or a spin turns the camera round it, see rotateView)
+  debugPanel({ key: 'pose', tabs, title: 'Pose', numbers: {}, onNumbers() {}, controls: [...rows, copy, camera3] }); // (the view turned by a slider only: a hand's turn kept)
+}

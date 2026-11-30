@@ -38,6 +38,8 @@ const DEBUG_STYLE = `
 #debugPanel h4 { margin: 0 0 6px; font-size: var(--text-size); }
 #debugPanel h5 { margin: 8px 0 4px; font-size: var(--label-text-size); color: var(--muted-text-color); }
 #debugPanel label { display: grid; grid-template-columns: 78px 1fr 34px; align-items: center; gap: 6px; }
+#debugPanel label.wide { grid-template-columns: 1fr auto; row-gap: 0; }
+#debugPanel label.wide input { grid-column: 1 / -1; } /* (its slider under its words, the panel's whole width) */
 #debugPanel input[type='range'] { width: 100%; }
 #debugPanel output { font-family: var(--mono-font); text-align: right; }
 #debugPanel .debug-colours { display: flex; flex-wrap: wrap; gap: var(--short-gap); margin-top: 8px; }
@@ -458,19 +460,25 @@ function debugTuning() {
 const debugPose = { z: 0, x: 0, y: 0 };
 function poseView() {
   const rad = (a) => (a * Math.PI) / 180,
-    R = matMul(rotY(rad(debugPose.y)), matMul(rotX(rad(debugPose.x)), rotZ(rad(debugPose.z)))),
-    back = (w) => [0, 1, 2].map((j) => R[0][j] * w[0] + R[1][j] * w[1] + R[2][j] * w[2]);
+    R = matMul(rotX(rad(debugPose.y)), matMul(rotY(rad(debugPose.x)), rotZ(rad(debugPose.z)))); // (S–N tips the shape round the S–N line, y; E–W round the E–W line, x),
+  back = (w) => [0, 1, 2].map((j) => R[0][j] * w[0] + R[1][j] * w[1] + R[2][j] * w[2]);
   Object.assign(camera, { r: back(CAMERA_START.r), u: back(CAMERA_START.u), v: back(CAMERA_START.v) });
   rotateView([0, 0, 0]);
   needsFull = true;
 }
 function debugPoseTab(tabs) {
-  const rows = ['z', 'x', 'y'].map((axis) => {
+  const rows = [
+    ['z', 'Up–Down', '⊙'],
+    ['x', 'S–N', '↓'],
+    ['y', 'E–W', '→'],
+  ].map(([axis, ways, arrow]) => {
     const row = document.createElement('label'),
       words = document.createElement('span'),
       input = document.createElement('input'),
       value = document.createElement('output');
-    words.textContent = `Round ${axis}`;
+    row.className = 'wide';
+    words.textContent = `Round ${axis} · ${ways}`;
+    words.style.color = DIRECTION_COLOURS[arrow]; // (its mast's colour: Up's, S's, E's, see main.js's MASTS)
     Object.assign(input, { type: 'range', min: -180, max: 180, step: 1, value: debugPose[axis] });
     input.title = `Round ${axis}, from −180° to 180°`;
     value.textContent = `${debugPose[axis]}°`;
@@ -479,7 +487,7 @@ function debugPoseTab(tabs) {
       value.textContent = `${input.value}°`;
       poseView();
     });
-    row.append(words, input, value);
+    row.append(words, value, input);
     return row;
   });
   const copy = debugButton('Copy pose', 'The angles copied, in degrees: round z, then x, then y', (e) =>

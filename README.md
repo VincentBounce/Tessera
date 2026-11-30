@@ -221,6 +221,28 @@ Most surfaces also have the **Pivot** rule (base 2, `0` step forward, `1` turn r
 - A walk that comes back onto itself stops after its first round (`↻`, see [Regular patterns](#regular-patterns)); on a torus, a fraction's **loops** button finds the sizes where it closes in fewest laps.
 - A surface can be shown **flat or round**: the torus and the Möbius strip unroll into their sheet and the polyhedra flatten, and the walk goes on during the morph.
 - The **Möbius strip** is walked as a strip of paper: each square has two faces, each with its own cells, and a walker keeps to its face; at the strip's edge it goes round onto the face just behind. Both faces make one surface with no edge (2 starts on squares, 3 on hexagons and triangles); at a hexagon strip's zigzag edge a corner is not flat, and turns there are measured as a share of the way round it.
+- **A shape turned by its own coordinates:** each shape is built from coordinates written in its simplest axes (the cube's
+  ±1, the icosahedron's 0, ±1, ±φ), and can be laid another way by one rotation R of those coordinates, written once where
+  they are declared (one line, `.map(R)`). This keeps three things at once: **constructions with simple coordinates**; the
+  shape's **first face** (its tile 0, where a walk's start 1 and Life's one-colour start are) **towards the viewer** in
+  the default view; and the **default view itself unmoved against South, East and Up** (the camera never turned: the
+  shape is). The shapes that share their coordinates turn together; the debug panel's Pose finds R by eye (three sliders,
+  round z Up–Down, x South–North, y East–West, its angles copied).
+
+  | Group (turn together) | Shapes | Where their coordinates are | The easy turn (one line) |
+  |---|---|---|---|
+  | 1. The cube's family | Cube, Pits, Bumps, Frame, Sponge | `CUBE_FRAMES` + `AXES` | quarter turns only: `CUBE_FRAMES` and `AXES` turned together; their look the same, only the face that comes first changes |
+  | 2. Octa and Stella | Octa, Stella | `POLYHEDRA.octa.P` | `.map(R)` on the octahedron's 6 corners, any R: both turn |
+  | ↳ Stella alone | Stella | its copy of the octahedron's corners | `.map(R)` on its copy: the octahedron stays |
+  | 3. Ico and Dode | Ico sph, Dode sph | `POLYHEDRA.icosa.P` | `.map(R)` on the icosahedron's 12 corners, any R: both turn |
+  | 4. Tetra | Tetra | `POLYHEDRA.tetra.P` | `.map(R)` on its 4 corners, any R |
+  | 5. RhDode | RhDode | its generator | `.map(R)` after its generator, any R |
+  | 6. RhTria | RhTria | its generator | `.map(R)` after its generator, any R |
+  | 7. Torus | Torus | a formula (a ring round z) | none: its z axis carries its starts, sizes and seams |
+  | 8. Möbius | Möbius strip | a formula | none, as the torus |
+  | 9. Klein | Klein bottle | a formula | none, as the torus, and its shapes (Bagel…) |
+
+  Each group's tilings (Squares, Triangles, Hex, Kites, Tetrakis, Pinwheel) are built on the same coordinates and turn with it.
 
 ### Walks in space (the Lattice tab: a 3D lattice)
 

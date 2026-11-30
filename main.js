@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1055';
+const VERSION = '0.5.1056';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -3842,10 +3842,14 @@ const HULL_SOLIDS = {
   rhombicDodeca: {
     name: 'Rhombic dodecahedron',
     short: 'RhDode',
-    corners: () => [
-      ...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => [c, a, b]))),
-      ...[1, 2, 0].flatMap((d) => [-2, 2].map((v) => [0, 1, 2].map((e) => (e === d ? v : 0)))),
-    ],
+    corners: () =>
+      posed(
+        [
+          ...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => [c, a, b]))),
+          ...[1, 2, 0].flatMap((d) => [-2, 2].map((v) => [0, 1, 2].map((e) => (e === d ? v : 0)))),
+        ],
+        { y: -45 }, // (a rhombus up, its long diagonal S–N: as RhTria's)
+      ),
     pic: 'tiling-rhombille', // (along a 3-fold axis: 3 rhombi round it, the rhombille tiling's picture)
     mark: '■',
     rhombi: true, // (its faces of 4 corners rhombi, not squares: its cells laid as squares all the same, as the cube's)
@@ -3867,11 +3871,10 @@ const HULL_SOLIDS = {
         turns = (p) => [p, [p[2], p[0], p[1]], [p[1], p[2], p[0]]],
         signs = (p) =>
           p.reduce((all, v, d) => (v ? all.flatMap((q) => [q, q.map((w, e) => (e === d ? -w : w))]) : all), [p]);
-      return [
-        ...turns([0, -phi, -1]).flatMap(signs),
-        ...signs([1, -1, -1]),
-        ...turns([0, -1 / phi, -phi]).flatMap(signs),
-      ];
+      return posed(
+        [...turns([0, -phi, -1]).flatMap(signs), ...signs([1, -1, -1]), ...turns([0, -1 / phi, -phi]).flatMap(signs)],
+        { y: -45 },
+      );
     },
     pic: [
       'M12 12L15.63 7L12 2L8.37 7ZM12 12L8.37 7L2.49 8.91L6.12 13.91ZM12 12L6.12 13.91L6.12 20.09L12 18.18ZM12 12L12 18.18L17.88 20.09L17.88 13.91ZM12 12L17.88 13.91L21.51 8.91L15.63 7Z',
@@ -14283,37 +14286,38 @@ function finishMesh(verts, tiles, sides, size, outwardRef = (m) => m) {
 
 /* ---- 7.2 Cube ----------------------------------------------------------------------------- */
 /* Cube: each face cut into n × n squares. */
-// the cube's 6 faces, each [its normal, its two axes along it] (the cube's, the pitted and bumped ones')
+// the cube's 6 faces, each [its normal, its two axes along it] (the cube's, the pitted and bumped ones'), AXES' order, both
+// laid by its pose: a quarter turn round z by −90° (see posed; a quarter turn its coordinates whole)
 const CUBE_FRAMES = [
-  [
-    [1, 0, 0],
-    [0, 1, 0],
-    [0, 0, 1],
-  ],
-  [
-    [-1, 0, 0],
-    [0, 1, 0],
-    [0, 0, 1],
-  ],
-  [
-    [0, 1, 0],
-    [1, 0, 0],
-    [0, 0, 1],
-  ],
   [
     [0, -1, 0],
     [1, 0, 0],
     [0, 0, 1],
   ],
   [
-    [0, 0, 1],
-    [1, 0, 0],
     [0, 1, 0],
+    [1, 0, 0],
+    [0, 0, 1],
+  ],
+  [
+    [1, 0, 0],
+    [0, -1, 0],
+    [0, 0, 1],
+  ],
+  [
+    [-1, 0, 0],
+    [0, -1, 0],
+    [0, 0, 1],
+  ],
+  [
+    [0, 0, 1],
+    [0, -1, 0],
+    [1, 0, 0],
   ],
   [
     [0, 0, -1],
+    [0, -1, 0],
     [1, 0, 0],
-    [0, 1, 0],
   ],
 ];
 function walkCubeSquaresTurtleCells(n) {
@@ -14527,7 +14531,7 @@ function mengerMesh(L, m = 1) {
                 return at(p);
               };
             quads.push([P(0, 0), P(1, 0), P(1, 1), P(0, 1)]);
-            faces.push(2 * d + 1 - s); // (the cube's face it faces, AXES' order: outside, its own; in a hole, the one it looks to)
+            faces.push(AXES.findIndex((a) => a[d] === 2 * s - 1)); // (the cube's face it faces, by its way: outside, its own; in a hole, the one it looks to)
           }
       }
   // outwards: off the cell kept, along the axis its square lies across (its coordinate on a grid line)
@@ -15008,14 +15012,33 @@ function pinwheelRingMesh(k, cells, twist = 0, along = pinwheelAlong(k)) {
  * tetrahedron (4 faces, corners shared by 3 triangles instead of 6), octahedron (8 faces,
  * corners shared by 4) and icosahedron (20 faces, corners shared by 5). */
 const PHI = (1 + Math.sqrt(5)) / 2;
+// a shape laid as the debug panel's Pose shows it (debug.js's poseView), its pose written where its coordinates are (see the
+// README, « A shape turned by its own coordinates »): its points turned round z (Up–Down), then round the S–N line (y) by x,
+// then round the E–W line (x) by y, in degrees
+function posed(points, { z = 0, x = 0, y = 0 }) {
+  const [cz, sz, cx, sx, cy, sy] = [z, x, y].flatMap((a) => [
+    Math.cos((a * Math.PI) / 180),
+    Math.sin((a * Math.PI) / 180),
+  ]);
+  return points.map(([a, b, c]) => {
+    const [a1, b1] = [a * cz - b * sz, a * sz + b * cz],
+      [a2, c2] = [a1 * cx + c * sx, c * cx - a1 * sx];
+    return [a2, b1 * cy - c2 * sy, b1 * sy + c2 * cy];
+  });
+}
 const POLYHEDRA = {
   tetra: {
-    P: [
-      [1, 1, 1],
-      [1, -1, -1],
-      [-1, 1, -1],
-      [-1, -1, 1],
-    ],
+    // (posed flat: a face down, a corner of it north, its front edge E–W, seen flat from the South: a cube's diagonal upright,
+    // by x then y, arcsin 1/√3; its corners so, its start face towards the viewer)
+    P: posed(
+      [
+        [1, 1, 1],
+        [1, -1, -1],
+        [-1, 1, -1],
+        [-1, -1, 1],
+      ],
+      { z: 90, x: 45, y: (Math.asin(1 / Math.sqrt(3)) * 180) / Math.PI },
+    ),
     faces: [
       [0, 1, 2],
       [0, 1, 3],
@@ -15114,7 +15137,7 @@ POLYHEDRA.dodeca = (() => {
  * a saddle). It turns as the octahedron does: its starts are found on the octahedron's 6 corners
  * and 8 faces (towards the tips). Not convex: drawn tile by tile, far to near (see drawSurface). */
 POLYHEDRA.stella = (() => {
-  const P = [...POLYHEDRA.octa.P],
+  const P = posed(POLYHEDRA.octa.P, { z: -24 }),
     faces = [];
   for (const [a, b, c] of POLYHEDRA.octa.faces) {
     const tip = [0, 1, 2].map((d) => P[a][d] + P[b][d] + P[c][d]); // (±1, ±1, ±1): the cube's corner over the face
@@ -40425,10 +40448,10 @@ function solidTriangles(corners, normals) {
 // The cells of the 3D walks on cells, around their centre: the cube, and the truncated octahedron
 // of the diagonals (square faces towards the cells 2 away along an axis, hexagons towards the corners)
 const AXES = [
+  [0, -1, 0],
+  [0, 1, 0],
   [1, 0, 0],
   [-1, 0, 0],
-  [0, 1, 0],
-  [0, -1, 0],
   [0, 0, 1],
   [0, 0, -1],
 ];

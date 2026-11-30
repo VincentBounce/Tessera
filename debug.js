@@ -177,6 +177,12 @@ function debugPanel(spec) {
       }),
     ),
   );
+  button('Camera', 'The view’s angle copied, as main.js sets it again: Object.assign(camera, …)', (e) =>
+    copyFlash(
+      e.currentTarget,
+      `Object.assign(camera, ${JSON.stringify({ r: camera.r, u: camera.u, v: camera.v }, (k, x) => (typeof x === 'number' ? +x.toFixed(4) : x))})`,
+    ),
+  ); // (the solid turns not: a drag or a spin turns the camera round it, see rotateView)
   if (colours.length) {
     const row = document.createElement('div');
     row.className = 'debug-colours';

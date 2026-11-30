@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1047';
+const VERSION = '0.5.1048';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -15013,19 +15013,16 @@ function pinwheelRingMesh(k, cells, twist = 0, along = pinwheelAlong(k)) {
 const PHI = (1 + Math.sqrt(5)) / 2;
 const POLYHEDRA = {
   tetra: {
-    // standing on a face, a corner up, its back corner north (+y): its face south seen whole, upright, from the South (see
-    // VIEWS_FROM); edge 2√2 as the cube's corners'
     P: [
-      [0, 0, Math.sqrt(3)],
-      ...[0, 1, 2].map((k) => {
-        const a = Math.PI / 2 + (2 * Math.PI * k) / 3;
-        return [Math.sqrt(8 / 3) * Math.cos(a), Math.sqrt(8 / 3) * Math.sin(a), -1 / Math.sqrt(3)];
-      }),
+      [1, 1, 1],
+      [1, -1, -1],
+      [-1, 1, -1],
+      [-1, -1, 1],
     ],
     faces: [
-      [0, 2, 3],
       [0, 1, 2],
       [0, 1, 3],
+      [0, 2, 3],
       [1, 2, 3],
     ],
   },
@@ -28303,11 +28300,11 @@ const loopFits = (rule, variant) => !!rule?.loopStates && (rule.loopTurns || !!v
 // lineages, each its colour (see parseLoops), the k-th turned by k quarter turns (the rule the same turned: its daughters
 // each their own ways, not copies of the others' moves; a table with no turns, all the right way up)
 // a colour's part's middle cell (see middleCells); a figure with no frame for it (a frame, a sponge, a globe, Boy's surface):
-// the cell facing the view for one, else the part's cell nearest its middle (a patch's centre there, see FIGURE_PARTS)
+// tile 0 for one (in front: see frontSpot), else the part's cell nearest its middle (a patch's centre there, see FIGURE_PARTS)
 function partMiddle(k, K) {
   const t = middleCells(k, K)[0];
   if (t !== undefined) return t;
-  if (K === 1) return frontCell();
+  if (K === 1) return 0; // (tile 0, in front: see frontSpot)
   const part = huntParts(0, K)[k],
     c = walk.surface.cen,
     mid = [0, 1, 2].map((d) => part.reduce((a, u) => a + c[3 * u + d], 0) / part.length);
@@ -35307,7 +35304,7 @@ function patternPlace(i, K) {
     return triPlace(
       d
         ? faces.reduce((best, fc, k) => (dot3(faceMid(fc), d) > dot3(faceMid(faces[best]), d) + 1e-9 ? k : best), 0)
-        : Math.floor(frontCell() / g.perFace),
+        : 0, // (tile 0's face, in front: see frontSpot)
     );
   }
   const { squareFaces } = g.uncut ?? g; // (a cut's: its solid's)
@@ -37126,27 +37123,9 @@ function laidChoices(centred, any = false) {
 }
 
 /* ---- 9.2 Patches -------------------------------------------------------------------------- */
-// a solid's cell that faces the default camera most (its face in front: one colour's, see patternPlace)
-function frontCell() {
-  // (once a grid: the starting view's, CAMERA_START, never changes)
-  const g = walk.surface,
-    dir = CAMERA_START.v;
-  return (g.frontCell ??= (() => {
-    let best = 0,
-      bestDot = -Infinity;
-    for (let t = 0; t < g.n; t++) {
-      const c = g.cen.subarray(3 * t, 3 * t + 3),
-        dot = (c[0] * dir[0] + c[1] * dir[1] + c[2] * dir[2]) / Math.hypot(...c);
-      if (dot > bestDot) {
-        bestDot = dot;
-        best = t;
-      }
-    }
-    return best;
-  })());
-}
-// its middle, as a point (a direction from the solid's centre)
-const frontSpot = () => Array.from(walk.surface.cen.subarray(3 * frontCell(), 3 * frontCell() + 3));
+// the cell in front: tile 0, by construction (a walk's start 1 on its face, each solid's coordinates turned to lay it
+// towards the Default view: see POLYHEDRA); its middle, as a point (a direction from the solid's centre)
+const frontSpot = () => Array.from(walk.surface.cen.subarray(0, 3));
 
 // A tile's corners' mean on its sheet, as laid (not brought within it)
 function cornersMean(g, t) {
@@ -37205,8 +37184,7 @@ function middleCells(i = 0, K = 1) {
   const g = walk.surface,
     { start } = walk.life.nbr,
     n = start.length - 1;
-  if (K === 1 && !walk.plane && g.faceMids?.length < g.faces?.length)
-    return centreCells(g.faceMids[g.cellFaces[frontCell()]]); // (a face of several triangles, a dodecahedron's pentagon: its middle)
+  if (K === 1 && !walk.plane && g.faceMids?.length < g.faces?.length) return centreCells(g.faceMids[g.cellFaces[0]]); // (a face of several triangles, a dodecahedron's pentagon: its middle)
   const shape = K === 1 && walk.plane && planeShape(walk.plane.kind, walk.plane.W);
   if (shape) return [...Array(shape.rings[0][1]).keys()]; // (a hexagon's: its first ring, the cells round its middle, a cell's middle or a point between cells; its cells' first, see planeShape, planeGrid)
   if (APERIODIC[patternKind()] && !cellsPlane() && !g.disc) {
@@ -37215,7 +37193,7 @@ function middleCells(i = 0, K = 1) {
     return centreCells(spot ?? frontSpot());
   }
   const F = patternFrame(i, K);
-  if (!F) return frameless(g) && K === 1 ? [frontCell()] : []; // (no place: no middle, see patternPlace; a globe's, Boy's surface's one colour, the cell facing the view)
+  if (!F) return frameless(g) && K === 1 ? [0] : []; // (no place: no middle, see patternPlace; a globe's, Boy's surface's one colour, tile 0: see frontSpot)
   const c = F.centre,
     far = new Float64Array(n).fill(Infinity);
   for (let t = 0; t < n; t++) if (start[t] < start[t + 1] && (F.on?.(t) ?? true)) far[t] = F.far(t, c);
@@ -37233,7 +37211,7 @@ const distanceFrom = () =>
     ? walk.surface?.globe && !walk.plane
       ? [walk.surface.n - 1] // (a globe: its north cap, its rings its parallels)
       : frameless(walk.surface) && !walk.plane
-        ? [frontCell()] // (Boy's surface: no frame, no middle, see patternPlace; the cell in front)
+        ? [0] // (Boy's surface: no frame, no middle, see patternPlace; tile 0, in front: see frontSpot)
         : middleCells()
     : solidFaceCentres(walk.surface, solidCorners(walk.surface)).flatMap((d) => centreCells(d));
 // The cells at the middle (one colour's: see middleCells); on a solid, the open cells nearest a direction d (a colour's spot)

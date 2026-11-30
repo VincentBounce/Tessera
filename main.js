@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1068';
+const VERSION = '0.5.1069';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -18815,12 +18815,12 @@ function syncSizeStepper() {
   const rowsNow = sizeOf(sel.value),
     asked = sizeAsked(kind),
     [rows, width] = ringSized(kind) && sel.selectedOptions[0] ? torusDims(kind, asked) : [],
-    widths = rows ? widthsOf(kind, rows, width, writtenTwist(asked, kind)) : { list: [], usual: -1 },
+    widths = rows ? widthsOf(kind, rows, writtenTwist(asked, kind)) : { list: [], usual: -1 },
     widthShare = (k) => widths.list[k][0] / widths.usualWidth;
   sizeGauge(
     $('widthGauge'),
-    widths.list.length,
-    widths.list.findIndex(([w]) => w === width),
+    widths.list.map(([w]) => w),
+    width,
     (k) => label(walkersSize(kind, ringSize(kind, rowsNow, widthShare(k)))),
     (k) => {
       ringWidthShare = widthShare(k);
@@ -18860,29 +18860,40 @@ function syncSizeStepper() {
   setTile($('startUp'), { whyNot: symmetricOnly });
   setTile($('startLabel'), { whyNot: symmetricOnly });
 }
-// The sizes as a slider under the stepper (a ring's width and twist: as Glint's, titled, a pill with its knob, see .shape-slider), across, a notch each under it, the one in use its knob (none: hidden); dragged, the label
-// shows the size under it (preview), the size picked when let go (pick: a surface is built again), a notch clicked at once;
-// byDefault: the default's notch, in the text's colour (none: −1)
-function sizeGauge(el, n, i, preview, pick, byDefault = -1, shown = n > 1) {
+// The sizes as a slider under the stepper (a ring's width and twist: as Glint's, titled, a pill with its knob, see .shape-slider), across, a notch each under it, at its value (values: a
+// count, its notches evenly), the knob at the value in use (between two notches when it is none of them: a link's, a loop's;
+// none: hidden); dragged, the knob goes notch to notch, the label shows the size under it (preview), the size picked when let
+// go (pick: a surface is built again); byDefault: the default's notch, in the text's colour (none: −1)
+function sizeGauge(el, values, now, preview, pick, byDefault = -1, shown = (values.length ?? values) > 1) {
   (el.closest('.pill-row') ?? el).hidden = !shown; // (a titled one, Width's, Twist's: its row; shown with one notch: greyed, see greyInput)
   if (!shown) return;
+  const at = typeof values === 'number' ? Array.from({ length: values }, (_, k) => k) : values,
+    [lo, hi] = [at[0], at.at(-1)],
+    nearest = (v) => at.reduce((b, x, k) => (Math.abs(x - v) < Math.abs(at[b] - v) ? k : b), 0);
   const range = Object.assign(document.createElement('input'), {
     type: 'range',
-    min: 0,
-    max: n - 1,
-    step: 1,
-    value: i,
+    min: lo,
+    max: hi,
+    step: 'any',
+    value: now,
   }); // (its tooltip the size's, on the gauge: see sizeTips)
-  range.addEventListener('input', () => preview(Number(range.value)));
-  range.addEventListener('change', () => pick(Number(range.value)));
+  range.addEventListener('input', () => {
+    const k = nearest(Number(range.value));
+    range.value = at[k];
+    preview(k);
+  });
+  range.addEventListener('change', () => pick(nearest(Number(range.value))));
   const notches = Object.assign(document.createElement('div'), { className: 'notches' });
   notches.append(
-    ...Array.from({ length: n }, (_, k) =>
-      Object.assign(document.createElement('span'), { className: k === byDefault ? 'default' : '' }),
+    ...at.map((v, k) =>
+      Object.assign(document.createElement('span'), {
+        className: k === byDefault ? 'default' : '',
+        style: `left: ${((v - lo) / (hi - lo || 1)) * 100}%`,
+      }),
     ),
   );
   el.replaceChildren(range, notches);
-  el.classList.toggle('crowded', el.classList.contains('shape-slider') && (el.clientWidth - 30) / (n - 1) < 24); // (a pill's notches closer than its knob is wide: its default's only, see .crowded)
+  el.classList.toggle('crowded', el.classList.contains('shape-slider') && (el.clientWidth - 30) / (at.length - 1) < 24); // (a pill's notches closer than its knob is wide: its default's only, see .crowded)
 }
 // a slider greyed as a tile is (see setTile): whyNot(setup) its one source, its row's greyed words, its enablers
 function greyInput(input, row, whyNot) {
@@ -19050,7 +19061,7 @@ const ringWhy = (kind, size) => {
 const widthSize = (kind, rows, width, twist) =>
   withTwist(`${rows}x${width * (MOBIUS_KINDS.includes(kind) ? 1 : SURFACES[kind].perRow)}`, twist);
 // A torus's, a Klein bottle's or a Möbius strip's widths at its height (round the ring, along the strip: see torusDims): the same
-// shares of its usual one at every height (WIDTH_SHARES), and the one in use (a link's: a notch of its own), as its tiling allows
+// shares of its usual one at every height (WIDTH_SHARES; the one in use, a link's, the knob between them: see sizeGauge), as its tiling allows
 // them, no more cells than CELLS.most: [width, size] each, narrowest first, and the usual one's place
 const WIDTH_SHARES = [1 / 2, 3 / 4, 1, 3 / 2, 2];
 // the widths' shares of its usual one, its usual at its shape's notch (the Triangle's the 1st: see TORUS_SHAPES), the 3rd else
@@ -19058,11 +19069,11 @@ const widthShares = () => {
   const at = WIDTH_SHARES[torusForm().notch ?? 2];
   return WIDTH_SHARES.map((s) => s / at);
 };
-function widthsOf(kind, rows, width, k) {
+function widthsOf(kind, rows, k) {
   // (k: its twist in use, its widths and its usual one there: see usualWidth)
   const usual = usualWidth(kind, rows, k),
     widths = new Map();
-  for (const c of [...widthShares().map((share) => Math.round(share * usual)), width]) {
+  for (const c of widthShares().map((share) => Math.round(share * usual))) {
     const size = widthSize(kind, rows, c, k),
       w = torusDims(kind, size)[1];
     if (!widths.has(w) && SURFACES[kind].tiles(size) <= CELLS.most) widths.set(w, w === usual ? rows : size);

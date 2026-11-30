@@ -593,11 +593,10 @@ h3 {
   cursor: pointer;
 }
 .size-gauge .notches {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 7px;
-  margin-top: -2px;
-}
+  position: relative;
+  height: 5px;
+  margin: -2px 7px 0;
+} /* (each notch at its value: left, see sizeGauge) */
 .pill-row .size-gauge {
   margin: 0;
 } /* a ring's width and twist: Glint's pill (see .shape-slider), its notches in its track */
@@ -610,21 +609,28 @@ h3 {
 .pill-row .size-gauge .notches {
   position: absolute;
   inset: 0 15px;
-  align-items: center;
+  height: auto;
   margin: 0;
   padding: 0;
   pointer-events: none;
 } /* (a notch under the knob's middle at each end: the input's 3 px in, half the knob's 24) */
+.pill-row .size-gauge .notches span {
+  top: 50%;
+  translate: -50% -50%;
+  background: var(--muted-text-color);
+} /* (in its pill's track, its middle; seen on the track in both themes) */
 .size-gauge.crowded .notches span:not(.default) {
   visibility: hidden;
 } /* (its notches closer than its knob is wide: its default's only) */
 .size-gauge .notches span {
+  position: absolute;
+  translate: -50%;
   width: 2px;
   height: 5px;
   background: var(--border-color);
   border-radius: 1px;
 }
-.size-gauge .notches .default {
+.size-gauge .notches span.default {
   background: var(--text-color);
 } /* (the default's notch, see sizeGauge's byDefault) */
 .stepper span small {

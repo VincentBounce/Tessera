@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1052';
+const VERSION = '0.5.1053';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6525,7 +6525,7 @@ function describe(base) {
 // Walks on surfaces, on cells: the walk as a rainbow line over the tiles, the tiles it passes through
 // filled in the colour of their first visit, those it encloses (Area) in the colour of the
 // step that closed them; or the tiles coloured by their visits (Heatmap, on cells only).
-const VIEW_3D = ['autoRotate', 'upright', 'perspective', 'light', 'glint']; // a 3D view's: Default, Free, Upright, Auto-rotate, Perspective, Side light, Glint (no row: the debug panel's Light; Space-time's too)
+const VIEW_3D = ['autoRotate', 'upright', 'perspective', 'light', 'masts', 'glint']; // a 3D view's: Default, Free, Upright, Auto-rotate, Perspective, Side light and Glint (no row: the debug panel's Light), Masts; Space-time's too
 const DISPLAY_BY_TAB = {
   Bases: [], // (its number only: no figure, no view)
   '2D walks': ['heatmap', 'fill', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'shine', 'tiles', 'ocean'], // (Shine: its Glow, and Halo on cells only, see lampWhyNot)
@@ -6617,6 +6617,7 @@ const DISPLAY_DEFAULTS = {
     (variant, w) => perspectiveFor(w, defaultOf('shape', w), spaceTime && spaceTimeApplies(w)),
   ], // (by its shape, see SHAPE_DEFAULTS)
   light: ['light', [], true],
+  masts: ['masts', [], true],
   glint: [
     (v) => (glintTuning.glint = v),
     ['tab'],
@@ -6766,6 +6767,7 @@ function updateDisplayMenu() {
     upright: 'uprightRow',
     perspective: 'perspectiveRow',
     light: 'lightRow',
+    masts: 'mastsRow',
     glass: 'glassRow',
     shine: 'shineRow',
     ocean: 'oceanRow',
@@ -6811,7 +6813,7 @@ const VIEW_TILES = [
     'Perspective',
     'Perspective: what is nearer looks bigger',
   ],
-  ['light', 'lightRow', () => icon('sideLight'), 'Side light'],
+  ['masts', 'mastsRow', () => icon('compass'), 'Masts'],
   ['glass', 'glassRow', () => icon('glass'), 'Glass'],
   ['autoRotate', 'autoRotateRow', () => icon('autoRotate'), 'Auto-rotate'],
 ];
@@ -8362,15 +8364,10 @@ const ICONS = (() => {
       ),
     moon: '<path class="f" d="M19.5 14.6A8 8 0 1 1 9.4 4.5A6.3 6.3 0 0 0 19.5 14.6Z"/>',
     pivot: svgPath('M18.4 13A6.5 6.5 0 1 1 16.6 7.4') + svgPath('M17.5 3.5V7.8H13.2'), // a turn on the spot, clockwise
-    // the view's switches: Perspective (a rectangle seen at a slant, its near side taller), Side light (a torch lighting from the left),
-    // Auto-rotate (a turn round a slanted orbit)
+    // the view's switches: Perspective (a rectangle seen at a slant, its near side taller), Auto-rotate (a turn round a slanted orbit)
     perspective: svgPath(
       'M6.14 4.16L18.14 5.88A1 1 0 0 1 19 6.87V17.13A1 1 0 0 1 18.14 18.12L6.14 19.84A1 1 0 0 1 5 18.85V5.15A1 1 0 0 1 6.14 4.16Z',
     ),
-    sideLight:
-      svgPath('M2.5 10.2H7.5V13.8H2.5Z') +
-      svgPath('M7.5 9.6L10 8.2V15.8L7.5 14.4Z') +
-      svgPath('M12.5 8.6L21 4.8M13 12H21.5M12.5 15.4L21 19.2'),
     cut: svgPath('M3 12A9 9 0 0 1 21 12Z') + svgPath('M2 15.5H22'), // a ball's back half, the cut's line
     glass: svgPath('M4 8H16V20H4Z') + svgPath('M8 4H20V16H8Z') + svgPath('M4 8L8 4M16 8L20 4M16 20L20 16M4 20L8 16'), // a cube seen through, its edges behind too
     viewDefault: svgPath('M12 3L20 7.5V16.5L12 21L4 16.5V7.5Z') + svgPath('M4 7.5L12 12L20 7.5M12 12V21'), // (a cube from its usual corner)
@@ -39366,11 +39363,30 @@ function walkersOf() {
 const headsOf = () => walkersOf().flatMap((W) => (W.living ? [[ogiveOf(headFrame(W, glideAt())), W.colour]] : []));
 // the starts' heads: each walker's flag in its frame at step 0 (see flagOf: its start's own heading, the way it came by);
 // the start number hovered (see startsShown), its cone there too (as its head at step 0); each [its corners, its colour]
-const startHeads = () =>
-  walkersOf().flatMap((W) => [
+const startHeads = () => [
+  ...walkersOf().flatMap((W) => [
     [flagOf(headFrame(W, 0)), W.colour],
     ...(startsShown ? [[ogiveOf(headFrame(W, 0)), W.colour]] : []),
-  ]);
+  ]),
+  ...mastsOf(),
+];
+// Display › Masts: S, E and Up, a pole each from the shape's middle out along its way (View's South, East, Up: −y, +x, +z), a
+// third longer than the shape is wide (its inside hidden by it, its holes showing it), in the compass's colours (see
+// DIRECTION_COLOURS), its word past its tip (see drawOverlay)
+const MASTS = [
+  ['S', '↓', [0, -1, 0], [0, 0, 1]],
+  ['E', '→', [1, 0, 0], [0, 0, 1]],
+  ['Up', '⊙', [0, 0, 1], [0, -1, 0]],
+]; // (its word, its colour's arrow, its way, the way one of its sides faces: as a start's flag's, see flagOf)
+const mastsShown = () => $('masts').checked && !$('mastsRow').hidden && !!walk.surface,
+  mastLength = () => 1.3 * walk.R * walk.shape.extent;
+const mastsOf = () =>
+  mastsShown()
+    ? MASTS.map(([, arrow, up, h]) => [
+        poleOf([0, 0, 0], up, squareTo(up, h), (0.05 * mastLength()) / 2.2, mastLength()),
+        DIRECTION_COLOURS[arrow],
+      ])
+    : [];
 // gliding, a head turns from its last step's heading to its next one's in the first TURN_SHARE of the step (a quarter), as it goes on:
 // turned round the tile's normal n by that share w of the angle between them (a U-turn: half a turn)
 const TURN_SHARE = 0.25;
@@ -39404,25 +39420,31 @@ function pushTriangle(out, A, B, C) {
   );
   for (const q of [A, B, C]) out.push(...q, ...n);
 }
+// a pole from p along up, H long, its four sides w from its axis, one of them facing ahead: its triangles' corners and normals
+function poleOf(p, up, ahead, w, H) {
+  const side = cross(up, ahead),
+    at = (u, f, s) => [0, 1, 2].map((d) => p[d] + up[d] * u + ahead[d] * f + side[d] * s),
+    out = [],
+    ring = [
+      [w, w],
+      [-w, w],
+      [-w, -w],
+      [w, -w],
+    ];
+  ring.forEach(([f, s], q) => {
+    const [g, t] = ring[(q + 1) % 4];
+    pushTriangle(out, at(0, f, s), at(0, g, t), at(H, g, t));
+    pushTriangle(out, at(0, f, s), at(H, g, t), at(H, f, s));
+  });
+  return out;
+}
 function flagOf({ p, h, up, size }) {
   const ahead = squareTo(up, h),
     side = cross(up, ahead),
     at = (u, f, s = 0) => [0, 1, 2].map((d) => p[d] + (up[d] * u + ahead[d] * f + side[d] * s) * size),
-    out = [],
-    w = 0.05,
-    H = 2.2; // (its sail the way it goes along the ground: its heading's part square to its pole)
+    H = 2.2, // (its sail the way it goes along the ground: its heading's part square to its pole)
+    out = poleOf(p, up, ahead, 0.05 * size, H * size);
   const tri = (A, B, C) => pushTriangle(out, A, B, C);
-  const ring = [
-    [w, w],
-    [-w, w],
-    [-w, -w],
-    [w, -w],
-  ];
-  ring.forEach(([f, s], q) => {
-    const [g, t] = ring[(q + 1) % 4];
-    tri(at(0, f, s), at(0, g, t), at(H, g, t));
-    tri(at(0, f, s), at(H, g, t), at(H, f, s));
-  }); // (its pole)
   const top = at(H, 0),
     low = at(H - FLAG_SAIL.base, 0),
     tip = at(H - FLAG_SAIL.base / 2, FLAG_SAIL.length);
@@ -43711,6 +43733,20 @@ function drawOverlay() {
       ctx.fillText(d, ox + x * s, oy);
     }
   }
+  if (mastsShown()) {
+    ctx.font = `700 22px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const [cx, cy] = onScreen(...projectPoint(0, 0, 0)),
+      seen = surfaceBounds().maxX * view.scale; // (the shape's sphere as the screen shows it, in perspective too)
+    for (const [word, arrow, up] of MASTS) {
+      const tip = up.map((x) => x * mastLength() * 1.08),
+        [x, y] = onScreen(...projectPoint(...tip));
+      if (dot3(tip, camera.v) < 0 && Math.hypot(x - cx, y - cy) < seen) continue; // (behind the shape: behind its middle, within its sphere as seen)
+      ctx.fillStyle = DIRECTION_COLOURS[arrow];
+      ctx.fillText(word, x, y);
+    }
+  } // (Masts' words, past their tips)
   if (!walk.n || walk.life || walk.rows) return; // no walker in the Game of Life, nor Elementary
   if (walk.battle) return; // a battle: its heads and flags drawn with its tiles (see headsOf)
   if (walk.surface || walk.is3d) return; // (its head and its start's flag drawn in 3D, with its tiles, cubes or bars: see gpuHeads)
@@ -45594,29 +45630,23 @@ const debugSwitch = tile({
   },
 });
 debugSwitch.hidden = !devPage; // (the dev's page only)
-// the debug panel's tabs, each greyed where it has nothing to tune (whyNot: '' where allowed)
+// the debug panel's tabs, each greyed where it has nothing to tune (allowed: true where it has)
 const DEBUG_TABS = [
-  [
-    'Shine',
-    "Display › Shine: their light's numbers, the live cell's colour; Glow's",
-    (w) => (shows('shine', w) ? '' : 'Display › Shine shows in Life, on a walk and on a surface only'),
-  ],
-  ['Light', "A 3D view's light: its glint", (w) => (shows('glint', w) ? '' : 'A 3D view only')],
+  ['Shine', (w) => shows('shine', w)], // (Display › Shine: their light's numbers, the live cell's colour; Glow's)
+  ['Light', (w) => shows('glint', w)], // (a 3D view's light: its glint)
 ];
 function debugTuning() {
   if (!devPage) return;
   const w = tabVariant(),
-    allowed = DEBUG_TABS.filter(([, , whyNot]) => !whyNot(w)).map(([name]) => name);
+    allowed = DEBUG_TABS.filter(([, allows]) => allows(w)).map(([name]) => name);
   if (!debugOpen) return debugPanel(null);
   const tab = allowed.includes(debugTab) ? debugTab : allowed[0],
     tabs = textTabs(
-      DEBUG_TABS.map(([name, title, whyNot]) => {
+      DEBUG_TABS.map(([name, allows]) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = name;
-        b.title = title;
-        b.disabled = !!whyNot(w);
-        if (b.disabled) b.dataset.greyed = whyNot(w);
+        b.disabled = !allows(w);
         b.classList.toggle('active', name === tab);
         b.addEventListener('click', () => {
           debugTab = name;
@@ -45636,13 +45666,24 @@ function debugTuning() {
       firsts: { glint: defaultOf('glint', w) },
       onNumbers: () => (needsFull = true),
       note: '0: in each tile’s own colour, never past it; 1: white added on it',
+      controls: [
+        tile({
+          text: 'Side light',
+          toggle: true,
+          on: $('light').checked,
+          click: (e) => {
+            $('light').checked = !$('light').checked;
+            $('light').dispatchEvent(new Event('change'));
+            setTile(e.currentTarget, { on: $('light').checked });
+          },
+        }),
+      ], // (Display's tile once, out of its view's switches: see VIEW_TILES)
     });
   // (the Shines tried: picked here, out of Display › Shine)
   const trials = textTabs(
-    SHINES.slice(SHINES_SHOWN).map(([name, words], j) =>
+    SHINES.slice(SHINES_SHOWN).map(([name], j) =>
       tile({
         text: name,
-        title: words,
         on: shineNow() === SHINES_SHOWN + j,
         whyNot: lampWhyNot,
         click: () => {
@@ -45718,12 +45759,10 @@ function keepsItsPresses(box) {
     box.addEventListener(type, (e) => e.stopPropagation());
 }
 for (const id of ['animBar', 'viewTools', 'ruleTuto', 'numberPreview']) keepsItsPresses($(id));
-$('light').addEventListener('change', () => {
-  needsFull = true;
-});
-$('glass').addEventListener('change', () => {
-  needsFull = true;
-});
+for (const id of ['light', 'glass', 'masts'])
+  $(id).addEventListener('change', () => {
+    needsFull = true;
+  });
 $('ocean').addEventListener('change', () => {
   needsFull = statsDirty = true;
   tintBattleFormulas();

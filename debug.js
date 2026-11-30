@@ -48,7 +48,7 @@ const DEBUG_STYLE = `
 #debugPanel .debug-colours input { width: 24px; height: 22px; padding: 0; border: 0; background: none; }
 #debugPanel p { margin: 6px 0 0; color: var(--muted-text-color); }
 #debugPanel .debug-button { margin: 8px 6px 0 0; }
-#debugPanel hr { margin: 10px 0 0; border: 0; border-top: 1px solid var(--border-color); }
+#debugPanel hr { margin: 10px 0; border: 0; border-top: 1px solid var(--border-color); }
 `;
 
 /* ---- The panel ---------------------------------------------------------------------------------- */
@@ -95,6 +95,23 @@ function debugPanel(spec) {
   const firstOf = (o) => (debugFirst.has(o) ? debugFirst.get(o) : debugFirst.set(o, { ...o }).get(o)),
     first = firsts ?? firstOf(numbers);
   panel.replaceChildren();
+  // its buttons, a word each: Camera first, over its tabs and a line, then the others under the sliders
+  const button = (words, title, click) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'debug-button';
+    b.textContent = words;
+    b.title = title;
+    b.addEventListener('click', click);
+    panel.append(b);
+  };
+  button('Camera', 'The view’s angle copied, as main.js sets it again: Object.assign(camera, …)', (e) =>
+    copyFlash(
+      e.currentTarget,
+      `Object.assign(camera, ${JSON.stringify({ r: camera.r, u: camera.u, v: camera.v }, (k, x) => (typeof x === 'number' ? +x.toFixed(4) : x))})`,
+    ),
+  ); // (the solid turns not: a drag or a spin turns the camera round it, see rotateView)
+  panel.append(document.createElement('hr'));
   if (tabs) panel.append(tabs);
   const head = document.createElement('h4');
   head.textContent = title;
@@ -149,16 +166,6 @@ function debugPanel(spec) {
     slider(name);
   }
   let pickedNow = picked; // (the colour picked, as Copy copies it)
-  // its buttons under the sliders, a word each
-  const button = (words, title, click) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'debug-button';
-    b.textContent = words;
-    b.title = title;
-    b.addEventListener('click', click);
-    panel.append(b);
-  };
   button('Reset', 'Every number back to its first value', () => {
     Object.assign(numbers, first);
     onNumbers();
@@ -177,12 +184,6 @@ function debugPanel(spec) {
       }),
     ),
   );
-  button('Camera', 'The view’s angle copied, as main.js sets it again: Object.assign(camera, …)', (e) =>
-    copyFlash(
-      e.currentTarget,
-      `Object.assign(camera, ${JSON.stringify({ r: camera.r, u: camera.u, v: camera.v }, (k, x) => (typeof x === 'number' ? +x.toFixed(4) : x))})`,
-    ),
-  ); // (the solid turns not: a drag or a spin turns the camera round it, see rotateView)
   if (colours.length) {
     const row = document.createElement('div');
     row.className = 'debug-colours';
@@ -228,7 +229,25 @@ function debugPanel(spec) {
     panel.append(document.createElement('hr'), heading);
     for (const name of Object.keys(more.numbers)) slider(name, more.numbers, more.onNumbers);
   }
+  // main.js's controls in it (its tabs, its tiles), their tooltips by their words, kept here (see DEBUG_TIPS)
+  for (const b of panel.querySelectorAll('button')) {
+    const words = b.textContent.trim();
+    if (!b.title && !b.dataset.tip) b.title = DEBUG_TIPS[words] ?? '';
+    if (b.disabled && DEBUG_GREYED[words]) b.dataset.greyed = DEBUG_GREYED[words];
+  }
 }
+// the tooltips of the controls main.js puts in the panel, by their words, and why its tabs are greyed: here, the dev's page's
+// only (none in the app's code); the Shines tried, their own words (see SHINES_TRIED)
+const DEBUG_TIPS = {
+    Shine: "Display › Shine: their light's numbers, the live cell's colour; Glow's",
+    Light: "A 3D view's light: its glint",
+    'Side light':
+      'A lamp at the top left, with its glints and shadows; off, lit from the front (from the viewer, no shadows)',
+  },
+  DEBUG_GREYED = {
+    Shine: 'Display › Shine shows in Life, on a walk and on a surface only',
+    Light: 'A 3D view only',
+  };
 
 /* ---- Shine on trial ---------------------------------------------------------------------------- */
 // Display › Shine' modes tried in the panel's Shine (main.js's debugTuning), out of the menu: their names and words (main.js's
@@ -242,6 +261,7 @@ const SHINES_TRIED = [
   ['Tube', 'Each tile painted a neon tube along its edge, its middle dark, its light spilling far round it'],
   ['Debug', 'Each tile painted a lamp, every number of its light to try in the debug panel'],
 ];
+Object.assign(DEBUG_TIPS, Object.fromEntries(SHINES_TRIED)); // (their tiles' tooltips)
 const SHINE_TRIED_LIGHT = {
   tubePeak: 1.6, // (Tube: its light, strongest at tubeAt)
   tubeAt: 0.14, // (its tube's middle, its share of the way from its edge to its middle)

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1043';
+const VERSION = '0.5.1044';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -12083,6 +12083,7 @@ function compute() {
   const n = digitsNeeded(),
     want = variant.life ? n : n + LOOP_AHEAD; // a walk also reads the digits ahead
   syncDigitsStepper();
+  relabelColours(variant);
   for (const [id, used] of Object.entries(sectionsOf(tabVariant()))) $(id).hidden = !used;
   $('walkStartHeading').innerHTML = variant.bases ? `${icon('barcode')}Numbers` : `${icon('play')}Start`; // (a walk's start, or Bases' number written)
   $('numberBaseRow').hidden = !variant.bases;
@@ -12408,8 +12409,6 @@ function buildWalkOf() {
   Object.assign(walk, freshWalk(), { variant: digitsComputed.variant }); // (all its fields fresh; the variant it is built for: its colours by it, current.variant ahead of it while another is made, see compute)
   needsFull = true; // (a new walk: drawn whole, its sky too, see drawGrid)
   if (VARIANTS[walk.variant].bases) return showNumber(); // (its number written, no figure)
-  if (variantPicked) variantDisplay(); // (a variant picked: its view's settings with it, see variantDisplay)
-  relabelColours(VARIANTS[walk.variant]); // (its looks' names and the one picked: the walk shown's, never before it is)
   $('fillTooBig').hidden = true;
   layers.fill.clearRect(0, 0, canvasWidth, canvasHeight);
   const { head, frac } = digitsInUse();
@@ -44560,6 +44559,15 @@ function tick(now = performance.now()) {
   }
   const dt = Math.min(0.1, raw); // seconds since the last frame (capped)
   lastTick = now;
+  // the next figure on its way (a wait, see waitBegin: every change of the setup is one, till its figure replaces the one
+  // shown): the menu describes it already, so the figure shown is drawn no more; whenever one is drawn, the menu is its own,
+  // every read of it when drawing true by construction
+  if (waits.size) {
+    gpuClear();
+    for (const ctx of Object.values(layers)) ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    requestAnimationFrame(tick);
+    return;
+  }
   if (walk.is3d && $('autoRotate').checked) {
     // the turn from one frame to the next, Q = M(t + dt)·M(t)ᵀ, as a rotation vector on the screen's axes
     if ($('upright').checked) rotateView([0, 0, (SPIN_PER_FRAME[1] * dt) / frameTime]); // Upright: round the vertical only, level
@@ -46592,17 +46600,11 @@ function computeFramed() {
   compute();
 }
 syncDefaults(); // (the page's first settings, DISPLAY_DEFAULTS': its boxes none of their own)
-// a variant picked: its view's settings come with its walk, not before (the walk shown drawn as it was meanwhile, see
-// buildWalkOf): each by its scope (see syncDefaults), and the camera's starting angle (auto-fit may have turned it to follow
-// a walker)
-let variantPicked = false;
-function variantDisplay() {
-  variantPicked = false;
+// a variant picked: its view's settings at once (the walk shown no more drawn till the new one replaces it, see tick), each
+// by its scope (see syncDefaults), and the camera's starting angle (auto-fit may have turned it to follow a walker)
+$('variant').addEventListener('change', () => {
   syncDefaults();
   Object.assign(camera, CAMERA_START);
-}
-$('variant').addEventListener('change', () => {
-  variantPicked = true;
   $('startNo').value = 1;
   if (VARIANTS[tabVariant()].explore) exploreLook.rule = linkDefault(getSetup(), 'exploreRule'); // (a grid picked: the shape's colouring, as its link's default)
   compute();

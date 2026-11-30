@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1051';
+const VERSION = '0.5.1052';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6331,7 +6331,7 @@ const view = { scale: 20, ox: 0, oy: 0 };
 // The 3D view: the screen's right (r), up (u) and towards-the-viewer (v) directions in world
 // coordinates, the rows of a rotation matrix, so the view turns freely (see rotateView). The
 // default looks from a heading of −0.6 rad, 0.5 rad above the horizon. A turn replaces the arrays,
-// never changes them, so Object.assign(camera, cameraStart(w)) is a reset (a shape's own angle, else CAMERA_START).
+// never changes them, so Object.assign(camera, CAMERA_START) is a reset.
 function cameraFrom(yaw, pitch) {
   const cy = Math.cos(yaw),
     sy = Math.sin(yaw),
@@ -6570,8 +6570,7 @@ const DISPLAY_BY_TAB = {
 // the variant or a battle (a function); syncDefaults sets them, the tiles' marks read them (see defaultOf, defaultMark)
 // Each shape's view at first, by the menu's name, in every mode: inflated, its Shape (Flat 0 ── Inflated 1: the balls and
 // the sheets rolled up round, Ico sph; Dode sph and the rhombic solids half way; the others flat); perspective, Perspective on (the cubes,
-// the torus and the Möbius strip, the 3D lattices; the others off); camera, its angle (the debug panel's Camera copies it), else
-// CAMERA_START: the eye fixed, the shape turned so (one angle between them, see turnCam)
+// the torus and the Möbius strip, the 3D lattices; the others off)
 const SHAPE_DEFAULTS = {
   Cube: { perspective: true },
   Pits: { perspective: true },
@@ -6591,7 +6590,6 @@ const SHAPE_DEFAULTS = {
   'Rhombic dodecahedron': { inflated: 0.5 },
   'Rhombic triacontahedron': { inflated: 0.5 },
 };
-const cameraStart = (w) => SHAPE_DEFAULTS[NAV[w][2]]?.camera ?? CAMERA_START;
 const DISPLAY_DEFAULTS = {
   look: [
     'colourMode',
@@ -12761,10 +12759,8 @@ const screenTurn = (a, b, c) => [0, 1, 2].map((i) => a * camera.r[i] + b * camer
 // solid's own centre (the origin) for a surface, else the centre of the walk's bounding box. (On a
 // surface that box grows unevenly with the walk: turning around it made the solid slide while
 // auto-fit followed the walker.) Then recompute the projection; the frame does not change.
-// the centre the view turns round: a surface's own, a walk's frame's
-const turnCentre = () => (walk.surface ? [0, 0, 0] : boxMiddle(frameBox3 ?? bounds3 ?? [0, 0, 0, 0, 0, 0]));
 function rotateView(w) {
-  const c = turnCentre();
+  const c = walk.surface ? [0, 0, 0] : boxMiddle(frameBox3 ?? bounds3 ?? [0, 0, 0, 0, 0, 0]); // (round its frame's centre)
   const before = projectPoint(...c);
   turnCam(w);
   if (!walk.is3d) return;
@@ -18245,17 +18241,6 @@ function surfaceBounds() {
 // the place a walk's state comes from (see surfaceSteps): along the edges the corner it comes from, on cells the tile across
 // the edge it came in by: its heading as it starts (see headFrame)
 const cameFrom = (g, alongEdges, state) => (alongEdges ? state[1] : g.nbr[g.sides * state[0] + state[1]]);
-// the shape shown's box: its corners' least and most along each axis, R times (see placePoint), once a form
-const shapeBox = (sh = walk.shape) =>
-  (sh.box ??= [0, 1, 2].flatMap((d) => {
-    let lo = Infinity,
-      hi = -Infinity;
-    for (let i = d; i < sh.corners.length; i += 3) {
-      lo = Math.min(lo, sh.corners[i]);
-      hi = Math.max(hi, sh.corners[i]);
-    }
-    return [lo * walk.R, hi * walk.R];
-  }));
 // A walk's place on the shape shown, its point: along the edges a corner (on a tile it belongs to), else a tile's centre
 function placePoint(p) {
   const sh = walk.shape,
@@ -37592,7 +37577,7 @@ function applySetup(s) {
   // (its perspective, the view free and framed); within its tab, what was chosen stays
   viewsOpened++;
   syncDefaults(w);
-  Object.assign(camera, cameraStart(w));
+  Object.assign(camera, CAMERA_START);
   pendingChampion = s.popFound || null;
   compute(); // a champion follows once the walk is built
   return true;
@@ -38922,8 +38907,7 @@ function drawGrid() {
   if (walk.rows) drawElementarySheet(ctx, walk.rows);
   else {
     drawTilesGround(ctx);
-    if (walk.is3d) draw3DFrame(ctx);
-    else drawGridLines(ctx, s);
+    drawGridLines(ctx, s);
   }
 }
 // a grid's alternation, a plane cell (x, y)'s colour (see planeCorners), never as a neighbour's: a block of its lattice cells
@@ -39059,6 +39043,10 @@ function drawGridLines(ctx, s) {
   ctx.strokeStyle = gridColour();
   ctx.lineWidth = 1;
   ctx.beginPath();
+  if (walk.is3d) {
+    draw3DFrame(ctx);
+    return;
+  }
   // The lines bound the cells whose centres the walk joins; along lines, they go through the
   // walk's points, which are the corners of the grid drawn (see VARIANTS)
   const r3 = Math.sqrt(3),
@@ -39164,43 +39152,25 @@ function paintSky() {
 }
 
 // 3D: wireframe bounding box of the walk
-// The 3D frame: the box round what is drawn (a surface's shape's, see shapeBox; a walk's points', bounds3), two cells along
-// each axis, one cell more on the far side from the shape's first angle (cameraStart), where its three walls are drawn (the
-// floor and the two walls behind), each with its lines a cell apart, under the figure; fixed on screen as the figure turns (a
-// drag turns the camera: see turnCam), laid by that first angle and carried by the eye round the figure's turning centre; the
-// theme's edges' colour, Display › Grid's Medium, whatever Grid
 function draw3DFrame(ctx) {
-  const e = cameraStart(walk.variant),
-    c = turnCentre(),
-    box = (walk.surface ? shapeBox() : bounds3).slice(),
-    far = e.v.map((x) => (x > 0 ? 0 : 1)), // (each axis's wall away from the eye: its least end, or its most)
-    cell = [0, 1, 2].map((d) => (box[2 * d + 1] - box[2 * d]) / 2),
-    at = (w) => {
-      const q = w.map((x, d) => x - c[d]),
-        [a, b, z] = [e.r, e.u, e.v].map((x) => dot3(q, x));
-      return onScreen(...projectPoint(...c.map((x, d) => x + a * camera.r[d] + b * camera.u[d] + z * camera.v[d])));
-    };
-  for (let d = 0; d < 3; d++) box[2 * d + far[d]] += far[d] ? cell[d] : -cell[d]; // (a cell more, on the walls' side)
-  ctx.strokeStyle = `rgba(${EDGE_RGB.join(', ')}, ${EDGE_ALPHA})`;
-  ctx.lineWidth = 1;
-  ctx.setLineDash([2, 3]);
-  ctx.beginPath();
-  for (let d = 0; d < 3; d++)
-    for (const [i, j] of [
-      [(d + 1) % 3, (d + 2) % 3],
-      [(d + 2) % 3, (d + 1) % 3],
-    ])
-      for (let k = 0; k <= 3; k++) {
-        const w = [0, 0, 0];
-        [w[d], w[i], w[j]] = [box[2 * d + far[d]], box[2 * i] + k * cell[i], box[2 * j]];
-        const [x0, y0] = at(w);
-        w[j] = box[2 * j + 1];
-        const [x1, y1] = at(w);
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y1);
+  const proj = projectPoint; // (in perspective)
+  const [x0, x1, y0, y1, z0, z1] = bounds3;
+  const X = [x0, x1],
+    Y = [y0, y1],
+    Z = [z0, z1];
+  const pt = (i, j, k) => onScreen(...proj(X[i], Y[j], Z[k]));
+  for (let a = 0; a < 2 && !walk.surface; a++)
+    for (let b = 0; b < 2; b++) {
+      for (const [p, q] of [
+        [pt(0, a, b), pt(1, a, b)],
+        [pt(a, 0, b), pt(a, 1, b)],
+        [pt(a, b, 0), pt(a, b, 1)],
+      ]) {
+        ctx.moveTo(p[0], p[1]);
+        ctx.lineTo(q[0], q[1]);
       }
+    }
   ctx.stroke();
-  ctx.setLineDash([]);
 }
 
 // Hexagons of radius 1/√3, each drawing its 3 top edges (the others belong to the neighbours below):
@@ -45023,7 +44993,7 @@ function recentre() {
     $('centered').checked = true;
     $('upright').checked = false; // (the default view: free again)
     viewFrom = -1;
-    Object.assign(camera, cameraStart(walk.variant));
+    Object.assign(camera, CAMERA_START);
     rotateView([0, 0, 0]); // the projection and the frame again
     faced = false;
     if (!walk.life && stepShown >= walk.n) faceWalk();
@@ -46347,7 +46317,7 @@ $('centered').addEventListener('change', () => {
   faced = false;
   if ($('centered').checked && centersPattern()) faceWalk();
   else if ($('centered').checked) {
-    Object.assign(camera, cameraStart(walk.variant));
+    Object.assign(camera, CAMERA_START);
     rotateView([0, 0, 0]);
   }
   if ($('centered').checked) $('upright').checked = false; // (the default view: free again)
@@ -46644,7 +46614,7 @@ syncDefaults(); // (the page's first settings, DISPLAY_DEFAULTS': its boxes none
 // by its scope (see syncDefaults), and the camera's starting angle (auto-fit may have turned it to follow a walker)
 $('variant').addEventListener('change', () => {
   syncDefaults();
-  Object.assign(camera, cameraStart(tabVariant()));
+  Object.assign(camera, CAMERA_START);
   $('startNo').value = 1;
   if (VARIANTS[tabVariant()].explore) exploreLook.rule = linkDefault(getSetup(), 'exploreRule'); // (a grid picked: the shape's colouring, as its link's default)
   compute();

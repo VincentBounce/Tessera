@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1050';
+const VERSION = '0.5.1051';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -12761,8 +12761,10 @@ const screenTurn = (a, b, c) => [0, 1, 2].map((i) => a * camera.r[i] + b * camer
 // solid's own centre (the origin) for a surface, else the centre of the walk's bounding box. (On a
 // surface that box grows unevenly with the walk: turning around it made the solid slide while
 // auto-fit followed the walker.) Then recompute the projection; the frame does not change.
+// the centre the view turns round: a surface's own, a walk's frame's
+const turnCentre = () => (walk.surface ? [0, 0, 0] : boxMiddle(frameBox3 ?? bounds3 ?? [0, 0, 0, 0, 0, 0]));
 function rotateView(w) {
-  const c = walk.surface ? [0, 0, 0] : boxMiddle(frameBox3 ?? bounds3 ?? [0, 0, 0, 0, 0, 0]); // (round its frame's centre)
+  const c = turnCentre();
   const before = projectPoint(...c);
   turnCam(w);
   if (!walk.is3d) return;
@@ -18243,6 +18245,17 @@ function surfaceBounds() {
 // the place a walk's state comes from (see surfaceSteps): along the edges the corner it comes from, on cells the tile across
 // the edge it came in by: its heading as it starts (see headFrame)
 const cameFrom = (g, alongEdges, state) => (alongEdges ? state[1] : g.nbr[g.sides * state[0] + state[1]]);
+// the shape shown's box: its corners' least and most along each axis, R times (see placePoint), once a form
+const shapeBox = (sh = walk.shape) =>
+  (sh.box ??= [0, 1, 2].flatMap((d) => {
+    let lo = Infinity,
+      hi = -Infinity;
+    for (let i = d; i < sh.corners.length; i += 3) {
+      lo = Math.min(lo, sh.corners[i]);
+      hi = Math.max(hi, sh.corners[i]);
+    }
+    return [lo * walk.R, hi * walk.R];
+  }));
 // A walk's place on the shape shown, its point: along the edges a corner (on a tile it belongs to), else a tile's centre
 function placePoint(p) {
   const sh = walk.shape,
@@ -38909,7 +38922,8 @@ function drawGrid() {
   if (walk.rows) drawElementarySheet(ctx, walk.rows);
   else {
     drawTilesGround(ctx);
-    drawGridLines(ctx, s);
+    if (walk.is3d) draw3DFrame(ctx);
+    else drawGridLines(ctx, s);
   }
 }
 // a grid's alternation, a plane cell (x, y)'s colour (see planeCorners), never as a neighbour's: a block of its lattice cells
@@ -39045,10 +39059,6 @@ function drawGridLines(ctx, s) {
   ctx.strokeStyle = gridColour();
   ctx.lineWidth = 1;
   ctx.beginPath();
-  if (walk.is3d) {
-    draw3DFrame(ctx);
-    return;
-  }
   // The lines bound the cells whose centres the walk joins; along lines, they go through the
   // walk's points, which are the corners of the grid drawn (see VARIANTS)
   const r3 = Math.sqrt(3),
@@ -39154,25 +39164,43 @@ function paintSky() {
 }
 
 // 3D: wireframe bounding box of the walk
+// The 3D frame: the box round what is drawn (a surface's shape's, see shapeBox; a walk's points', bounds3), two cells along
+// each axis, one cell more on the far side from the shape's first angle (cameraStart), where its three walls are drawn (the
+// floor and the two walls behind), each with its lines a cell apart, under the figure; fixed on screen as the figure turns (a
+// drag turns the camera: see turnCam), laid by that first angle and carried by the eye round the figure's turning centre; the
+// theme's edges' colour, Display › Grid's Medium, whatever Grid
 function draw3DFrame(ctx) {
-  const proj = projectPoint; // (in perspective)
-  const [x0, x1, y0, y1, z0, z1] = bounds3;
-  const X = [x0, x1],
-    Y = [y0, y1],
-    Z = [z0, z1];
-  const pt = (i, j, k) => onScreen(...proj(X[i], Y[j], Z[k]));
-  for (let a = 0; a < 2 && !walk.surface; a++)
-    for (let b = 0; b < 2; b++) {
-      for (const [p, q] of [
-        [pt(0, a, b), pt(1, a, b)],
-        [pt(a, 0, b), pt(a, 1, b)],
-        [pt(a, b, 0), pt(a, b, 1)],
-      ]) {
-        ctx.moveTo(p[0], p[1]);
-        ctx.lineTo(q[0], q[1]);
+  const e = cameraStart(walk.variant),
+    c = turnCentre(),
+    box = (walk.surface ? shapeBox() : bounds3).slice(),
+    far = e.v.map((x) => (x > 0 ? 0 : 1)), // (each axis's wall away from the eye: its least end, or its most)
+    cell = [0, 1, 2].map((d) => (box[2 * d + 1] - box[2 * d]) / 2),
+    at = (w) => {
+      const q = w.map((x, d) => x - c[d]),
+        [a, b, z] = [e.r, e.u, e.v].map((x) => dot3(q, x));
+      return onScreen(...projectPoint(...c.map((x, d) => x + a * camera.r[d] + b * camera.u[d] + z * camera.v[d])));
+    };
+  for (let d = 0; d < 3; d++) box[2 * d + far[d]] += far[d] ? cell[d] : -cell[d]; // (a cell more, on the walls' side)
+  ctx.strokeStyle = `rgba(${EDGE_RGB.join(', ')}, ${EDGE_ALPHA})`;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 3]);
+  ctx.beginPath();
+  for (let d = 0; d < 3; d++)
+    for (const [i, j] of [
+      [(d + 1) % 3, (d + 2) % 3],
+      [(d + 2) % 3, (d + 1) % 3],
+    ])
+      for (let k = 0; k <= 3; k++) {
+        const w = [0, 0, 0];
+        [w[d], w[i], w[j]] = [box[2 * d + far[d]], box[2 * i] + k * cell[i], box[2 * j]];
+        const [x0, y0] = at(w);
+        w[j] = box[2 * j + 1];
+        const [x1, y1] = at(w);
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
       }
-    }
   ctx.stroke();
+  ctx.setLineDash([]);
 }
 
 // Hexagons of radius 1/√3, each drawing its 3 top edges (the others belong to the neighbours below):

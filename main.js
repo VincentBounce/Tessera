@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1060';
+const VERSION = '0.5.1061';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -3848,7 +3848,7 @@ const HULL_SOLIDS = {
           ...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => [c, a, b]))),
           ...[1, 2, 0].flatMap((d) => [-2, 2].map((v) => [0, 1, 2].map((e) => (e === d ? v : 0)))),
         ],
-        { y: -45 }, // (a rhombus up, its long diagonal S–N: as RhTria's)
+        { y: -90 },
       ),
     pic: 'tiling-rhombille', // (along a 3-fold axis: 3 rhombi round it, the rhombille tiling's picture)
     mark: '■',
@@ -3871,10 +3871,11 @@ const HULL_SOLIDS = {
         turns = (p) => [p, [p[2], p[0], p[1]], [p[1], p[2], p[0]]],
         signs = (p) =>
           p.reduce((all, v, d) => (v ? all.flatMap((q) => [q, q.map((w, e) => (e === d ? -w : w))]) : all), [p]);
-      return posed(
-        [...signs([1, -1, -1]), ...turns([0, -1 / phi, -phi]).flatMap(signs), ...turns([0, -phi, -1]).flatMap(signs)],
-        { y: -45 },
-      );
+      return [
+        ...signs([1, -1, -1]),
+        ...turns([0, -1 / phi, -phi]).flatMap(signs),
+        ...turns([0, -phi, -1]).flatMap(signs),
+      ];
     },
     pic: [
       'M12 12L15.63 7L12 2L8.37 7ZM12 12L8.37 7L2.49 8.91L6.12 13.91ZM12 12L6.12 13.91L6.12 20.09L12 18.18ZM12 12L12 18.18L17.88 20.09L17.88 13.91ZM12 12L17.88 13.91L21.51 8.91L15.63 7Z',

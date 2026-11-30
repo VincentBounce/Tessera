@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1062';
+const VERSION = '0.5.1063';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -12162,6 +12162,7 @@ function compute() {
         : plane.start; // (Elementary's starts, see elementaryRows)
   $('returnRow').hidden = !variant.margolus; // (a reversible one's return to its start, wherever it is)
   fitRuleToShape();
+  syncDefaults(); // (the Display's defaults before anything reads them: Ocean in a battle, the teams' pictures Earth's)
   renderViewTiles();
   renderTeams();
   renderWalkTeams();
@@ -20794,7 +20795,6 @@ const walkTeamsHere = (w) => NAV[w]?.[0] === 'Walk' && !!VARIANTS[w].surface; //
 function renderWalkTeams() {
   const w = tabVariant(),
     here = walkTeamsHere(w);
-  syncDefaults(); // (Ocean on in a walk's battle, see DISPLAY_DEFAULTS)
   // a battle: its numbers in its Start section, A's formula field moved there from the number's (hidden then), then B's on
   $('battleStart').hidden = $('startWays').hidden = $('battleHunt').hidden = !battleOn();
   RIVALS.forEach((id, j) => {
@@ -44602,9 +44602,9 @@ function tick(now = performance.now()) {
   const dt = Math.min(0.1, raw); // seconds since the last frame (capped)
   lastTick = now;
   // the next figure on its way (a wait, see waitBegin: every change of the setup is one, till its figure replaces the one
-  // shown): the menu describes it already, so the figure shown is drawn no more; whenever one is drawn, the menu is its own,
-  // every read of it when drawing true by construction
-  if (waits.size) {
+  // shown) in another tab: the menu describes it already (its Display by its tab, see SCOPE_PARTS), so the figure shown is
+  // drawn no more; whenever one is drawn, the menu is its own; in its own tab, the figure shown stays till replaced
+  if (waits.size && (!walk.variant || SCOPE_PARTS.tab(tabVariant()) !== SCOPE_PARTS.tab(walk.variant))) {
     gpuClear();
     for (const ctx of Object.values(layers)) ctx.clearRect(0, 0, canvasWidth, canvasHeight);
     requestAnimationFrame(tick);

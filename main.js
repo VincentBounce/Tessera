@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1061';
+const VERSION = '0.5.1062';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -3864,18 +3864,17 @@ const HULL_SOLIDS = {
     name: 'Rhombic triacontahedron',
     short: 'RhTria',
     rhombi: true, // (as the rhombic dodecahedron's)
-    // (the dodecahedron's 20 corners, 3 rhombi round each, first, as the rhombic dodecahedron's cube's corners, and the
-    // icosahedron's 12, 5 round each: (±1, ±1, ±1), (0, ±1/φ, ±φ), (0, ±φ, ±1), each turned round its axes)
+    // (the icosahedron's 12 corners, 5 rhombi round each, and the dodecahedron's 20, 3 round each: (0, ±φ, ±1), (±1, ±1, ±1),
+    // (0, ±1/φ, ±φ), each turned round its axes)
     corners: () => {
       const phi = (1 + Math.sqrt(5)) / 2,
         turns = (p) => [p, [p[2], p[0], p[1]], [p[1], p[2], p[0]]],
         signs = (p) =>
           p.reduce((all, v, d) => (v ? all.flatMap((q) => [q, q.map((w, e) => (e === d ? -w : w))]) : all), [p]);
-      return [
-        ...signs([1, -1, -1]),
-        ...turns([0, -1 / phi, -phi]).flatMap(signs),
-        ...turns([0, -phi, -1]).flatMap(signs),
-      ];
+      return posed(
+        [...turns([0, -phi, -1]).flatMap(signs), ...signs([1, -1, -1]), ...turns([0, -1 / phi, -phi]).flatMap(signs)],
+        { z: 30, x: -90 },
+      );
     },
     pic: [
       'M12 12L15.63 7L12 2L8.37 7ZM12 12L8.37 7L2.49 8.91L6.12 13.91ZM12 12L6.12 13.91L6.12 20.09L12 18.18ZM12 12L12 18.18L17.88 20.09L17.88 13.91ZM12 12L17.88 13.91L21.51 8.91L15.63 7Z',

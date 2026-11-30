@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1053';
+const VERSION = '0.5.1054';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -19939,7 +19939,7 @@ let startsShown = false; // while the start row ([− start +]) is hovered: the 
 // gpuSurface), kept in the walk (made again for each walk built, see freshWalk) while its form is the same
 function startMarks(g, sh, R) {
   const key = `${sh.m}|${R}`;
-  if (walk.startMarks?.key === key) return walk.startMarks;
+  if (walk.startMarks?.key === key && walk.startMarks.g === g) return walk.startMarks; // (its mesh too: another shape, see reshapeKlein)
   const alongEdges = !!walk.vert,
     G = edgeGraph(g),
     normal = (p) => (alongEdges ? unit([0, 1, 2].map((d) => G.normal[3 * p + d])) : tileUp(p)),
@@ -19965,7 +19965,7 @@ function startMarks(g, sh, R) {
     });
   });
   gpuBuffer('starts', data.words());
-  return (walk.startMarks = { key, parts });
+  return (walk.startMarks = { key, g, parts });
 }
 
 // A surface's corner v (of its grid G) on its flat sheet; a step (du, dv) on a torus's sheet, the shortest across its seams;
@@ -42334,7 +42334,9 @@ function gpuSurface(paint, path) {
   const keyed = !lines && !!stepLook($('colourMode').value)?.key; // (Commands: each segment its step's command, a place in the palette, see stepLook)
   if (keyed) stepPalette(D);
   const segs =
-    (path || lines) && glideAt() > 0 && (D.keys.segs !== walk.wx || D.keys.segsM !== sh.m || D.keys.segsKeyed !== keyed)
+    (path || lines) &&
+    glideAt() > 0 &&
+    (D.keys.segs !== walk.wx || D.keys.segsMesh !== g || D.keys.segsM !== sh.m || D.keys.segsKeyed !== keyed) // (its mesh: another shape, a Klein bottle's, its points moved in place, see reshapeKlein)
       ? pathSegments(P)
       : null;
   if (segs && keyed) {
@@ -42345,6 +42347,7 @@ function gpuSurface(paint, path) {
     gpuBuffer('ribbon', segs.data);
     D.segsAt = segs.at;
     D.keys.segs = walk.wx;
+    D.keys.segsMesh = g;
     D.keys.segsM = sh.m;
     D.keys.segsKeyed = keyed;
   }

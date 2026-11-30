@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1065';
+const VERSION = '0.5.1066';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -15138,7 +15138,7 @@ POLYHEDRA.dodeca = (() => {
  * a saddle). It turns as the octahedron does: its starts are found on the octahedron's 6 corners
  * and 8 faces (towards the tips). Not convex: drawn tile by tile, far to near (see drawSurface). */
 POLYHEDRA.stella = (() => {
-  const P = posed(POLYHEDRA.octa.P, { z: -24 }),
+  const P = [...POLYHEDRA.octa.P],
     faces = [];
   for (const [a, b, c] of POLYHEDRA.octa.faces) {
     const tip = [0, 1, 2].map((d) => P[a][d] + P[b][d] + P[c][d]); // (±1, ±1, ±1): the cube's corner over the face

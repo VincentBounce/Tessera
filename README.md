@@ -229,18 +229,18 @@ Most surfaces also have the **Pivot** rule (base 2, `0` step forward, `1` turn r
   shape is). The shapes that share their coordinates turn together; the debug panel's Pose finds R by eye (three sliders,
   round z Up–Down, x South–North, y East–West, its angles copied).
 
-  | Group (turn together) | Shapes | Where their coordinates are | The easy turn (one line) |
-  |---|---|---|---|
-  | 1. The cube's family | Cube, Pits, Bumps, Frame, Sponge | `CUBE_FRAMES` + `AXES` | quarter turns only: `CUBE_FRAMES` and `AXES` turned together; their look the same, only the face that comes first changes |
-  | 2. Octa and Stella | Octa, Stella | `POLYHEDRA.octa.P` | `.map(R)` on the octahedron's 6 corners, any R: both turn |
-  | ↳ Stella alone | Stella | its copy of the octahedron's corners | `.map(R)` on its copy: the octahedron stays |
-  | 3. Ico and Dode | Ico sph, Dode sph | `POLYHEDRA.icosa.P` | `.map(R)` on the icosahedron's 12 corners, any R: both turn |
-  | 4. Tetra | Tetra | `POLYHEDRA.tetra.P` | `.map(R)` on its 4 corners, any R |
-  | 5. RhDode | RhDode | its generator | `.map(R)` after its generator, any R |
-  | 6. RhTria | RhTria | its generator | `.map(R)` after its generator, any R |
-  | 7. Torus | Torus | a formula (a ring round z) | none: its z axis carries its starts, sizes and seams |
-  | 8. Möbius | Möbius strip | a formula | none, as the torus |
-  | 9. Klein | Klein bottle | a formula | none, as the torus, and its shapes (Bagel…) |
+  | Group (turn together) | Shapes | Where their coordinates are | The easy turn (one line) | Coordinates changed simply (a symmetry: the shape the same, its first face another) |
+  |---|---|---|---|---|
+  | 1. The cube's family | Cube, Pits, Bumps, Frame, Sponge | `CUBE_FRAMES` + `AXES` | quarter turns only: `CUBE_FRAMES` and `AXES` turned together; their look the same, only the face that comes first changes | yes: `CUBE_FRAMES` and `AXES` rewritten together, a quarter turn (its one way) |
+  | 2. Octa and Stella | Octa, Stella | `POLYHEDRA.octa.P` | `.map(R)` on the octahedron's 6 corners, any R: both turn | yes: its 6 corners (±1 on an axis) in another order, its faces' list kept: both change |
+  | ↳ Stella alone | Stella | its copy of the octahedron's corners | `.map(R)` on its copy: the octahedron stays | yes: its copy in another order |
+  | 3. Ico and Dode | Ico sph, Dode sph | `POLYHEDRA.icosa.P` | `.map(R)` on the icosahedron's 12 corners, any R: both turn | yes: its 12 corners (0, ±1, ±φ) in another order, its faces' list kept: both change |
+  | 4. Tetra | Tetra | `POLYHEDRA.tetra.P` | `.map(R)` on its 4 corners, any R | yes: its 4 corners in another order (v0.5.1057: a third turn round Up) |
+  | 5. RhDode | RhDode | its generator | `.map(R)` after its generator, any R | yes: its generator's lists in another order (its corners' order, its first face) |
+  | 6. RhTria | RhTria | its generator | `.map(R)` after its generator, any R | yes: its generator's lists in another order (the 3-rhombi corners first or the 5's: its tile 0's corner) |
+  | 7. Torus | Torus | a formula (a ring round z) | none: its z axis carries its starts, sizes and seams | no |
+  | 8. Möbius | Möbius strip | a formula | none, as the torus | no |
+  | 9. Klein | Klein bottle | a formula | none, as the torus, and its shapes (Bagel…) | no |
 
   Each group's tilings (Squares, Triangles, Hex, Kites, Tetrakis, Pinwheel) are built on the same coordinates and turn with it.
 

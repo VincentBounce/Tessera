@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1067';
+const VERSION = '0.5.1068';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -20143,6 +20143,7 @@ function torusLoops() {
   if (!variant.net || !TORI.includes(surfaceOf(variant))) return []; // a walk by a rule's commands (its network's: not an ant's), along the edges or on cells, on a torus or a Möbius strip
   const kind = surfaceOf(variant),
     [least, columnsInUse] = torusDims(kind, gridSizePlayed()); // (the size in use: its rows, its columns by its Width)
+  if (twistOf(kind, gridSizePlayed())) return []; // (a twisted torus: none, the closing counted on an untwisted sheet only)
   const key = `${formulaInUse} ${tabVariant()} ${kind} ${walkRuleOf(variant)} ${gridSizePlayed()}`; // (its loops its rule's turns)
   if (
     digitsComputed?.formula !== formulaInUse ||

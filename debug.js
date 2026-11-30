@@ -467,18 +467,19 @@ function poseView() {
   needsFull = true;
 }
 function debugPoseTab(tabs) {
+  const way = (word) =>
+    `<b style="color: ${DIRECTION_COLOURS[MASTS.find((m) => word.startsWith(m[0]))[1]]}">${word}</b>`; // (its mast's colour, see main.js's MASTS)
   const rows = [
-    ['z', 'Up–Down', '⊙'],
-    ['x', 'S–N', '↓'],
-    ['y', 'E–W', '→'],
-  ].map(([axis, ways, arrow]) => {
+    ['z', 'Up', 'Down'],
+    ['x', 'South', 'North'],
+    ['y', 'East', 'West'],
+  ].map(([axis, from, to]) => {
     const row = document.createElement('label'),
       words = document.createElement('span'),
       input = document.createElement('input'),
       value = document.createElement('output');
     row.className = 'wide';
-    words.textContent = `Round ${axis} · ${ways}`;
-    words.style.color = DIRECTION_COLOURS[arrow]; // (its mast's colour: Up's, S's, E's, see main.js's MASTS)
+    words.innerHTML = `Round ${axis} · ${way(from)}–${way(to)}`;
     Object.assign(input, { type: 'range', min: -180, max: 180, step: 1, value: debugPose[axis] });
     input.title = `Round ${axis}, from −180° to 180°`;
     value.textContent = `${debugPose[axis]}°`;

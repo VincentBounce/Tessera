@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1046';
+const VERSION = '0.5.1047';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -3843,8 +3843,8 @@ const HULL_SOLIDS = {
     name: 'Rhombic dodecahedron',
     short: 'RhDode',
     corners: () => [
-      ...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => [a, b, c]))),
-      ...[0, 1, 2].flatMap((d) => [-2, 2].map((v) => [0, 1, 2].map((e) => (e === d ? v : 0)))),
+      ...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => [c, a, b]))),
+      ...[1, 2, 0].flatMap((d) => [-2, 2].map((v) => [0, 1, 2].map((e) => (e === d ? v : 0)))),
     ],
     pic: 'tiling-rhombille', // (along a 3-fold axis: 3 rhombi round it, the rhombille tiling's picture)
     mark: '■',
@@ -3867,7 +3867,11 @@ const HULL_SOLIDS = {
         turns = (p) => [p, [p[2], p[0], p[1]], [p[1], p[2], p[0]]],
         signs = (p) =>
           p.reduce((all, v, d) => (v ? all.flatMap((q) => [q, q.map((w, e) => (e === d ? -w : w))]) : all), [p]);
-      return [...turns([0, phi, 1]).flatMap(signs), ...signs([1, 1, 1]), ...turns([0, 1 / phi, phi]).flatMap(signs)];
+      return [
+        ...turns([0, -phi, -1]).flatMap(signs),
+        ...signs([1, -1, -1]),
+        ...turns([0, -1 / phi, -phi]).flatMap(signs),
+      ];
     },
     pic: [
       'M12 12L15.63 7L12 2L8.37 7ZM12 12L8.37 7L2.49 8.91L6.12 13.91ZM12 12L6.12 13.91L6.12 20.09L12 18.18ZM12 12L12 18.18L17.88 20.09L17.88 13.91ZM12 12L17.88 13.91L21.51 8.91L15.63 7Z',
@@ -11686,11 +11690,7 @@ function ruleIn(w, rule, turmite) {
 // its grid's, see lifeRuleAt, or its counts too many, the one the grid shown plays; a walk's or a creature's, the one in use), and its words, the same everywhere: what was
 // typed, how a rule is written here, the one kept ('' when it plays); told in the tooltip's corner, the field the rule kept
 const ruleKept = (typed, w) =>
-  !VARIANTS[w].life
-    ? (creatureRules(w).now ?? 'digits')
-    : ruleFits(ruleBody(typed), VARIANTS[w])
-      ? walk.life.ruleText // (its counts past the grid shown's: the rule it plays)
-      : lifeRuleAt(ruleBody(typed), w);
+  !VARIANTS[w].life ? (creatureRules(w).now ?? 'digits') : lifeRuleAt(ruleBody(typed), w); // (w's, never the grid shown's: another variant's while w is built)
 // the counts of neighbours the cells of the grid shown have, the most cells' first, once built (none before)
 const shownNeighbourCounts = (w) =>
   walk.variant === w && walk.life ? [...neighbourCounts(walk.life.nbr.start).keys()] : [];
@@ -15023,20 +15023,20 @@ const POLYHEDRA = {
       }),
     ],
     faces: [
+      [0, 2, 3],
       [0, 1, 2],
       [0, 1, 3],
-      [0, 2, 3],
       [1, 2, 3],
     ],
   },
   octa: {
     P: [
-      [1, 0, 0],
-      [-1, 0, 0],
-      [0, 1, 0],
-      [0, -1, 0],
       [0, 0, 1],
       [0, 0, -1],
+      [0, -1, 0],
+      [0, 1, 0],
+      [1, 0, 0],
+      [-1, 0, 0],
     ],
     faces: [
       [0, 2, 4],
@@ -15051,18 +15051,18 @@ const POLYHEDRA = {
   },
   icosa: {
     P: [
-      [-1, PHI, 0],
-      [1, PHI, 0],
-      [-1, -PHI, 0],
       [1, -PHI, 0],
-      [0, -1, PHI],
+      [-1, -PHI, 0],
+      [1, PHI, 0],
+      [-1, PHI, 0],
       [0, 1, PHI],
-      [0, -1, -PHI],
+      [0, -1, PHI],
       [0, 1, -PHI],
-      [PHI, 0, -1],
-      [PHI, 0, 1],
+      [0, -1, -PHI],
       [-PHI, 0, -1],
       [-PHI, 0, 1],
+      [PHI, 0, -1],
+      [PHI, 0, 1],
     ],
     faces: [
       [0, 11, 5],
@@ -35311,16 +35311,17 @@ function patternPlace(i, K) {
     );
   }
   const { squareFaces } = g.uncut ?? g; // (a cut's: its solid's)
-  if (squareFaces)
+  if (squareFaces) {
+    const d = unit(frontSpot());
     return {
       on: 'square',
-      f: squareFaces.reduce((b, fc, k) => (dot3(fc.n, AXES[3]) > dot3(squareFaces[b].n, AXES[3]) + 1e-9 ? k : b), 0),
-    }; // (one colour: the square most in front)
+      f: squareFaces.reduce((b, fc, k) => (dot3(fc.n, d) > dot3(squareFaces[b].n, d) + 1e-9 ? k : b), 0),
+    };
+  } // (one colour: the square of the cell in front)
   if (g.hexagons) {
     // (the face most its way, its middle: a stella's tip, a face of it; one colour, the front's)
     const base = FACE_BASE[surface] ?? surface,
-      c = K === 1 ? frontCell() : -1,
-      spot = K === 1 ? [0, 1, 2].map((a) => g.cen[3 * c + a]) : (triFace(base, K, i) ?? patchSpots(surface, K)[i]);
+      spot = K === 1 ? frontSpot() : (triFace(base, K, i) ?? patchSpots(surface, K)[i]);
     if (!spot) return null; // (no spots alike: no place, see fairSpots)
     const d = unit(spot);
     return {
@@ -35328,7 +35329,7 @@ function patternPlace(i, K) {
       c0: centreCells(POLYHEDRA[base] ? middles(base).reduce((b, m) => (dot3(m, d) > dot3(b, d) ? m : b)) : d)[0],
     };
   }
-  const dir = K === 1 ? AXES[3] : patchSpots('cube', K)[i]; // the cube: its face (a corner's: its first)
+  const dir = K === 1 ? frontSpot() : patchSpots('cube', K)[i]; // the cube: its face (a corner's: its first; one colour, the cell in front's)
   if (!dir) return null; // (no spots alike: no place)
   return { on: 'cube', f: AXES.reduce((b, d, k) => (dot3(d, dir) > dot3(AXES[b], dir) ? k : b), 0) };
 }
@@ -37144,6 +37145,8 @@ function frontCell() {
     return best;
   })());
 }
+// its middle, as a point (a direction from the solid's centre)
+const frontSpot = () => Array.from(walk.surface.cen.subarray(3 * frontCell(), 3 * frontCell() + 3));
 
 // A tile's corners' mean on its sheet, as laid (not brought within it)
 function cornersMean(g, t) {
@@ -37209,7 +37212,7 @@ function middleCells(i = 0, K = 1) {
   if (APERIODIC[patternKind()] && !cellsPlane() && !g.disc) {
     // (cells with no lattice on a surface, the Penrose sphere's: those nearest the colour's spot, or the cell in front)
     const spot = K > 1 ? patchSpots(VARIANTS[walk.variant].surface, K)?.[i] : null;
-    return centreCells(spot ?? Array.from(g.cen.subarray(3 * frontCell(), 3 * frontCell() + 3)));
+    return centreCells(spot ?? frontSpot());
   }
   const F = patternFrame(i, K);
   if (!F) return frameless(g) && K === 1 ? [frontCell()] : []; // (no place: no middle, see patternPlace; a globe's, Boy's surface's one colour, the cell facing the view)

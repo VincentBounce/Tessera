@@ -1068,6 +1068,9 @@ button.switch:not(.active):hover:not(:disabled) {
   padding: var(--view-gap);
   border-bottom: 1px solid var(--border-color);
 } /* (a band at its box's top, a line under it) */
+#galleryPane.selecting .gallery-band {
+  background-color: var(--picked-background);
+} /* (while selecting: pale gold, as a card picked) */
 #galleryScroll {
   flex: 1;
   min-height: 0;
@@ -1105,6 +1108,17 @@ button.switch:not(.active):hover:not(:disabled) {
   justify-content: center;
   padding: calc(1lh + 3px) 0;
 } /* (its picture fit between its name's band and as much over it: centred in the card, its name never on it) */
+.gallery-grid .symbol {
+  font-size: 32px;
+} /* (a Bases card's picture its number's symbol, as tall as the others' pictures; on it alone: the picture's padding is its 1lh) */
+.gallery-grid .symbol,
+.gallery-grid .symbol .fraction,
+.gallery-grid .symbol .fraction > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+} /* (too long for its card: cut, its end an ellipsis; whole in the card's name) */
 .gallery-grid .mode-icon svg {
   width: 32px;
   height: 32px;
@@ -1301,18 +1315,20 @@ button.active .bubble.active {
 .number-grid button:has(.fraction) {
   padding-block: 1px;
 } /* (its two lines in the card's whole height, the same as the others') */
-.number-grid .fraction {
+.fraction {
   display: inline-block;
   vertical-align: middle;
+}
+.number-grid .fraction {
   font-size: 13px;
   line-height: 14.3px;
 }
-.number-grid .fraction > span {
+.fraction > span {
   display: block;
 }
-.number-grid .fraction > span + span {
+.fraction > span + span {
   border-top: 1px solid currentColor;
-} /* a fraction, its numerator over its denominator, in the line's height (see cardSymbol in main.js) */
+} /* a fraction, its numerator over its denominator, in the line's height (see cardSymbol in main.js): a number's tile, a Bases card */
 :is(.mode-list, .results, #galleryPane:not(.selecting) .gallery-grid) > button.active {
   border-color: var(--accent-color);
   background-color: var(--picked-background);

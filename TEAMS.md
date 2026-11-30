@@ -312,7 +312,7 @@ plane's turns and mirrors, a solid's Opposite).
 | 2D boxed › a tile › Square or Rhombus | the grid's middle | `planeFrame.lattice(K).middles` |
 | 2D boxed › a tile › Walls or R. walls | the grid's middle | `planeFrame.middle` (its blocks') or `planeSlices` spots |
 | 2D boxed › … › Hex; 2D circles › a tile | its centre of turns | `planeSlices(K).spots` |
-| 3D solids › a solid (Regular, Irregular polyhedra) | the face in front (`frontCell`) | `patchSpots` (the colouring's patch items), a face's middle where they are |
+| 3D solids › a solid (Regular, Irregular polyhedra) | tile 0's face, in front (`frontSpot`) | `patchSpots` (the colouring's patch items), a face's middle where they are |
 | 3D solids › Surfaces › Torus, Klein, Möbius | the sheet's middle | its blocks' or stretches' middles (`middleCells`) |
 | 3D solids › Surfaces › Globe | — | — (no frame to lay on: Seed, Icon, Famous greyed) |
 | 3D solids › Surfaces › Rosettes | its pole | its lune's middle (`lune`), a disc's pole in a Duel |

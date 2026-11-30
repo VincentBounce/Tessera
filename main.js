@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1064';
+const VERSION = '0.5.1065';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10575,7 +10575,6 @@ const MODE_TABS = [
   ['Walk', 'compass', "A path, each step the number's next digit"],
   ['Ant', 'ant', "A creature on the cells, turned by each cell's colour, by its rule or by the digits"],
   ['Explore', 'search', "Life's grids to look at, each cell coloured by its neighbours, its sides or its distance"],
-  ['Bases', 'barcode', 'A number written in any base'],
   ['Rewind', 'reversible', 'Rules on blocks of cells that play backwards as well: nothing is ever lost'],
   ['Replicators', 'replicator', "Langton's loops: a pattern that makes copies of itself, by a table of transitions"],
   [
@@ -10583,6 +10582,7 @@ const MODE_TABS = [
     'elementary',
     "Wolfram's 256 rules: a row of cells, each generation the next row down, each cell by the three above it",
   ],
+  ['Bases', 'barcode', 'A number written in any base'],
 ]; // (name, picture, tooltip; in this order: the tabs, the Gallery's sections; those that do not fit the row in the "…" menu)
 // the spaces, in turn, each its name and picture: a walk's or an ant's plane without an edge; Life's grids on the plane, those
 // that repeat (walls in a hexagon too) and its round ones, never repeating (see APERIODIC); everyone's solids, and surfaces
@@ -37896,7 +37896,8 @@ const savedOf = (setup, list) => {
 };
 // a card's picture in place of its icon
 const cardPicture = (row, url) => {
-  row.querySelector('.mode-icon').innerHTML = `<img src="${url}" alt="">`;
+  const pic = row.querySelector('.mode-icon');
+  if (!pic.querySelector('.symbol')) pic.innerHTML = `<img src="${url}" alt="">`; // (a Bases card's symbol kept: no figure, no thumbnail)
 };
 // the cards shown, in their order: { setup, row } (Refresh takes them so, see refreshThumbnails)
 let galleryCards = [];
@@ -46775,11 +46776,13 @@ let cardShown = null; // (the card clicked last: its setup adopted once built)
 function setupRow(name, detail, x, inView) {
   const { setup } = x,
     b = card({
-      pic: icon(SHAPE_ICONS[NAV[setupVariant(setup)]?.[2]] ?? VARIANT_ICONS[setupVariant(setup)]),
+      pic: VARIANTS[setupVariant(setup)]?.bases
+        ? `<span class="symbol">${cardSymbol(formulaOf(setupNumber(setup)).sym ?? setupNumber(setup))}</span>`
+        : icon(SHAPE_ICONS[NAV[setupVariant(setup)]?.[2]] ?? VARIANT_ICONS[setupVariant(setup)]),
       name,
       detail,
       on: isInUse(setup, inView),
-    }); // (its shape's picture, as the Grid's; its tooltip its name (what it reads and its rule) in bold, the rest under it)
+    }); // (its shape's picture, as the Grid's; Bases' its number's symbol, as Numbers' tiles write it (no figure to take); its tooltip its name (what it reads and its rule) in bold, the rest under it)
   b.append(
     Object.assign(document.createElement('span'), {
       className: 'card-check',

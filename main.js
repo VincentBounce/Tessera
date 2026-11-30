@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1056';
+const VERSION = '0.5.1057';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -15033,9 +15033,9 @@ const POLYHEDRA = {
     P: posed(
       [
         [1, 1, 1],
-        [1, -1, -1],
         [-1, 1, -1],
         [-1, -1, 1],
+        [1, -1, -1],
       ],
       { z: 90, x: 45, y: (Math.asin(1 / Math.sqrt(3)) * 180) / Math.PI },
     ),
@@ -39393,13 +39393,16 @@ const startHeads = () => [
   ]),
   ...mastsOf(),
 ];
-// Display › Masts: S, E and Up, a pole each from the shape's middle out along its way (View's South, East, Up: −y, +x, +z), a
-// third longer than the shape is wide (its inside hidden by it, its holes showing it), in the compass's colours (see
-// DIRECTION_COLOURS), its word past its tip (see drawOverlay)
+// Display › Masts: S, E, Up and their opposites N, W, Down, a pole each from the shape's middle out along its way (View's
+// South, East, Up: −y, +x, +z), a third longer than the shape is wide (its inside hidden by it, its holes showing it), in the
+// compass's colours (see DIRECTION_COLOURS), its word past its tip (see drawOverlay)
 const MASTS = [
   ['S', '↓', [0, -1, 0], [0, 0, 1]],
   ['E', '→', [1, 0, 0], [0, 0, 1]],
   ['Up', '⊙', [0, 0, 1], [0, -1, 0]],
+  ['N', '↑', [0, 1, 0], [0, 0, 1]],
+  ['W', '←', [-1, 0, 0], [0, 0, 1]],
+  ['Down', '⊗', [0, 0, -1], [0, -1, 0]],
 ]; // (its word, its colour's arrow, its way, the way one of its sides faces: as a start's flag's, see flagOf)
 const mastsShown = () => $('masts').checked && !$('mastsRow').hidden && !!walk.surface,
   mastLength = () => 1.3 * walk.R * walk.shape.extent;

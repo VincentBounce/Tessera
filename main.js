@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1045';
+const VERSION = '0.5.1046';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -45535,7 +45535,13 @@ $('numberDraws').append(
     title:
       'A number drawn: a card, a fraction or a root, a third of the time each. The cards: ℝ’s constants and sequences, and Random digits; the fractions p/q, q up to 999; the roots √n, n up to 9,999. Left out: γ, Catalan’s G and e^γ, slow (up to a second for 50,000 digits), and the primes, whose digits end in 0s',
   }),
-  tile({ id: 'drawDigits', row: true, pic: icon('dice'), text: 'Digits', title: PRESETS.random.detail }),
+  tile({
+    id: 'drawDigits',
+    row: true,
+    pic: icon('dice'),
+    text: 'Digits',
+    title: 'Drawn at random from a seed: its link gives them back',
+  }),
 );
 const pickDrawn = (f) => {
   numberShown = presetOf(f).id;
@@ -45977,7 +45983,7 @@ $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // 
 // along the edges of a 3D solid's grid, a Life's on any of its spaces), a number of the pool (see drawAnyNumber), a size within
 // SURPRISE_CELLS (neither huge nor too small to see), a walk Solo or a battle half the time each, a Life's teams among
 // those its shape allows, its start a soup or its digits; then played
-const SURPRISE_CELLS = [2000, 40000];
+const SURPRISE_CELLS = [5000, 40000];
 async function surprise() {
   const fits = (n) => n >= SURPRISE_CELLS[0] && n <= SURPRISE_CELLS[1],
     walking = Math.random() < 0.5,

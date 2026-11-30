@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1059';
+const VERSION = '0.5.1060';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -3864,15 +3864,15 @@ const HULL_SOLIDS = {
     name: 'Rhombic triacontahedron',
     short: 'RhTria',
     rhombi: true, // (as the rhombic dodecahedron's)
-    // (the icosahedron's 12 corners, 5 rhombi round each, and the dodecahedron's 20, 3 round each: (0, ±φ, ±1), (±1, ±1, ±1),
-    // (0, ±1/φ, ±φ), each turned round its axes)
+    // (the dodecahedron's 20 corners, 3 rhombi round each, first, as the rhombic dodecahedron's cube's corners, and the
+    // icosahedron's 12, 5 round each: (±1, ±1, ±1), (0, ±1/φ, ±φ), (0, ±φ, ±1), each turned round its axes)
     corners: () => {
       const phi = (1 + Math.sqrt(5)) / 2,
         turns = (p) => [p, [p[2], p[0], p[1]], [p[1], p[2], p[0]]],
         signs = (p) =>
           p.reduce((all, v, d) => (v ? all.flatMap((q) => [q, q.map((w, e) => (e === d ? -w : w))]) : all), [p]);
       return posed(
-        [...turns([0, -phi, -1]).flatMap(signs), ...signs([1, -1, -1]), ...turns([0, -1 / phi, -phi]).flatMap(signs)],
+        [...signs([1, -1, -1]), ...turns([0, -1 / phi, -phi]).flatMap(signs), ...turns([0, -phi, -1]).flatMap(signs)],
         { y: -45 },
       );
     },
@@ -19756,8 +19756,8 @@ function solidFaceCentres(g, C) {
 // a third of a triangle, as the solid's rotations turn it onto every other such kite. Each walk
 // takes its start whose edge's middle lies deepest inside it (on the sphere, a point lies on the
 // face whose centre is nearest). An edge gives two starts, towards A first, then away from it, only
-// one when a rotation turns it end for end. They follow by distance from A, then by side (the face's
-// next corner's first).
+// one when a rotation turns it end for end. They follow by nearness to the face's centre, then by side (the
+// face's next corner's first).
 function startList(g) {
   if (g.starts) return g.starts;
   if (g.mobius) return (g.starts = mobiusStarts(g));
@@ -19868,31 +19868,18 @@ function startList(g) {
       }
       picks.push({ ...best, flipped });
     }
-  // measured flat, in steps of the grid at any size (seen on the sphere, the farther from A, the more
-  // squeezed, unlike from size to size): from the solid's corner A* to a grid corner, straight, as
-  // every grid corner of the kite lies on a face around A; to an edge's middle from its two ends and
-  // the grid's edge L (the longest: on the sphere of hexagons, an edge across a fold is shorter in
-  // space than on the unfolded faces). The starts from the farthest from A to the nearest (start 1 the farthest: there
-  // most counts of walkers fit, see battleCounts). Two edges mirrored across the kite's middle lie as far from A: the one
-  // away from B first, as on the kite's border (else rounding errors would pick)
-  let h = 0,
-    L = 0;
-  for (let v = 0; v < nv; v++) {
-    h = Math.max(h, dot3(at(v), O));
-    for (const w of G.nbrs[v])
-      L = Math.max(L, Math.hypot(V[3 * w] - V[3 * v], V[3 * w + 1] - V[3 * v + 1], V[3 * w + 2] - V[3 * v + 2]));
-  }
+  // the kite's corner A on the face's plane (the grid's farthest corner along O), and each edge's way along A→B (see the sort)
+  let h = 0;
+  for (let v = 0; v < nv; v++) h = Math.max(h, dot3(at(v), O));
   const corner = (c) => c.map((x) => (x * h) / dot3(c, O)),
     As = corner(A),
     AB = corner(otherCorners[0]).map((x, d) => x - As[d]);
   const fromA = (v) => Math.hypot(...[0, 1, 2].map((d) => V[3 * v + d] - As[d]));
-  for (const e of picks) {
-    e.far = Math.sqrt((fromA(e.a) ** 2 + fromA(e.b) ** 2) / 2 - (L * L) / 4);
+  for (const e of picks)
     e.along = dot3(
       [0, 1, 2].map((d) => V[3 * e.a + d] + V[3 * e.b + d] - 2 * As[d]),
       AB,
     );
-  }
   // two as far and as much along (mirrored twice): the one whose turns the corners' order meets first, as the list had them
   // when every edge was turned (see above)
   const firstMet = (e) =>
@@ -19903,6 +19890,11 @@ function startList(g) {
         return [a * nv + G.nbrs[a].indexOf(b), b * nv + G.nbrs[b].indexOf(a)];
       }),
     ));
+  // nearest the face's centre O first (start 1); as near, the one on the left (towards B, seen from outside), then as met
+  picks.sort((e1, e2) => {
+    const d = dot3(mid(e2.a, e2.b), O) - dot3(mid(e1.a, e1.b), O);
+    return Math.abs(d) > 1e-9 ? d : e2.along - e1.along || firstMet(e1) - firstMet(e2);
+  });
   const starts = [];
   for (const { a, b, flipped } of picks) {
     // first the way to the end farther from A, then back

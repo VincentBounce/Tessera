@@ -30,7 +30,7 @@
   --page-background: #0e1116;
   --panel-background: #161b22;
   --edited-field-background: #000000; /* a field being edited: black on a dark page, white on a light one */
-  --border-color: #2a313c;
+  --border-color: #323a46;
   --text-color: #e6edf3;
   --muted-text-color: #8b949e;
   --accent-color: #f0b429;
@@ -617,17 +617,13 @@ h3 {
 .pill-row .size-gauge .notches span {
   top: 50%;
   translate: -50% -50%;
-  background: var(--muted-text-color);
-} /* (in its pill's track, its middle; seen on the track in both themes) */
-.size-gauge.crowded .notches span:not(.default) {
-  visibility: hidden;
-} /* (its notches closer than its knob is wide: its default's only) */
+} /* (in its pill's track, its middle) */
 .size-gauge .notches span {
   position: absolute;
   translate: -50%;
   width: 2px;
   height: 5px;
-  background: var(--border-color);
+  background: color-mix(in srgb, var(--muted-text-color) 50%, transparent);
   border-radius: 1px;
 }
 .size-gauge .notches span.default {

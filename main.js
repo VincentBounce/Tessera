@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1069';
+const VERSION = '0.5.1070';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -18893,7 +18893,6 @@ function sizeGauge(el, values, now, preview, pick, byDefault = -1, shown = (valu
     ),
   );
   el.replaceChildren(range, notches);
-  el.classList.toggle('crowded', el.classList.contains('shape-slider') && (el.clientWidth - 30) / (at.length - 1) < 24); // (a pill's notches closer than its knob is wide: its default's only, see .crowded)
 }
 // a slider greyed as a tile is (see setTile): whyNot(setup) its one source, its row's greyed words, its enablers
 function greyInput(input, row, whyNot) {

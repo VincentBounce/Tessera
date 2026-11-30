@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1049';
+const VERSION = '0.5.1050';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6331,7 +6331,7 @@ const view = { scale: 20, ox: 0, oy: 0 };
 // The 3D view: the screen's right (r), up (u) and towards-the-viewer (v) directions in world
 // coordinates, the rows of a rotation matrix, so the view turns freely (see rotateView). The
 // default looks from a heading of −0.6 rad, 0.5 rad above the horizon. A turn replaces the arrays,
-// never changes them, so Object.assign(camera, CAMERA_START) is a reset.
+// never changes them, so Object.assign(camera, cameraStart(w)) is a reset (a shape's own angle, else CAMERA_START).
 function cameraFrom(yaw, pitch) {
   const cy = Math.cos(yaw),
     sy = Math.sin(yaw),
@@ -6570,7 +6570,8 @@ const DISPLAY_BY_TAB = {
 // the variant or a battle (a function); syncDefaults sets them, the tiles' marks read them (see defaultOf, defaultMark)
 // Each shape's view at first, by the menu's name, in every mode: inflated, its Shape (Flat 0 ── Inflated 1: the balls and
 // the sheets rolled up round, Ico sph; Dode sph and the rhombic solids half way; the others flat); perspective, Perspective on (the cubes,
-// the torus and the Möbius strip, the 3D lattices; the others off)
+// the torus and the Möbius strip, the 3D lattices; the others off); camera, its angle (the debug panel's Camera copies it), else
+// CAMERA_START: the eye fixed, the shape turned so (one angle between them, see turnCam)
 const SHAPE_DEFAULTS = {
   Cube: { perspective: true },
   Pits: { perspective: true },
@@ -6590,6 +6591,7 @@ const SHAPE_DEFAULTS = {
   'Rhombic dodecahedron': { inflated: 0.5 },
   'Rhombic triacontahedron': { inflated: 0.5 },
 };
+const cameraStart = (w) => SHAPE_DEFAULTS[NAV[w][2]]?.camera ?? CAMERA_START;
 const DISPLAY_DEFAULTS = {
   look: [
     'colourMode',
@@ -37577,7 +37579,7 @@ function applySetup(s) {
   // (its perspective, the view free and framed); within its tab, what was chosen stays
   viewsOpened++;
   syncDefaults(w);
-  Object.assign(camera, CAMERA_START);
+  Object.assign(camera, cameraStart(w));
   pendingChampion = s.popFound || null;
   compute(); // a champion follows once the walk is built
   return true;
@@ -44993,7 +44995,7 @@ function recentre() {
     $('centered').checked = true;
     $('upright').checked = false; // (the default view: free again)
     viewFrom = -1;
-    Object.assign(camera, CAMERA_START);
+    Object.assign(camera, cameraStart(walk.variant));
     rotateView([0, 0, 0]); // the projection and the frame again
     faced = false;
     if (!walk.life && stepShown >= walk.n) faceWalk();
@@ -46317,7 +46319,7 @@ $('centered').addEventListener('change', () => {
   faced = false;
   if ($('centered').checked && centersPattern()) faceWalk();
   else if ($('centered').checked) {
-    Object.assign(camera, CAMERA_START);
+    Object.assign(camera, cameraStart(walk.variant));
     rotateView([0, 0, 0]);
   }
   if ($('centered').checked) $('upright').checked = false; // (the default view: free again)
@@ -46614,7 +46616,7 @@ syncDefaults(); // (the page's first settings, DISPLAY_DEFAULTS': its boxes none
 // by its scope (see syncDefaults), and the camera's starting angle (auto-fit may have turned it to follow a walker)
 $('variant').addEventListener('change', () => {
   syncDefaults();
-  Object.assign(camera, CAMERA_START);
+  Object.assign(camera, cameraStart(tabVariant()));
   $('startNo').value = 1;
   if (VARIANTS[tabVariant()].explore) exploreLook.rule = linkDefault(getSetup(), 'exploreRule'); // (a grid picked: the shape's colouring, as its link's default)
   compute();

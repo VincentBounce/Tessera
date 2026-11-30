@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1066';
+const VERSION = '0.5.1067';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -14288,7 +14288,9 @@ function finishMesh(verts, tiles, sides, size, outwardRef = (m) => m) {
 /* ---- 7.2 Cube ----------------------------------------------------------------------------- */
 /* Cube: each face cut into n × n squares. */
 // the cube's 6 faces, each [its normal, its two axes along it] (the cube's, the pitted and bumped ones'), AXES' order, both
-// laid by its pose: a quarter turn round z by −90° (see posed; a quarter turn its coordinates whole)
+// laid by its pose: a quarter turn round z by −90° (see posed; a quarter turn its coordinates whole). Not found: a way to turn
+// the cube's construction and keep AXES in its own order (+x −x +y −y +z −z): Life finds a face by AXES' order, so AXES
+// turns with CUBE_FRAMES, and Pits finds its face by its way (see mengerMesh), not by that order
 const CUBE_FRAMES = [
   [
     [0, -1, 0],
@@ -20119,7 +20121,7 @@ function edgeState(g, [v, from]) {
  * ways, closes after the fewest periods m that make m·T a whole number of turns both ways, and how
  * many depends on the torus's size. For each start, the sizes (their rows from the size picked's to LOOP_ROWS times it, see
  * picked: loops of about the size in hand, the same list as they are browsed; proportions within
- * TORUS_RATIO of the usual ones) where it closes within LOOP_STEPS steps without its strands touching
+ * TORUS_RATIO of the size in use's, its Width's) where it closes within LOOP_STEPS steps without its strands touching
  * (the sheet's area over the chain's length, the room between strands, at least the motif's width
  * across T plus LOOP_GAP), one per number of laps, the nearest the usual proportions: Browse loops
  * goes through the LOOP_MAX with the fewest laps.
@@ -20139,8 +20141,9 @@ let torusLoopList = null; // { key, loops: [{ start, size, laps: [ring, tube], s
 function torusLoops() {
   const variant = VARIANTS[tabVariant()];
   if (!variant.net || !TORI.includes(surfaceOf(variant))) return []; // a walk by a rule's commands (its network's: not an ant's), along the edges or on cells, on a torus or a Möbius strip
-  const least = cellsAsked ? SURFACES[surfaceOf(variant)].near(cellsAsked) : SURFACES[surfaceOf(variant)].initial; // (its rows: the size asked's, else the one it opens at)
-  const key = `${formulaInUse} ${tabVariant()} ${surfaceOf(variant)} ${walkRuleOf(variant)} ${least}`; // (its loops its rule's turns)
+  const kind = surfaceOf(variant),
+    [least, columnsInUse] = torusDims(kind, gridSizePlayed()); // (the size in use: its rows, its columns by its Width)
+  const key = `${formulaInUse} ${tabVariant()} ${kind} ${walkRuleOf(variant)} ${gridSizePlayed()}`; // (its loops its rule's turns)
   if (
     digitsComputed?.formula !== formulaInUse ||
     digitsComputed.variant !== tabVariant() ||
@@ -20153,8 +20156,7 @@ function torusLoops() {
   const P = fractionPeriod(20000n, 2); // (two periods' digits)
   if (!P) return loops;
   const { s0, L, digit } = P;
-  const kind = surfaceOf(variant),
-    S = SURFACES[kind],
+  const S = SURFACES[kind],
     g = S.mesh(gridSizePlayed()),
     walker = surfaceSteps(g, variant);
   startList(g).forEach((_, i) => {
@@ -20208,11 +20210,11 @@ function torusLoops() {
     if (Math.abs(T[0]) < 1e-6 || Math.abs(T[1]) < 1e-6) return; // not diagonal: any size closes it alike
     const U = Math.round(2 * T[0]),
       V = Math.round(2 * T[1]),
-      usual = 48 / (S.columns(48) * S.perRow); // in half tiles (at 48 rows: its columns whole there, no rounding in its proportions)
+      usual = least / (columnsInUse * S.perRow); // (the size in use's proportions, its Width's, in half tiles)
     for (let rows = least; rows <= LOOP_ROWS * least; rows += S.steps[0]) {
       // (every size of the surface scattered them from 12 to 237 rows)
       for (let e = Math.ceil(rows / usual / TORUS_RATIO[1]); e <= rows / usual / TORUS_RATIO[0]; e++) {
-        if (e % S.steps[1]) continue;
+        if (torusDims(kind, `${rows}x${e}`)[1] * S.perRow !== e) continue; // (a size the torus is built at: its columns whole)
         const cols = e / S.perRow,
           mu = (2 * cols) / gcd(2 * cols, Math.abs(U)),
           mv = (2 * rows) / gcd(2 * rows, Math.abs(V));

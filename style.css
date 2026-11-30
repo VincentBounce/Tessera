@@ -604,6 +604,9 @@ h3 {
 .pill-row:has(.size-gauge) {
   margin-bottom: var(--short-gap);
 } /* (Width and Twist one block with Size: the short gap between them) */
+.pill-row:has(.size-gauge):nth-last-child(1 of :not([hidden])) {
+  margin-bottom: var(--long-gap);
+} /* (the last shown ends the block: the long gap under it, as every block's) */
 .pill-row .size-gauge .notches {
   position: absolute;
   inset: 0 15px;

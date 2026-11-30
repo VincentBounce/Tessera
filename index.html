@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1066">
+  <link rel="stylesheet" href="style.css?v=0.5.1067">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -81,10 +81,13 @@
         </div>
         <div id="surfaceRow" hidden>
           <input id="startNo" type="hidden" value="1">
-          <div id="loopRow" class="stepper" title="The sizes and starts where this fraction's chain closes in the fewest laps around the ring and the tube" hidden>
-            <button id="loopDown" title="Previous loop">−</button>
-            <span id="loopLabel"></span>
-            <button id="loopUp" title="Next loop">+</button>
+          <div id="loopRow" hidden>  <!-- a fraction's loops on a torus, under a heading as Size's: hidden with its stepper -->
+            <h3>Hunt loops on ℚ</h3>
+            <div class="stepper" title="The sizes and starts where this fraction's chain closes in the fewest laps around the ring and the tube">
+              <button id="loopDown" title="Previous loop">−</button>
+              <span id="loopLabel"></span>
+              <button id="loopUp" title="Next loop">+</button>
+            </div>
           </div>
         </div>
       </section>
@@ -357,11 +360,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1066"></script>
-  <script src="punkgen.js?v=0.5.1066"></script>
-  <script src="loops.js?v=0.5.1066"></script>
-  <script src="emoji.js?v=0.5.1066"></script>
-  <script src="debug.js?v=0.5.1066"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1066"></script>
+  <script src="pixelarticons.js?v=0.5.1067"></script>
+  <script src="punkgen.js?v=0.5.1067"></script>
+  <script src="loops.js?v=0.5.1067"></script>
+  <script src="emoji.js?v=0.5.1067"></script>
+  <script src="debug.js?v=0.5.1067"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1067"></script>
 </body>
 </html>

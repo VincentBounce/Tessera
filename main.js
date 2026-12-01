@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1091';
+const VERSION = '0.5.1092';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17988,8 +17988,14 @@ const BOY_BASES = { boyCube: 'cube', boyIcosa: 'icosa', boyHex: 'hexsphere' };
 // Boy's surface at a point of the unit sphere: Apéry's (1986, as mathcurve.com draws it), even in x, y, z (a point and its
 // opposite one point), its three-fold axis (1, 1, 1) its third coordinate, laid in its solid round that axis (BOY_FRAME), as its
 // flat form's half (see upHalf) and its first start (see boyMesh): one centre, a corner of the solid, Shape's morph turning round it
-const BOY_FRAME = [unit([2, -1, -1]), unit([0, 1, -1]), unit([1, 1, 1])];
-function boyPoint([x, y, z]) {
+const BOY_CORNER = [1, -1, 1], // (the corner the first view faces, see CAMERA_START: Apéry's (1, 1, 1) its signs changed so)
+  BOY_FRAME = [
+    [2, -1, -1],
+    [0, 1, -1],
+    [1, 1, 1],
+  ].map((e) => unit(e.map((c, d) => c * BOY_CORNER[d])));
+function boyPoint(p) {
+  const [x, y, z] = p.map((c, d) => c * BOY_CORNER[d]); // (Apéry's axis (1, 1, 1) on BOY_CORNER)
   const r = x * x + y * y + z * z,
     s = x + y + z,
     X =
@@ -18002,12 +18008,15 @@ function boyPoint([x, y, z]) {
     Z = (s * (s * s * s + 4 * (y - x) * (z - y) * (x - z))) / 8;
   return [0, 1, 2].map((d) => X * BOY_FRAME[0][d] + Y * BOY_FRAME[1][d] + Z * BOY_FRAME[2][d]);
 }
-// a solid's grid at size f as Boy's surface: each tile kept once with its opposite (the one whose middle's first coordinate
-// not 0 is above 0), each corner one with its opposite, at Boy's point of its direction, the solid's scale; its
+// a solid's grid at size f as Boy's surface: each tile kept once with its opposite (the one whose middle upHalf keeps),
+// each corner one with its opposite, at Boy's point of its direction, the solid's scale; its
 // flat form the half solid (Shape's Flat: the tiles kept where the solid has them, see shapeAt)
-// the half of space Boy's surface keeps, a point's or its opposite's: its largest coordinate (in size) above 0, the same
-// round the axis of 3 turns (1, 1, 1) as Boy's (on the cube the hemicube's three squares, a hexagon; as large, the first)
-const upHalf = (p) => p.find((v) => Math.abs(v) > Math.max(...p.map(Math.abs)) - 1e-6) > 0;
+// the half of space Boy's surface keeps, a point's or its opposite's: its largest coordinate (in size) of BOY_CORNER's sign, the same
+// round its axis of 3 turns (BOY_CORNER) as Boy's (on the cube the hemicube's three squares, a hexagon; as large, the first)
+const upHalf = (p) => {
+  const i = p.findIndex((v) => Math.abs(v) > Math.max(...p.map(Math.abs)) - 1e-6);
+  return p[i] * BOY_CORNER[i] > 0;
+};
 function boyMesh(base, f) {
   const key = `boy${base}${f}`;
   if (meshCache[key]) return meshCache[key];

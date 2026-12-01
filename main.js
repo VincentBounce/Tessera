@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1075';
+const VERSION = '0.5.1076';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11341,7 +11341,7 @@ function choicesAt(s, reads = null) {
       if (v && v !== w) out.push([key, setupAt(s, v, more), words]);
     };
   for (const [k] of MODE_TABS) if (k !== kind) go(`mode:${k}`, modeLeft[k] ?? navPick(w, 0, k), k);
-  for (const sp of navValues(1, [kind])) go(`space:${sp}`, navPick(w, 1, sp), SPACES[sp][0]);
+  if (space) for (const sp of navValues(1, [kind])) go(`space:${sp}`, navPick(w, 1, sp), SPACES[sp][0]);
   for (const sh of navValues(2, [kind, space])) go(`shape:${sh}`, navPick(w, 2, sh), shapeLabel(sh));
   const fam = familyOf(w);
   if (fam)

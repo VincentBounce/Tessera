@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1090';
+const VERSION = '0.5.1091';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17986,8 +17986,9 @@ function hexSolidMesh(solid, f) {
 // its surfaces, each on a solid whose centre turns it onto itself
 const BOY_BASES = { boyCube: 'cube', boyIcosa: 'icosa', boyHex: 'hexsphere' };
 // Boy's surface at a point of the unit sphere: Apéry's (1986, as mathcurve.com draws it), even in x, y, z (a point and its
-// opposite one point), its three-fold axis (1, 1, 1) its third coordinate, laid along the first view's (CAMERA_START: its
-// right, its up, towards the eye), so it opens seen down that axis, its three loops round it
+// opposite one point), its three-fold axis (1, 1, 1) its third coordinate, laid in its solid round that axis (BOY_FRAME), as its
+// flat form's half (see upHalf) and its first start (see boyMesh): one centre, a corner of the solid, Shape's morph turning round it
+const BOY_FRAME = [unit([2, -1, -1]), unit([0, 1, -1]), unit([1, 1, 1])];
 function boyPoint([x, y, z]) {
   const r = x * x + y * y + z * z,
     s = x + y + z,
@@ -17998,15 +17999,15 @@ function boyPoint([x, y, z]) {
         x * y * (y * y - x * x)) /
       2,
     Y = (Math.sqrt(3) / 2) * ((y * y - z * z) * r + z * x * (z * z - x * x) + x * y * (y * y - x * x)),
-    Z = (s * (s * s * s + 4 * (y - x) * (z - y) * (x - z))) / 8,
-    { r: right, u: up, v: eye } = CAMERA_START;
-  return [0, 1, 2].map((d) => X * right[d] + Y * up[d] + Z * eye[d]);
+    Z = (s * (s * s * s + 4 * (y - x) * (z - y) * (x - z))) / 8;
+  return [0, 1, 2].map((d) => X * BOY_FRAME[0][d] + Y * BOY_FRAME[1][d] + Z * BOY_FRAME[2][d]);
 }
 // a solid's grid at size f as Boy's surface: each tile kept once with its opposite (the one whose middle's first coordinate
 // not 0 is above 0), each corner one with its opposite, at Boy's point of its direction, the solid's scale; its
 // flat form the half solid (Shape's Flat: the tiles kept where the solid has them, see shapeAt)
-// the half of space Boy's surface keeps, a point's or its opposite's: its first coordinate not 0 above 0
-const upHalf = (p) => p[p.findIndex((v) => Math.abs(v) > 1e-6)] > 0;
+// the half of space Boy's surface keeps, a point's or its opposite's: its largest coordinate (in size) above 0, the same
+// round the axis of 3 turns (1, 1, 1) as Boy's (on the cube the hemicube's three squares, a hexagon; as large, the first)
+const upHalf = (p) => p.find((v) => Math.abs(v) > Math.max(...p.map(Math.abs)) - 1e-6) > 0;
 function boyMesh(base, f) {
   const key = `boy${base}${f}`;
   if (meshCache[key]) return meshCache[key];
@@ -18033,8 +18034,12 @@ function boyMesh(base, f) {
       tiles.push(Array.from({ length: k }, (_, q) => corner(g.poly[k * t + q])));
       baseTiles.push(t);
     }
+  const axis = (v) => dot3(unit([0, 1, 2].map((d) => flat[3 * v + d])), BOY_FRAME[2]),
+    centre = ids.size && [...ids.values()].reduce((a, v) => (axis(v) > axis(a) ? v : a)),
+    round = tiles.find((c) => c.includes(centre)); // (its first start at the corner nearest its axis: the cube's (1, 1, 1))
   return (meshCache[key] = Object.assign(finishMesh(verts, tiles, k, f, null), {
     projective: true,
+    gridStart: [centre, round[(round.indexOf(centre) + 1) % k]],
     solid: { corners: solidCorners(g), centres: solidFaceCentres(g, solidCorners(g)) }, // (its solid's: its starts found there, see startList)
     flatVerts: new Float64Array(flat),
     baseTiles: Int32Array.from(baseTiles),
@@ -19990,7 +19995,7 @@ function startMarks(g, sh, R) {
   if (walk.startMarks?.key === key && walk.startMarks.g === g) return walk.startMarks; // (its mesh too: another shape, see reshapeKlein)
   const alongEdges = !!walk.vert,
     G = edgeGraph(g),
-    normal = (p) => (alongEdges ? unit([0, 1, 2].map((d) => G.normal[3 * p + d])) : tileUp(p)),
+    normal = (p) => tileUp(alongEdges ? G.tileOf[p] : p), // (the form shown's, as the grid's lines: see outlineRibbons)
     stateOf = (st) => (alongEdges ? edgeState(g, st) : [...cellStart(g, st), 0, 0]),
     list = startList(g).map(stateOf),
     maps = walk.battle ? walk.battle.maps : [(u) => u],

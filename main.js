@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1128';
+const VERSION = '0.5.1129';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11627,7 +11627,6 @@ function compute() {
     exploreLook.rule = linkDefault(getSetup(), 'exploreRule'); // (a colouring greyed on the grid clicked: the default, as a link's, see setupFrom)
     syncDefaults();
   }
-  if (variant.explore) renderExplore();
   $('planeRow').hidden = !variant.plane || !!variant.elementary; // Life on the plane: its grid (Elementary's: none, see elementaryRows)
   $('lifeStartRow').hidden = !variant.life;
   setTile($('saveRle'), { whyNot: ({ w }) => (rleLaid(w) ? '' : RLE_WHERE) }); // (the plane's cells, a sheet's)
@@ -36704,11 +36703,16 @@ function mobiusMiddle(g) {
 // even side's 4 squares), open ones (no wall's), on its face; one colour's, the grid's (on a solid, its face in front; a
 // dodecahedron's, its pentagon's: see centreCells). Kept per grid
 const middleMemo = remember('middleMemo', new Map());
+// the grid's cells' neighbours by a side or a corner, once a grid (see cellNeighbours), whatever mode is laid on it
+const gridNeighbours = () =>
+  walk.plane
+    ? (walk.plane.nbr ??= planeNeighbours(walk.plane.kind, walk.plane.W, walk.plane.torus))
+    : cornerNeighbours(walk.surface);
 function middleCells(i = 0, K = 1) {
   const key = `${gridKey()}|${patternKind()}|${i}|${K}|${placementKey()}`;
   if (middleMemo.has(key)) return middleMemo.get(key);
   const g = walk.surface,
-    { start } = walk.life.nbr,
+    { start } = gridNeighbours(),
     n = start.length - 1;
   if (K === 1 && !walk.plane && g.faceMids?.length < g.faces?.length) return centreCells(g.faceMids[g.cellFaces[0]]); // (a face of several triangles, a dodecahedron's pentagon: its middle)
   const shape = K === 1 && walk.plane && planeShape(walk.plane.kind, walk.plane.W);

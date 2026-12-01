@@ -505,3 +505,20 @@ function debugPoseTab(tabs) {
     ); // (the solid turns not: a drag or a spin turns the camera round it, see rotateView)
   debugPanel({ key: 'pose', tabs, title: 'Pose', numbers: {}, onNumbers() {}, controls: [...rows, copy, camera3] }); // (the view turned by a slider only: a hand's turn kept)
 }
+// A button a link points at (point=Battle, or point=Hunt›Battle: its section's title first, where its name is not alone):
+// the menu scrolled to it and the button highlighted, as the enablers are (Claude's links show the button they mean; main.js
+// loaded after this script: its first figure waited for once the page is read)
+addEventListener('DOMContentLoaded', () => whenBuilt().then(pointAtLinked));
+function pointAtLinked() {
+  const [section, name] = linked?.point?.includes('›') ? linked.point.split('›') : [null, linked?.point],
+    el =
+      name &&
+      [...document.querySelectorAll('button, label')].find(
+        (b) =>
+          b.offsetParent &&
+          b.textContent.trim() === name &&
+          (!section || b.closest('section')?.querySelector('h2')?.textContent.trim() === section),
+      );
+  el?.scrollIntoView({ block: 'center' });
+  if (el) highlight(el);
+}

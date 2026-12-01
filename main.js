@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1121';
+const VERSION = '0.5.1122';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23393,7 +23393,6 @@ const lifeParts = () =>
       ? 1 // (Explore: its colours its tiles' looks; a loop rule: its colours its states, drawn; no teams, see teamsPlayed)
       : walk.life.colours - (walk.life.newcomer ? 1 : 0); // (any sheet's mesh a torus's; Newcomer: the teams below's, as the walk was built)
 function startColours(seed) {
-  if (walk.life.palette) return; // (Explore's: its colours, see exploreLevels)
   if (walk.life.loops) {
     layLoops(seed);
     return;
@@ -23693,19 +23692,21 @@ const groundLook = (w) => {
   return tiles ? { rule: 'tiles' } : { rule: 'distance', colours: 2 };
 };
 let groundMemo = {};
+// (Explore's: its colours as picked, opaque, a colour isolated alone; under a walk or a Life: Display › Grid's, pale)
 function groundColours() {
-  if (!tilesOn() || !(walk.plane || walk.surface)) return null;
+  const explore = !!VARIANTS[walk.variant]?.explore;
+  if (!(walk.plane || walk.surface) || !(explore || tilesOn())) return null;
   const g = walk.surface,
     P = walk.plane,
     n = P ? P.n : g.n, // (its cells, then the plane's walls)
     of = walk.life ?? P ?? g,
-    palette = tilesPalette(),
-    look = groundLook(walk.variant),
-    key = `${look.rule}|${palette}|${look.colours}`;
+    palette = explore ? explorePalette() : tilesPalette(),
+    look = explore ? exploreLook : groundLook(walk.variant),
+    key = `${look.rule}|${palette}|${look.colours}|${explore && look.isolated}`;
   if (groundMemo.of !== of || groundMemo.key !== key) {
     // (the plane's walls coloured with its cells, as tiles of its grid: each brick in the gold of its colour, see WALL_GOLDS)
     const M = P && planeMesh(P.kind, P.W, P.torus, P.row, true),
-      { level: levels } = exploreLevels(
+      { level: levels, most } = exploreLevels(
         M ? cellNeighbours(M.start, M.list, M.nv) : cornerNeighbours(g),
         M ? M.start.length - 1 : n,
         P ? planeColouring(P.kind, P.W, P.torus) : surfaceColouring(g),
@@ -23713,11 +23714,16 @@ function groundColours() {
         palette,
         look,
       ),
-      colours = exploreColours(levels, palette).map((c) => texelRgba(c, GROUND_ALPHA)),
+      shown = levels.reduce((m, l) => Math.max(m, l), 0);
+    if (explore && exploreLook.isolated > shown) exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
+    const colours = exploreColours(levels, palette, explore && exploreLook.isolated).map((c) =>
+        texelRgba(c, explore ? 1 : GROUND_ALPHA),
+      ),
       golds = WALL_GOLDS.map((c) => texelRgba(c, GROUND_ALPHA));
     groundMemo = {
       of,
       key,
+      most,
       col: typedOf(Uint32Array, levels, (l, t) =>
         t < n ? (colours[l - 1] ?? texelRgba(UNLIT, GROUND_ALPHA)) : golds[(l - 1) % golds.length],
       ),
@@ -23828,7 +23834,7 @@ function renderExplore() {
   };
   // (its colours under its cards, Max: a notched slider always there, 1 to its rule's most on the grid shown, its last all of
   // them (0), fewer taken in turn, see exploreLevels; Hemispheres' 2 by its rule, greyed)
-  const most = walk.life?.most ?? explorePalette().length, // (the grid shown's, once built: see buildLife; before, its palette's)
+  const most = groundColours() ? groundMemo.most : explorePalette().length, // (the grid shown's, once built; before, its palette's)
     asked = exploreLook.colours ? Math.min(exploreLook.colours, most) : most;
   sizeGauge(
     $('exploreColoursGauge'),
@@ -23913,7 +23919,6 @@ function startLife(seq, rule, n, grid) {
     C: rule.C,
     two: rule.two,
     colours: rule.colours,
-    palette: null,
     ruleText: ruleBody(rule.text),
     loops: rule.loops ?? null,
     loopStates: rule.loopStates,
@@ -23924,13 +23929,7 @@ function startLife(seq, rule, n, grid) {
     ...grid,
     alive: new Uint8Array(n),
   };
-  if (explore) {
-    // (Explore: each cell alive in its colour, see exploreLevels; once its grid is the walk's, for its middle)
-    const { level: seed, most } = exploreLevels(grid.nbr, n, grid, distanceFrom);
-    if (exploreLook.isolated > seed.reduce((m, l) => Math.max(m, l), 0)) exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
-    const palette = exploreColours(seed, explorePalette(), exploreLook.isolated);
-    Object.assign(walk.life, { seed, palette, colours: palette.length, most }); // (most: its rule's colours here, see renderExplore)
-  }
+  if (explore) walk.life.seed = new Uint8Array(n); // (Explore: no cell alive, its colours its grid's ground, see groundColours)
   if (walk.life.margolus?.flips) blockCells(walk.life.margolus, n); // (Critters, Tron: their cells in blocks, see GPU_LIFE's blockRule)
   lifeCells(walk.life);
   countSeed(walk.life);
@@ -23977,7 +23976,6 @@ function buildLife(seq, variant) {
     ringMore: rule.iso === 'hensel' && ring ? cornerNeighbours(g, 8).more : null,
     seed,
     margolus: variant.margolus && rule.margolus ? ruleBlocks(rule, blocksGrid(variant), g.nu, true, g.nv, g) : null,
-    ...(variant.explore && surfaceColouring(g)),
   });
   Object.assign(walk, {
     is3d: true,
@@ -27936,7 +27934,6 @@ function buildLifePlane(seq) {
     side: rule.iso === 'vertex' ? sideOf(nbr) : null,
     margolus: VARIANTS[digitsComputed.variant].margolus && rule.margolus ? ruleBlocks(rule, kind, W) : null,
     seed: planeSeed(kind, seq, rule.C, rule.colours),
-    ...(VARIANTS[digitsComputed.variant].explore && planeColouring(kind, W)),
   });
   Object.assign(walk, {
     stacked: spaceTime && spaceTimeApplies(walk.variant),
@@ -29201,7 +29198,7 @@ const liftTile = (c) => {
 // lighter (liftTile). Made again only when what it is made of changes (the look, the theme's colours, the rule's colours and
 // states, Trail, the motif shown; Heatmap's, its most changes), kept on L: not each frame a view turns (272 KB, before v0.4.1)
 function lifeLook(L, lifted = false) {
-  const colour = L.palette ? 'mono' : $('colourMode').value, // (Explore's: no look of Life's, its own colours as States)
+  const colour = $('colourMode').value,
     maxAct = colour === 'digit' ? L.maxActivity : 0;
   const key = [
     colour,
@@ -29216,7 +29213,6 @@ function lifeLook(L, lifted = false) {
     rainbowNow()[0],
     LIFE_COLOURS[0],
     oceanOn(),
-    L.palette,
   ].join('|');
   if (L.look?.key === key) return L.look.value;
   const lift = lifted ? liftTile : (c) => c;
@@ -29226,7 +29222,7 @@ function lifeLook(L, lifted = false) {
     alive = pack(oceanOn() ? LANDS[0] : LIFE_ALIVE),
     civ = [
       0,
-      ...(L.palette ?? civColours(L.colours, L.C)).map((c, i) =>
+      ...civColours(L.colours, L.C).map((c, i) =>
         pack(c, i < L.colours ? 1 : dyingShare(Math.floor((i - L.colours) / L.colours) + 1, L.C)),
       ),
     ];
@@ -42831,7 +42827,7 @@ function gpuPlane(paint) {
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--page-background') || '#fff',
     blankCell = oceanOn() ? OCEAN : bg.trim(), // (a cell none has painted: Earth's sea, as a surface's (see blankTile), else the page's)
     ceiling = ceilingNow(); // (those none has painted darkened by its mode's ceiling, as a surface's: see ceiling)
-  const wallShown = !walk.life?.palette && !thumbnailWanted; // (Explore: no wall, its cells alone on the view; a thumbnail's frame: none, as no grid's lines)
+  const wallShown = !VARIANTS[walk.variant].explore && !thumbnailWanted; // (Explore: no wall, its cells alone on the view; a thumbnail's frame: none, as no grid's lines)
   const ground = groundColours();
   if (D.keys.planeBase !== `${blankCell}|${wallShown}|${ceiling}` || D.planeGround !== ground) {
     const page = texelRgba(blankCell, GROUND_ALPHA),

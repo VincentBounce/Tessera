@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1082">
+  <link rel="stylesheet" href="style.css?v=0.5.1083">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -345,10 +345,10 @@
               <option value="domain">Domains</option>
               <option value="entropy">Entropy</option>
             </select>
-            <div id="fillAreasRow" hidden>  <!-- the areas the walk closes: Empty, Light (translucent) or Plain -->
+            <div id="fillAreasRow" hidden>  <!-- the areas the walk closes: Empty, Pale (translucent) or Plain -->
               <div id="areaModes"></div>  <!-- Empty, Light, Plain: pills (see pillRow) -->
               <span id="fillTooBig" class="fill-note" hidden title="Beyond 12 million tile corners in the walk's box, the areas are not filled">walk too big</span>
-              <select id="area" hidden><option value="empty"></option><option value="light"></option><option value="plain"></option></select>
+              <select id="area" hidden><option value="empty"></option><option value="pale"></option><option value="plain"></option></select>
             </div>
             <div id="cellModes" class="nav-shapes cell-modes" hidden></div>  <!-- a walk's or an ant's cells: Path, Cell path, Commands or States (an ant), Heatmap -->
             <label class="check" id="showPathRow" hidden title="The walk's line over the cells it colours"><input id="showPath" type="checkbox"> Show path</label>
@@ -360,11 +360,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1082"></script>
-  <script src="punkgen.js?v=0.5.1082"></script>
-  <script src="loops.js?v=0.5.1082"></script>
-  <script src="emoji.js?v=0.5.1082"></script>
-  <script src="debug.js?v=0.5.1082"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1082"></script>
+  <script src="pixelarticons.js?v=0.5.1083"></script>
+  <script src="punkgen.js?v=0.5.1083"></script>
+  <script src="loops.js?v=0.5.1083"></script>
+  <script src="emoji.js?v=0.5.1083"></script>
+  <script src="debug.js?v=0.5.1083"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1083"></script>
 </body>
 </html>

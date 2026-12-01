@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1082';
+const VERSION = '0.5.1083';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6607,7 +6607,7 @@ const DISPLAY_DEFAULTS = {
       Explore: 'mono',
     },
   ], // (Cells: a walk's Rainbow, Life's States, Elementary's Age: the simplest)
-  area: ['area', ['tab'], (variant, w) => (NAV[w][0] !== 'Walk' ? 'empty' : NAV[w][1] === '2D' ? 'light' : 'plain')],
+  area: ['area', ['tab'], (variant, w) => (NAV[w][1] === '2D' ? 'pale' : 'plain')], // (Pale in 2D, Plain in 3D; where it is greyed, none: see areaWhyNot)
   path: ['showPath', ['tab'], false], // (Area: Empty, a walk's Light in 2D, Plain in 3D; on cells the cells alone)
   centered: ['centered', ['tab'], true],
   autoRotate: ['autoRotate', ['tab'], false],
@@ -6795,10 +6795,10 @@ function updateDisplayMenu() {
   const spin = shows('autoRotate', tabVariant());
   $('centeredRow').hidden = !spin;
   $('centeredName').textContent = centersPattern() ? 'Centered pattern' : 'Default view'; // (as the hint says it)
-  $('fillAreasRow').hidden = !shows('fill', tabVariant()) || !!variant.antOf; // an ant fills no areas
+  $('fillAreasRow').hidden = !shows('fill', tabVariant()); // (an ant's greyed: it closes none, see areaWhyNot)
   $('fillTooBig').hidden = !(areaFill?.tooBig && areaOn());
   renderAreaModes();
-  $('fillLayer').style.opacity = areaLight() ? 0.35 : 1;
+  $('fillLayer').style.opacity = areaPale() ? 0.35 : 1;
   renderTrailButton();
   renderViewTiles();
   renderViewModes();
@@ -39662,7 +39662,7 @@ function drawSurface() {
     palette = [
       null,
       ...faint(colours),
-      ...(stepped.key ? [] : areaLight() ? rainbow.map((c) => faded(c, FADING)) : rainbow),
+      ...(stepped.key ? [] : areaPale() ? rainbow.map((c) => faded(c, FADING)) : rainbow),
     ];
     levelOf = (t) =>
       cells && cells[t] >= 0 && cells[t] <= stepShown
@@ -39689,7 +39689,7 @@ function drawSurface() {
     // classic walks' look, not used); in Cut the areas each body closes, by Area (Light translucent, Plain as its body);
     // then the bodies over them and their heads (along the edges its bodies are lines, see pathSegments: the land only)
     const closed = P.bite ? P.land : !areaOn() ? null : battleAreas(P),
-      light = !P.bite && areaLight();
+      light = !P.bite && areaPale();
     const soft = (c, a) => (oceanOn() ? c : faded(c, a)); // (Ocean: its lands in full, not faded into the page's grey)
     palette = [
       null,
@@ -42982,7 +42982,7 @@ function gpuLatticeWalk(to) {
     into.setVertexBuffer(1, atBuffer);
     into.draw(12, count);
   };
-  if (fillCount) tiles(D.walkFill, D.walkFillAt, D.fillTpl, fillCount, areaLight() ? 0.35 : 1, 0);
+  if (fillCount) tiles(D.walkFill, D.walkFillAt, D.fillTpl, fillCount, areaPale() ? 0.35 : 1, 0);
   if (cellCount)
     tiles(
       D.walkCells,
@@ -43485,7 +43485,7 @@ const areaWhyNot = (w, teams = walkTeams, p = battleRule, look = $('colourMode')
 // (the walk drawn may still be the last variant's while the new one is computed: a tiling with a fill)
 // Area (one choice: Empty, Light, Plain, see AREA_MODES): filled where it applies; Light, translucent, only over a line
 const areaOn = () => $('area').value !== 'empty' && !!walk.variant && fillAreasApply(walk.variant); // (the walk shown's: while the next is made, the tab's variant is already the next one's)
-const areaLight = () => areaOn() && $('area').value === 'light' && shows('translucent', walk.variant);
+const areaPale = () => areaOn() && $('area').value === 'pale' && shows('translucent', walk.variant);
 const fillOn = () => areaOn() && walk.n && !walk.is3d && !!FILL_GRIDS[walk.lattice];
 // the fill, computed once per walk; beside the toggle, a word when the walk is too big to fill
 function fillNow() {
@@ -45925,20 +45925,26 @@ function shareView(b) {
   copyFlash(b, pageLink());
 }
 $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // (the header's, left of the length)
-// Surprise me!: a random Life or Walk, opened as a link is (see applySetup), Display's settings never: its variant (a walk's
-// along the edges of a 3D solid's grid, a Life's on any of its spaces), a number of the pool (see drawAnyNumber), a size within
-// SURPRISE_CELLS (neither huge nor too small to see), a walk Solo or a battle half the time each, a Life's teams among
-// those its shape allows, its start a soup or its digits; then played
+// Surprise me!: a random Life half the time, else on a 3D solid's grid a walk along its edges, Solo or a battle, or an ant, a
+// third each; opened as a link is (see applySetup), Display's settings never: a number of the pool (see drawAnyNumber), a size
+// within SURPRISE_CELLS (neither huge nor too small to see), a Life's teams among those its shape allows, its start a soup
+// or its digits; then played
 const SURPRISE_CELLS = [5000, 40000];
 async function surprise() {
   const fits = (n) => n >= SURPRISE_CELLS[0] && n <= SURPRISE_CELLS[1],
-    walking = Math.random() < 0.5,
-    battle = walking && Math.random() < 0.5,
+    pick = Math.random() < 0.5 ? 'Life' : randomOf(['Solo', 'Battle', 'Ant']),
+    walking = pick !== 'Life',
+    battle = pick === 'Battle',
     number = drawAnyNumber();
   for (let tries = 0; tries < 20; tries++) {
     const w = randomOf(
-        Object.keys(NAV).filter((u) =>
-          walking ? NAV[u][0] === 'Walk' && NAV[u][1] === '3D solids' && !VARIANTS[u].cells : NAV[u][0] === 'Life',
+        Object.keys(NAV).filter(
+          (u) =>
+            pick === 'Life'
+              ? NAV[u][0] === 'Life'
+              : NAV[u][1] === '3D solids' &&
+                NAV[u][0] === (pick === 'Ant' ? 'Ant' : 'Walk') &&
+                !!VARIANTS[u].cells === (pick === 'Ant'), // (an ant on cells, a walk along the edges)
         ),
       ),
       v = VARIANTS[w],
@@ -46350,15 +46356,15 @@ $('heatmap').addEventListener('change', () => {
   $('colourMode').value = $('heatmap').checked ? 'visits' : 'gradient';
   $('colourMode').dispatchEvent(new Event('change'));
 });
-// The areas a walk closes, as tiles: Empty (none), Light (translucent, the line showing through), Plain
+// The areas a walk closes, as tiles: Empty (none), Pale (translucent, the line showing through), Plain
 const AREA_MODES = [
   ['empty', 'Empty', 'None filled'],
-  ['light', 'Light', 'Translucent, its line showing through'],
+  ['pale', 'Pale', 'Translucent, its line showing through'],
   ['plain', 'Plain', 'In the colour of the step that closed them'],
 ];
 function renderAreaModes() {
-  const light = shows('translucent', tabVariant());
-  const shown = (v) => (v === 'light' && !light ? 'plain' : v); // (Light only over a line: else Plain)
+  const overLine = shows('translucent', tabVariant());
+  const shown = (v) => (v === 'pale' && !overLine ? 'plain' : v); // (Pale only over a line: else Plain)
   const now = AREA_MODES.findIndex(([look]) => look === shown($('area').value)),
     first = shown(defaultOf('area', tabVariant()));
   pillRow(
@@ -46367,7 +46373,7 @@ function renderAreaModes() {
     'The areas the walk closes, filled',
     AREA_MODES.map(([look, name, words]) => [
       name,
-      `${words}${look === 'light' && !light ? ' · over a line only: Plain here' : ''}${look !== 'empty' && patternAreaCap() < Infinity ? ` · a number with a pattern (a fraction, a dragon…): its walk goes round its figure again and again, closing off big parts of the surface; only its small areas are filled, ${PATTERN_AREA} tiles at most` : ''}`,
+      `${words}${look === 'pale' && !overLine ? ' · over a line only: Plain here' : ''}${look !== 'empty' && patternAreaCap() < Infinity ? ` · a number with a pattern (a fraction, a dragon…): its walk goes round its figure again and again, closing off big parts of the surface; only its small areas are filled, ${PATTERN_AREA} tiles at most` : ''}`,
     ]),
     now,
     AREA_MODES.findIndex(([look]) => look === first),

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1122';
+const VERSION = '0.5.1123';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6311,14 +6311,14 @@ const tabVariant = () => $('variant').value;
 // a variant's group, as its view's settings go (see DISPLAY_BY_TAB): an automaton on the plane or on surfaces, Explore's
 // grids (no look of Life's), a spiral, a walk in 2D, in 3D or on a surface
 const variantGroup = (w) => {
-  const { life, plane } = VARIANTS[w],
+  const { life, explore, surface } = VARIANTS[w],
     [, space, , rule] = NAV[w];
   return VARIANTS[w].elementary
     ? 'Elementary'
     : VARIANTS[w].bases
       ? 'Bases'
-      : life
-        ? `${playsLife(w) ? 'Automata' : 'Explore'} ${plane ? 'on the plane' : 'on surfaces'}`
+      : life || explore
+        ? `${playsLife(w) ? 'Automata' : 'Explore'} ${surface ? 'on surfaces' : 'on the plane'}`
         : rule === 'Spiral'
           ? '2D spirals'
           : space === '2D'
@@ -10639,6 +10639,7 @@ function familyOf(w) {
 // whether the number's digits are read: not by an ant by colour, nor by Life but for a start by the digits (the number
 // then neither shown nor in the link: x= is the number followed, the cells' start is pop= and p=)
 const readsDigits = (w) =>
+  !VARIANTS[w].explore && // (Explore: its grid's colours alone)
   !(ANTS[w] && !antByDigits) &&
   !(VARIANTS[w].worm && !worm.byDigits) &&
   !(VARIANTS[w].life && plane.start !== 'digits');
@@ -11954,6 +11955,10 @@ function buildWalkOf() {
   Object.assign(walk, freshWalk(), { variant: digitsComputed.variant }); // (all its fields fresh; the variant it is built for: its colours by it, current.variant ahead of it while another is made, see compute)
   needsFull = true; // (a new walk: drawn whole, its sky too, see drawGrid)
   if (VARIANTS[walk.variant].bases) return showNumber(); // (its number written, no figure)
+  if (VARIANTS[walk.variant].explore && !VARIANTS[walk.variant].life) {
+    walk.lattice = VARIANTS[walk.variant].lattice; // (Explore on the infinite plane: its grid alone, its ground drawn by drawTilesGround)
+    return restart(); // (framed as a walk at its start)
+  }
   $('fillTooBig').hidden = true;
   layers.fill.clearRect(0, 0, canvasWidth, canvasHeight);
   const { head, frac } = digitsInUse();
@@ -15225,6 +15230,18 @@ for (const [life, n] of Object.entries(NAV))
       NAV[w] = [mode, n[1], n[2], rule, ''];
       joinTiling(w, life); // (in its tiling's tab, beside Life's)
     }
+// Explore on the infinite plane: its grids, the cells' walks' (their lattice), a ground alone (see drawTilesGround)
+for (const [w, n] of Object.entries(NAV))
+  if (n[0] === 'Walk' && n[1] === '2D' && n[3] === 'Turtle' && n[4] === 'cells') {
+    const e = `explore${w.slice(4, -11)}Infinite`;
+    VARIANTS[e] = {
+      lattice: VARIANTS[w].lattice,
+      explore: true,
+      where: VARIANTS[declaredGrid((m, at) => !!m.plane && at[2] === n[2])].where,
+    };
+    VARIANT_ICONS[e] = VARIANT_ICONS[w];
+    NAV[e] = ['Explore', '2D', n[2], 'Colours', ''];
+  }
 // the plane's turtles' words their Life grid's: along its lines, or from cell to cell
 for (const [w, n] of Object.entries(NAV))
   if (n[0] === 'Walk' && n[1] === '2D' && n[3] === 'Turtle') {
@@ -23692,17 +23709,20 @@ const groundLook = (w) => {
   return tiles ? { rule: 'tiles' } : { rule: 'distance', colours: 2 };
 };
 let groundMemo = {};
-// (Explore's: its colours as picked, opaque, a colour isolated alone; under a walk or a Life: Display › Grid's, pale)
+// A grid's ground, the way it is coloured: Explore's, its colours as picked, opaque, a colour isolated alone; under a walk or a
+// Life, Display › Grid's (none off Tiles), pale
+const groundStyle = (w) =>
+  VARIANTS[w]?.explore
+    ? { look: exploreLook, palette: explorePalette(), isolated: exploreLook.isolated, alpha: 1 }
+    : { look: groundLook(w), palette: tilesOn() && tilesPalette(), isolated: 0, alpha: GROUND_ALPHA };
 function groundColours() {
-  const explore = !!VARIANTS[walk.variant]?.explore;
-  if (!(walk.plane || walk.surface) || !(explore || tilesOn())) return null;
+  const { look, palette, isolated, alpha } = groundStyle(walk.variant);
+  if (!(walk.plane || walk.surface) || !palette) return null;
   const g = walk.surface,
     P = walk.plane,
     n = P ? P.n : g.n, // (its cells, then the plane's walls)
     of = walk.life ?? P ?? g,
-    palette = explore ? explorePalette() : tilesPalette(),
-    look = explore ? exploreLook : groundLook(walk.variant),
-    key = `${look.rule}|${palette}|${look.colours}|${explore && look.isolated}`;
+    key = `${look.rule}|${palette}|${look.colours}|${isolated}`;
   if (groundMemo.of !== of || groundMemo.key !== key) {
     // (the plane's walls coloured with its cells, as tiles of its grid: each brick in the gold of its colour, see WALL_GOLDS)
     const M = P && planeMesh(P.kind, P.W, P.torus, P.row, true),
@@ -23715,10 +23735,8 @@ function groundColours() {
         look,
       ),
       shown = levels.reduce((m, l) => Math.max(m, l), 0);
-    if (explore && exploreLook.isolated > shown) exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
-    const colours = exploreColours(levels, palette, explore && exploreLook.isolated).map((c) =>
-        texelRgba(c, explore ? 1 : GROUND_ALPHA),
-      ),
+    if (isolated > shown) exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
+    const colours = exploreColours(levels, palette, exploreLook.isolated && isolated).map((c) => texelRgba(c, alpha)),
       golds = WALL_GOLDS.map((c) => texelRgba(c, GROUND_ALPHA));
     groundMemo = {
       of,
@@ -23821,11 +23839,13 @@ const tileKinds = (corners, protos = null) =>
 // its section: the rules as cards, then the palettes, each a tile with its colours
 // an Explore colouring's why not at variant w ('' allowed): the cuts of its own it needs (a solid's faces, a sphere's lunes)
 const exploreRuleWhyNot = (key, w) =>
-  key === 'sides' && !facesCount(surfaceOf(VARIANTS[w]))
-    ? 'On a solid only: its sides.'
-    : ['hemispheres', 'lunes'].includes(key) && !inLunes(surfaceOf(VARIANTS[w]))
-      ? 'On a rosette sphere or a globe only.'
-      : '';
+  key !== 'tiles' && !VARIANTS[w].life
+    ? 'Not on the infinite plane: no middle, one kind of tile.'
+    : key === 'sides' && !facesCount(surfaceOf(VARIANTS[w]))
+      ? 'On a solid only: its sides.'
+      : ['hemispheres', 'lunes'].includes(key) && !inLunes(surfaceOf(VARIANTS[w]))
+        ? 'On a rosette sphere or a globe only.'
+        : '';
 function renderExplore() {
   const pick = (key, value) => () => {
     exploreLook[key] = value;
@@ -23834,7 +23854,11 @@ function renderExplore() {
   };
   // (its colours under its cards, Max: a notched slider always there, 1 to its rule's most on the grid shown, its last all of
   // them (0), fewer taken in turn, see exploreLevels; Hemispheres' 2 by its rule, greyed)
-  const most = groundColours() ? groundMemo.most : explorePalette().length, // (the grid shown's, once built; before, its palette's)
+  const most = groundColours()
+      ? groundMemo.most
+      : walk.lattice
+        ? motifLevels(exploreLook).most
+        : explorePalette().length, // (the grid shown's, once built; before, its palette's)
     asked = exploreLook.colours ? Math.min(exploreLook.colours, most) : most;
   sizeGauge(
     $('exploreColoursGauge'),
@@ -36965,7 +36989,7 @@ function getSetup() {
       ...variantWords(w),
       ...(readsDigits(w) ? { [life ? 'popNumber' : 'walkNumberA']: formulaInUse } : {}),
     };
-  if (!variant.life || gensShown()) s.maxSteps = lengthAsked(); // (the length asked: digits, or generations)
+  if (!variant.explore && (!variant.life || gensShown())) s.maxSteps = lengthAsked(); // (the length asked: digits, or generations)
   if (variant.bases) s.numberBase = numberBase;
   // (a size of two dimensions, a ring's rows and length, written whole as played: the link opens it as shown, whatever the
   // usual length then; see torusDims, widthSize)
@@ -37170,14 +37194,16 @@ const whenBuilt = () => new Promise((ok) => builtWaiters.push(ok));
 // ant…), shape, tiling (a shape with tilings: a torus of hexagons), walk (a walk's kind: turtle, spiral…), on (edges or
 // cells); a setup holds its variant's key (w), the link its words. A word: its menu's name in one word, no accent
 // (Möbius strip: mobiusStrip; Kis checker: kisChecker)
-const VARIANT_WORDS = ['mode', 'shape', 'tiling', 'walkKind', 'on'];
+const VARIANT_WORDS = ['mode', 'space', 'shape', 'tiling', 'walkKind', 'on'];
 const variantWordsMemo = remember('variantWordsMemo', {}); // (once a variant: the menu's tables fixed)
 const variantWords = (w) => {
   if (variantWordsMemo[w]) return variantWordsMemo[w];
-  const [kind, , shape, rule, side] = NAV[w],
-    fam = familyOf(w);
+  const [kind, space, shape, rule, side] = NAV[w],
+    fam = familyOf(w),
+    twoSpaces = Object.values(NAV).some((n) => n[0] === kind && n[2] === shape && n[1] !== space); // (its shape in another space of its mode: Explore's Squares, 2D boxed and 2D infinite)
   return (variantWordsMemo[w] = {
     mode: menuWord(kind),
+    ...(twoSpaces ? { space: menuWord(SPACES[space][0]) } : {}), // (by its name shown: 2dInfinite)
     ...(shape ? { shape: menuWord(shape) } : {}),
     ...(fam ? { tiling: menuWord(tilingNameOf(w)) } : {}),
     ...(kind === 'Walk' ? { walkKind: menuWord(rule) } : {}),
@@ -38541,25 +38567,29 @@ function planeMotif(lat, lines) {
     for (let y = -8; y <= 8; y++) cells.push([alternationOf(kind)(x, y), planeCorners(kind, x, y).map(place)]);
   return { w, h: H, cells };
 }
+// the infinite plane's motif's levels, its alternation's, folded as look asks (as exploreLevels' Tiles), and their most
+const motifLevels = (look) =>
+  foldedLevels(
+    planeMotif(walk.lattice, !!walk.lines).cells.map(([k]) => k + 1),
+    look,
+  );
 // the infinite plane's ground in Tiles' palette (see tilesPalette): its motif drawn once a scale into a picture, filling
 // the view as a pattern laid on the plane (its origin at the view's), under the walk; none off Tiles
 let groundMotif = {};
 function drawTilesGround(ctx) {
-  const palette = tilesOn() && !walk.is3d && !walk.plane && walk.lattice ? tilesPalette() : null;
+  if (walk.is3d || walk.plane || !walk.lattice) return;
+  const { look, palette, isolated } = groundStyle(walk.variant);
   if (!palette) return;
   const { scale: s, ox, oy } = view,
     M = planeMotif(walk.lattice, !!walk.lines),
     [W, H] = [M.w, M.h].map((d) => Math.min(2048, Math.max(16, Math.round(d * s)))), // (its picture's pixels, a bound either way: scaled to the view after)
-    key = `${walk.lattice}|${!!walk.lines}|${palette}|${W}|${H}`;
+    { level } = motifLevels(look),
+    key = `${walk.lattice}|${!!walk.lines}|${palette}|${level}|${isolated}|${W}|${H}`;
   if (groundMotif.key !== key) {
     const picture = new OffscreenCanvas(W, H),
       g = picture.getContext('2d');
     g.scale(W / M.w, H / M.h);
-    const { level } = foldedLevels(
-        M.cells.map(([k]) => k + 1),
-        groundLook(walk.variant),
-      ), // (its alternation's levels, as exploreLevels' Tiles)
-      colours = exploreColours(level, palette);
+    const colours = exploreColours(level, palette, isolated);
     for (const [t, [, corners]] of M.cells.entries()) {
       g.fillStyle = colours[level[t] - 1];
       g.beginPath();

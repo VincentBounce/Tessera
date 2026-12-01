@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1111';
+const VERSION = '0.5.1112';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -4231,7 +4231,6 @@ const VARIANTS = {
     lines: true,
     twin: 'walkSquaresTurtleCells',
     net: 'square',
-    where: 'along the lines of a square grid',
   },
   walkTrianglesTurtleEdges: {
     label: 'Triangles (along the grid, by a rule)',
@@ -4239,7 +4238,6 @@ const VARIANTS = {
     lines: true,
     twin: 'walkTrianglesTurtleCells',
     net: 'hex',
-    where: 'along the lines of a triangle grid',
   },
   walkHexTurtleEdges: {
     label: 'Hexagons (along the grid, by a rule)',
@@ -4247,7 +4245,6 @@ const VARIANTS = {
     lines: true,
     twin: 'walkHexTurtleCells',
     net: 'tri',
-    where: 'along the lines of a hexagon grid',
   },
   walkSquaresTurtleCells: {
     label: 'Squares (from cell to cell, by a rule)',
@@ -4255,7 +4252,6 @@ const VARIANTS = {
     cells: true,
     twin: 'walkSquaresTurtleEdges',
     net: 'square',
-    where: 'from cell to cell of a square grid',
   },
   walkTrianglesTurtleCells: {
     label: 'Triangles (from cell to cell, by a rule)',
@@ -4263,7 +4259,6 @@ const VARIANTS = {
     cells: true,
     twin: 'walkTrianglesTurtleEdges',
     net: 'tri',
-    where: 'from cell to cell of a triangle grid',
   },
   walkHexTurtleCells: {
     label: 'Hexagons (from cell to cell, by a rule)',
@@ -4271,7 +4266,6 @@ const VARIANTS = {
     cells: true,
     twin: 'walkHexTurtleEdges',
     net: 'hex',
-    where: 'from cell to cell of a hexagon grid',
   },
   walkCairoTurtleCells: {
     label: 'Cairo pentagons (by a rule)',
@@ -4279,7 +4273,6 @@ const VARIANTS = {
     cells: true,
     fill: false,
     net: 'cairo',
-    where: 'from pentagon to pentagon of the Cairo tiling',
   },
   // Langton's ant on the cells of a turtle walk (antOf: its walk in the list; see ANTS), its rule in the
   // ant settings (see antRuleText)
@@ -15230,6 +15223,12 @@ for (const [life, n] of Object.entries(NAV))
       NAV[w] = [mode, n[1], n[2], rule, ''];
       joinTiling(w, life); // (in its tiling's tab, beside Life's)
     }
+// the plane's turtles' words their Life grid's: along its lines, or from cell to cell
+for (const [w, n] of Object.entries(NAV))
+  if (n[0] === 'Walk' && n[1] === '2D' && n[3] === 'Turtle') {
+    const life = Object.keys(NAV).find((v) => NAV[v][0] === 'Life' && !!VARIANTS[v].plane && NAV[v][2] === n[2]);
+    VARIANTS[w].where = `${VARIANTS[w].lines ? 'along the lines of' : 'from cell to cell of'} ${VARIANTS[life].where}`;
+  }
 // Sphere before the Tetrahedron
 {
   const group = (n) => n.slice(0, 3).join(),

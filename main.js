@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1102';
+const VERSION = '0.5.1103';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -43873,8 +43873,13 @@ function drawActivity() {
 // (100 %: every cell changes; 0: nothing moves), its growth, births less deaths, in figures (a bar for it swung too much)
 // a generation of the run in view, as a link, always (its number as wide as the furthest shown: in a column, none moving) (the one shown too: one look, the same everywhere): clicked, it goes
 // there (see seekTo: a reversible one's by its rule, Life's played again from its start)
-const stepLink = (g, text = `${walk.life ? 'gen' : 'step'} ${formatNumberAsWide(g, walk.widestShown)}`, kind = '') =>
-  `<a class="gen-link${kind && ` gen-${kind}`}" href="#" data-gen="${g}" title="Go to ${walk.life ? 'gen' : 'step'} ${formatNumber(g)}">${text}</a>`; // (kind: its colour, see style.css)
+const stepLink = (
+  g,
+  text = `${walk.life ? 'gen' : 'step'} ${formatNumberAsWide(g, walk.widestShown)}`,
+  kind = '',
+  why = '',
+) =>
+  `<a class="gen-link${kind && ` gen-${kind}`}" href="#" data-gen="${g}" title="Go to ${walk.life ? 'gen' : 'step'} ${formatNumber(g)}${why}">${text}</a>`; // (kind: its colour, see style.css; why: what that step is)
 document.addEventListener('click', (e) => {
   const a = e.target.closest?.('.gen-link');
   if (!a) return;
@@ -44298,7 +44303,14 @@ function updateStats() {
   setLinks(
     $('stepEnd'),
     endMark() +
-      (sweetSpot() !== null ? `${stepLink(sweetSpot(), `✦<span class="end-words"> sweet spot</span>`, 'sweet')}` : ''),
+      (sweetSpot() !== null
+        ? `${stepLink(
+            sweetSpot(),
+            `✦<span class="end-words"> sweet spot</span>`,
+            'sweet',
+            ': the last step still clear to read, before the fill gets too busy',
+          )}`
+        : ''),
   ); // (its link to its sweet spot, after its end's)
   if (!walk.life && !walk.battle) $('ranking').hidden = true; // (a battle's shown by renderWalkGauges: never hidden in between, its rows' slides kept)
   const time = walk.stacked && !!stack,

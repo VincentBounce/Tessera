@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1113';
+const VERSION = '0.5.1114';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -19289,12 +19289,16 @@ function solidFaceCentres(g, C) {
 // face whose centre is nearest). An edge gives two starts, towards A first, then away from it, only
 // one when a rotation turns it end for end. They follow by nearness to the face's centre, then by side (the
 // face's next corner's first).
+// a mesh's points on its solid (Boy's surface: its flat form, the solid's half, not its immersion; see startList, groupedStarts)
+const solidVerts = (g) => (g.projective ? g.flatVerts : g.verts);
+// a point of its solid where the mesh has it (Boy's surface: a point and its opposite one, its half kept)
+const solidHalf = (g, p) => (g.projective && !upHalf(boySpin(p, -1)) ? p.map((c) => -c) : p);
 function startList(g) {
   if (g.starts) return g.starts;
   if (g.mobius) return (g.starts = mobiusStarts(g));
   if (g.torus) return (g.starts = torusStarts(g));
   const G = edgeGraph(g),
-    V = g.projective ? g.flatVerts : g.verts, // (Boy's surface: its points on its solid, its flat form)
+    V = solidVerts(g),
     nv = G.nv,
     at = (v) => [V[3 * v], V[3 * v + 1], V[3 * v + 2]];
   const mid = (a, b) => unit([0, 1, 2].map((d) => V[3 * a + d] + V[3 * b + d]));
@@ -19327,7 +19331,7 @@ function startList(g) {
       vy = V[3 * v + 1],
       vz = V[3 * v + 2];
     const p = [0, 1, 2].map((d) => m[d][0] * vx + m[d][1] * vy + m[d][2] * vz),
-      [x, y, z] = g.projective && !upHalf(boySpin(p, -1)) ? p.map((c) => -c) : p; // (Boy's surface: a point and its opposite one, its half kept)
+      [x, y, z] = solidHalf(g, p);
     const i = cellOf(x),
       j = cellOf(y),
       k = cellOf(z);
@@ -20568,32 +20572,37 @@ function randomStarts(g, start, alongEdges, K, seed) {
 function groupedStarts(g, start, K) {
   if (g.torus || g.mobius || g.klein) return null;
   const G = edgeGraph(g),
-    dir = (v) => unit([0, 1, 2].map((d) => g.verts[3 * v + d])),
+    V = solidVerts(g),
+    dir = (v) => unit([0, 1, 2].map((d) => V[3 * v + d])),
+    solidSide = (x, q) => (g.projective && dot3(x, q) < 0 ? x.map((c) => -c) : x), // (Boy's surface: a point its opposite one too, its seam's neighbours across it)
     a = dir(start[0]),
     C = solidCorners(g); // (by direction: a mesh may lie flat on the solid's faces)
-  g.groupedOut ??= [...solidFaceCentres(g, C), ...C].map((p) => {
-    // (each point's edges out, once a mesh)
-    const D = (g.directions ??= typedOf(
-      Float64Array,
-      3 * G.nv,
-      (i) => g.verts[i] / Math.hypot(g.verts[i - (i % 3)], g.verts[i - (i % 3) + 1], g.verts[i - (i % 3) + 2]),
-    ));
-    let top = -Infinity,
-      ring = [];
-    for (let v = 0; v < G.nv; v++) {
-      const h = D[3 * v] * p[0] + D[3 * v + 1] * p[1] + D[3 * v + 2] * p[2];
-      if (h > top + 1e-9) {
-        top = h;
-        ring = [v];
-      } else if (h > top - 1e-9) ring.push(v);
-    }
-    return { p, out: ring.flatMap((r) => G.nbrs[r].filter((w) => !ring.includes(w)).map((w) => [w, r])) };
-  });
+  g.groupedOut ??= [...solidFaceCentres(g, C), ...C]
+    .filter((p) => solidHalf(g, p) === p)
+    .map((p) => {
+      // (each point's edges out, once a mesh)
+      const D = (g.directions ??= typedOf(
+        Float64Array,
+        3 * G.nv,
+        (i) => V[i] / Math.hypot(V[i - (i % 3)], V[i - (i % 3) + 1], V[i - (i % 3) + 2]),
+      ));
+      let top = -Infinity,
+        ring = [];
+      for (let v = 0; v < G.nv; v++) {
+        const along = D[3 * v] * p[0] + D[3 * v + 1] * p[1] + D[3 * v + 2] * p[2],
+          h = g.projective ? Math.abs(along) : along; // (see solidSide)
+        if (h > top + 1e-9) {
+          top = h;
+          ring = [v];
+        } else if (h > top - 1e-9) ring.push(v);
+      }
+      return { p, out: ring.flatMap((r) => G.nbrs[r].filter((w) => !ring.includes(w)).map((w) => [w, r])) };
+    });
   const near = g.groupedOut.filter((q) => q.out.length % K === 0).sort((x, y) => dot3(y.p, a) - dot3(x.p, a))[0];
   if (!near) return null;
   const { p, out } = near,
     across = ([w]) => {
-      const x = dir(w),
+      const x = solidSide(dir(w), p),
         h = dot3(x, p);
       return x.map((c, d) => c - h * p[d]);
     }; // (round p: its edges by their angle)
@@ -20635,7 +20644,7 @@ const CENTRED_EDGES = {
   menger: { 2: [21, 24], 3: [24, 45], 4: [24, 93] }, // (the same: its holes' rings, each size its own)
 };
 const centredEdges = (kind, size) => {
-  const edges = CENTRED_EDGES[kind]; // (none: a ring, a solid with no grid to walk along)
+  const edges = CENTRED_EDGES[BOY_BASES[kind] ?? kind]; // (Boy's surface: its solid's; none: a ring, a solid with no grid to walk along)
   return (
     edges?.[size] ??
     edges?.any ??

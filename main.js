@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1124';
+const VERSION = '0.5.1125';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -4223,57 +4223,47 @@ const conedFamily = (kind) =>
 // The variants: a mode on a grid (see GRIDS.md). Its fields its grid's (plane, surface, lattice) or its mode's; life: its
 // cells built and drawn by Life's engine (Life, Rewind, Replicators, Elementary, Explore: see startLife), a rule played on
 // them but Explore's (see playsLife)
+// The walks by a rule on the plane, by their shape: its name's word, its icon, its cells' lattice, its edges' (the dual's: the
+// lattice its walker steps on; none, cells alone)
+const PLANE_TURTLES = [
+  ['Squares', 'Squares', 'grid', 'square', 'square'],
+  ['Triangles', 'Triangles', 'triangleFilled', 'tri', 'hex'],
+  ['Hexagons', 'Hex', 'hexagonFilled', 'hex', 'tri'],
+  ['Cairo', 'Cairo', 'pentagons', 'cairo'],
+];
+// each walk of theirs: its key, its shape, its icon, its side, its lattice, its twin (the other side's, where it has one)
+function planeTurtles() {
+  return PLANE_TURTLES.flatMap(([shape, word, icon, cells, edges]) => {
+    const at = (side) => `walk${word}Turtle${side === 'edges' ? 'Edges' : 'Cells'}`;
+    return [
+      ['edges', edges],
+      ['cells', cells],
+    ]
+      .filter(([, lattice]) => lattice)
+      .map(([side, lattice]) => [
+        at(side),
+        shape,
+        icon,
+        side,
+        lattice,
+        edges && at(side === 'edges' ? 'cells' : 'edges'),
+      ]);
+  });
+}
 const VARIANTS = {
-  // the walks by a rule, a command per digit (see 6.4b): net, the cells they go through (a grid's walk: its dual's cells)
-  walkSquaresTurtleEdges: {
-    label: 'Squares (along the grid, by a rule)',
-    lattice: 'square',
-    lines: true,
-    twin: 'walkSquaresTurtleCells',
-    net: 'square',
-  },
-  walkTrianglesTurtleEdges: {
-    label: 'Triangles (along the grid, by a rule)',
-    lattice: 'hex',
-    lines: true,
-    twin: 'walkTrianglesTurtleCells',
-    net: 'hex',
-  },
-  walkHexTurtleEdges: {
-    label: 'Hexagons (along the grid, by a rule)',
-    lattice: 'tri',
-    lines: true,
-    twin: 'walkHexTurtleCells',
-    net: 'tri',
-  },
-  walkSquaresTurtleCells: {
-    label: 'Squares (from cell to cell, by a rule)',
-    lattice: 'square',
-    cells: true,
-    twin: 'walkSquaresTurtleEdges',
-    net: 'square',
-  },
-  walkTrianglesTurtleCells: {
-    label: 'Triangles (from cell to cell, by a rule)',
-    lattice: 'tri',
-    cells: true,
-    twin: 'walkTrianglesTurtleEdges',
-    net: 'tri',
-  },
-  walkHexTurtleCells: {
-    label: 'Hexagons (from cell to cell, by a rule)',
-    lattice: 'hex',
-    cells: true,
-    twin: 'walkHexTurtleEdges',
-    net: 'hex',
-  },
-  walkCairoTurtleCells: {
-    label: 'Cairo pentagons (by a rule)',
-    lattice: 'cairo',
-    cells: true,
-    fill: false,
-    net: 'cairo',
-  },
+  // the walks by a rule on the plane, a command per digit (see 6.4b): net, the cells they go through (a grid's walk: its dual's cells)
+  ...Object.fromEntries(
+    planeTurtles().map(([w, shape, , side, lattice, twin]) => [
+      w,
+      {
+        label: `${shape} (${side === 'edges' ? 'along the grid' : 'from cell to cell'}, by a rule)`,
+        lattice,
+        [side === 'edges' ? 'lines' : 'cells']: true,
+        ...(twin ? { twin } : { fill: false }), // (one side alone, Cairo's cells: no area filled)
+        net: lattice,
+      },
+    ]),
+  ),
   // Langton's ant on the cells of a turtle walk (antOf: its walk in the list; see ANTS), its rule in the
   // ant settings (see antRuleText)
   antSquaresCells: {
@@ -9235,13 +9225,7 @@ function exactDigits(f, base, n) {
 // ever deals with the menu.
 // The icon of each walk variant's shape. Filled: the relative variants (turn from your heading); outlined: the fixed directions.
 const VARIANT_ICONS = {
-  walkSquaresTurtleEdges: 'grid',
-  walkTrianglesTurtleEdges: 'triangleFilled',
-  walkHexTurtleEdges: 'hexagonFilled',
-  walkSquaresTurtleCells: 'grid',
-  walkTrianglesTurtleCells: 'triangleFilled',
-  walkHexTurtleCells: 'hexagonFilled',
-  walkCairoTurtleCells: 'pentagons',
+  ...Object.fromEntries(planeTurtles().map(([w, , icon]) => [w, icon])),
   antSquaresCells: 'grid',
   antTrianglesCells: 'triangleFilled',
   antTrianglesEdges: 'worm',
@@ -9275,16 +9259,10 @@ function splitModeLabel(text) {
  * which shape, by which rule, and along the edges or on cells ('' where neither); in the menu's order.
  * A family's tilings (Torus, Möbius strip, Sphere) share their place, picked by tabs under the shapes. */
 const NAV = {
-  walkSquaresTurtleEdges: ['Walk', '2D', 'Squares', 'Turtle', 'edges'],
-  walkSquaresTurtleCells: ['Walk', '2D', 'Squares', 'Turtle', 'cells'],
+  ...Object.fromEntries(planeTurtles().map(([w, shape, , side]) => [w, ['Walk', '2D', shape, 'Turtle', side]])),
   walkSquaresSpiral: ['Walk', '2D', 'Squares', 'Spiral', ''],
-  walkTrianglesTurtleEdges: ['Walk', '2D', 'Triangles', 'Turtle', 'edges'],
-  walkTrianglesTurtleCells: ['Walk', '2D', 'Triangles', 'Turtle', 'cells'],
   walkTrianglesSpiral: ['Walk', '2D', 'Triangles', 'Spiral', ''],
-  walkHexTurtleEdges: ['Walk', '2D', 'Hexagons', 'Turtle', 'edges'],
-  walkHexTurtleCells: ['Walk', '2D', 'Hexagons', 'Turtle', 'cells'],
   walkHexSpiral: ['Walk', '2D', 'Hexagons', 'Spiral', ''],
-  walkCairoTurtleCells: ['Walk', '2D', 'Cairo', 'Turtle', 'cells'],
   walkCairoSpiral: ['Walk', '2D', 'Cairo', 'Spiral', ''],
   walkCubesTurtleEdges: ['Walk', '3D', 'Cubes', 'Turtle', 'edges'],
   walkCubesTurtleCells: ['Walk', '3D', 'Cubes', 'Turtle', 'cells'],
@@ -12974,8 +12952,7 @@ function highwayOf(xs, ys, n) {
 }
 
 const STEPPERS = {
-  walkSquaresTurtleEdges: () => walkStepper('walkSquaresTurtleEdges'),
-  walkCairoTurtleCells: () => walkStepper('walkCairoTurtleCells'),
+  ...Object.fromEntries(planeTurtles().map(([w]) => [w, () => walkStepper(w)])),
   antSquaresCells: () => antStepper('antSquaresCells'),
   antTrianglesCells: () => antStepper('antTrianglesCells'),
   antTrianglesEdges: (digits) => wormStepper(digits),
@@ -13000,11 +12977,6 @@ const STEPPERS = {
       return [planeKey(x, y), x, y, 0];
     };
   },
-  walkSquaresTurtleCells: () => walkStepper('walkSquaresTurtleCells'), // squares: the same steps, the grid half a cell away
-  walkTrianglesTurtleEdges: () => walkStepper('walkTrianglesTurtleEdges'), // along triangles: the steps of hexagon cells (see VARIANTS)
-  walkHexTurtleEdges: () => walkStepper('walkHexTurtleEdges'), // along hexagons: the steps of triangle cells
-  walkTrianglesTurtleCells: () => walkStepper('walkTrianglesTurtleCells'),
-  walkHexTurtleCells: () => walkStepper('walkHexTurtleCells'),
   walkTrianglesSpiral: () => triStepper('spiral'),
   walkHexSpiral: () => hexSpiralStepper(),
   walkCairoSpiral: () => cairoStepper(true),
@@ -23730,7 +23702,6 @@ function groundColours() {
         M ? cellNeighbours(M.start, M.list, M.nv) : cornerNeighbours(g),
         M ? M.start.length - 1 : n,
         P ? planeColouring(P.kind, P.W, P.torus) : surfaceColouring(g),
-        distanceFrom,
         palette,
         look,
       ),
@@ -23754,14 +23725,7 @@ function groundColours() {
 // there (apart: see cellsApart)
 const pieceByPiece = (n, bySide, apart) => dsatur(n, (t, put) => bySide(t, (u) => !apart(t, u) && put(u))).colour;
 // (look: its rule and Distance's colours, Explore's as picked, Display › Grid's its own: see groundLook)
-function exploreLevels(
-  nbr,
-  n,
-  { faces, kinds, apart, alternated, halves, lunes },
-  middle,
-  palette = explorePalette(),
-  look = exploreLook,
-) {
+function exploreLevels(nbr, n, { faces, kinds, apart, alternated, halves, lunes }, palette, look) {
   const side = sideOf(nbr),
     P = palette.length,
     own = { sides: faces, hemispheres: halves, lunes }, // (the rules a grid needs its own cuts for: none, Tiles)
@@ -23796,7 +23760,7 @@ function exploreLevels(
   }
   if (rule === 'distance') {
     const steps = new Int32Array(n).fill(-1),
-      queue = [...middle()]; // (its first cells, all at step 0: see distanceFrom; found only here, Distance's)
+      queue = [...distanceFrom()]; // (its first cells, all at step 0; found only here, Distance's)
     for (const t of queue) steps[t] = 0;
     for (let i = 0; i < queue.length; i++)
       for (let q = nbr.start[queue[i]]; q < nbr.start[queue[i] + 1]; q++)
@@ -23814,7 +23778,7 @@ function exploreLevels(
 // the colours a look asks of so many: its Max, 0 all of them
 const coloursAsked = (look, most) => (look.colours ? Math.min(look.colours, most) : most);
 // levels folded into so many colours as asked, in turn (past them the first again, two neighbours alike then), and their most
-function foldedLevels(level, look = exploreLook) {
+function foldedLevels(level, look) {
   const most = level.reduce((m, l) => Math.max(m, l), 0),
     k = coloursAsked(look, most);
   return { level: k < most ? level.map((l) => 1 + ((l - 1) % k)) : level, most };
@@ -23822,7 +23786,7 @@ function foldedLevels(level, look = exploreLook) {
 // Explore's colours, as many as its levels ask: its palette's, then each a mix of two of them side by side (a 5th: its 1st and
 // 2nd half and half…), where DSatur or the faces take more than the palette has; a colour isolated alone, the others white
 // (1 its first, 0 none: see renderExplore)
-const exploreColours = (levels, P = explorePalette(), isolated = 0) => {
+const exploreColours = (levels, P, isolated) => {
   const most = levels.reduce((m, c) => Math.max(m, c), 0);
   return Array.from({ length: Math.max(P.length, most) }, (_, k) =>
     isolated && k !== isolated - 1

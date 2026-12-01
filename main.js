@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1119';
+const VERSION = '0.5.1120';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23740,8 +23740,7 @@ function exploreLevels(
   const side = sideOf(nbr),
     P = palette.length,
     own = { sides: faces, hemispheres: halves, lunes }, // (the rules a grid needs its own cuts for: none, Tiles)
-    rule = look.rule in own && !own[look.rule] ? 'tiles' : look.rule,
-    fewer = (most) => (look.colours ? Math.min(look.colours, most) : most); // (the colours asked: so many of its most, 0 all)
+    rule = look.rule in own && !own[look.rule] ? 'tiles' : look.rule;
   let level = new Uint8Array(n);
   const bySide = (t, put) => {
     for (let q = nbr.start[t]; q < nbr.start[t + 1]; q++) if (side[q]) put(nbr.list[q]);
@@ -23780,30 +23779,32 @@ function exploreLevels(
           steps[nbr.list[q]] = steps[queue[i]] + 1;
           queue.push(nbr.list[q]);
         }
-    for (let t = 0; t < n; t++) level[t] = 1 + (steps[t] % fewer(P)); // (a ring a step, so many of the palette's colours in turn; a loop: a spread of a large grid's overflows the stack)
+    for (let t = 0; t < n; t++) level[t] = 1 + (steps[t] % coloursAsked(look, P)); // (a ring a step, so many of the palette's colours in turn; a loop: a spread of a large grid's overflows the stack)
     return { level, most: P };
   }
   // (its colours in turn, so many as asked: past them the first again, two neighbours alike then; past the palette's last,
   // its own colours, see exploreColours)
   return foldedLevels(level, look);
 }
+// the colours a look asks of so many: its Max, 0 all of them
+const coloursAsked = (look, most) => (look.colours ? Math.min(look.colours, most) : most);
 // levels folded into so many colours as asked, in turn (past them the first again, two neighbours alike then), and their most
 function foldedLevels(level, look = exploreLook) {
   const most = level.reduce((m, l) => Math.max(m, l), 0),
-    k = look.colours ? Math.min(look.colours, most) : most;
+    k = coloursAsked(look, most);
   return { level: k < most ? level.map((l) => 1 + ((l - 1) % k)) : level, most };
 }
-// Explore's colours for its levels (see exploreColours), a colour isolated alone: the others white (see renderExplore)
-function exploreCellColours(level) {
-  if (exploreLook.isolated > level.reduce((m, l) => Math.max(m, l), 0)) exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
-  return exploreColours(level).map((c, k) => (exploreLook.isolated && k !== exploreLook.isolated - 1 ? '#FFFFFF' : c));
-}
 // Explore's colours, as many as its levels ask: its palette's, then each a mix of two of them side by side (a 5th: its 1st and
-// 2nd half and half…), where DSatur or the faces take more than the palette has
-const exploreColours = (levels, P = explorePalette()) => {
+// 2nd half and half…), where DSatur or the faces take more than the palette has; a colour isolated alone, the others white
+// (1 its first, 0 none: see renderExplore)
+const exploreColours = (levels, P = explorePalette(), isolated = 0) => {
   const most = levels.reduce((m, c) => Math.max(m, c), 0);
   return Array.from({ length: Math.max(P.length, most) }, (_, k) =>
-    k < P.length ? P[k] : faded(P[k % P.length], 0.5, P[(k + 1) % P.length]),
+    isolated && k !== isolated - 1
+      ? '#FFFFFF'
+      : k < P.length
+        ? P[k]
+        : faded(P[k % P.length], 0.5, P[(k + 1) % P.length]),
   );
 };
 // each cell's kind of tile, by construction: its tiling's own tile where it has several with as many corners (protos: de
@@ -23924,8 +23925,9 @@ function startLife(seq, rule, n, grid) {
   };
   if (explore) {
     // (Explore: each cell alive in its colour, see exploreLevels; once its grid is the walk's, for its middle)
-    const { level: seed, most } = exploreLevels(grid.nbr, n, grid, distanceFrom),
-      palette = exploreCellColours(seed);
+    const { level: seed, most } = exploreLevels(grid.nbr, n, grid, distanceFrom);
+    if (exploreLook.isolated > seed.reduce((m, l) => Math.max(m, l), 0)) exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
+    const palette = exploreColours(seed, explorePalette(), exploreLook.isolated);
     Object.assign(walk.life, { seed, palette, colours: palette.length, most }); // (most: its rule's colours here, see renderExplore)
   }
   if (walk.life.margolus?.flips) blockCells(walk.life.margolus, n); // (Critters, Tron: their cells in blocks, see GPU_LIFE's blockRule)
@@ -38556,8 +38558,13 @@ function drawTilesGround(ctx) {
     const picture = new OffscreenCanvas(W, H),
       g = picture.getContext('2d');
     g.scale(W / M.w, H / M.h);
-    for (const [k, corners] of M.cells) {
-      g.fillStyle = palette[k % palette.length];
+    const { level } = foldedLevels(
+        M.cells.map(([k]) => k + 1),
+        groundLook(walk.variant),
+      ), // (its alternation's levels, as exploreLevels' Tiles)
+      colours = exploreColours(level, palette);
+    for (const [t, [, corners]] of M.cells.entries()) {
+      g.fillStyle = colours[level[t] - 1];
       g.beginPath();
       for (const [x, y] of corners) g.lineTo(x, y);
       g.fill();

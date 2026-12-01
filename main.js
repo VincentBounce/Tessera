@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1097';
+const VERSION = '0.5.1098';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10774,15 +10774,14 @@ const BASE_SURFACES = Object.keys(FOLDS).flatMap((fold) =>
       })),
   ),
 );
-// a fold's family (see FAMILIES): its variants, then each grid's tab and its turned one's where it turns (see Turned in
-// renderModePicker)
-const baseFamily = (fold, variants) => ({
+// a fold's family (see FAMILIES): each grid's variants, by their surface, its tab and its turned one's where it turns (see
+// Turned in renderModePicker)
+const baseFamily = (fold) => ({
   name: FOLDS[fold].name,
-  variants,
+  variants: BASE_GRIDS.map(([, part]) => Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === `${fold}${part}`)),
   tab: 0,
-  tabs: BASE_GRIDS.flatMap(([kind, part, , pic, name, words]) => {
-    const f = variants.findIndex((vs) => vs.some((v) => VARIANTS[v]?.surface === `${fold}${part}`)),
-      deg = baseTurn(fold, kind);
+  tabs: BASE_GRIDS.flatMap(([kind, , , pic, name, words], f) => {
+    const deg = baseTurn(fold, kind);
     return [
       [f, false, pic, name, words],
       ...(deg ? [[f, true, pic, name, `${name} at ${deg}° (${FOLDS[fold].way})`]] : []),
@@ -10792,21 +10791,9 @@ const baseFamily = (fold, variants) => ({
 // shape, then ' at …°' (its tile's tooltip those words, see renderModePicker)]; tab, the one in use or last chosen
 const familyPlaces = remember('familyPlaces', new Map()); // (each variant's family and tiling, see familyPlace)
 const FAMILIES = [
-  baseFamily('torus', [
-    ['walkTorusSquaresTurtleEdges', 'walkTorusSquaresTurtleCells', 'lifeTorusSquares'],
-    ['walkTorusHexTurtleEdges', 'walkTorusHexTurtleCells', 'lifeTorusHex'],
-    ['walkTorusTrianglesTurtleEdges', 'walkTorusTrianglesTurtleCells', 'lifeTorusTriangles'],
-    ['walkTorusCairoTurtleCells', 'lifeTorusCairo'],
-    ['walkTorusKitesTurtleCells', 'lifeTorusKites'],
-  ]),
-  baseFamily(
-    'mobius',
-    BASE_GRIDS.map(([, part]) => Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === `mobius${part}`)),
-  ), // (a tab each of its grids, their variants by their surface)
-  baseFamily(
-    'klein',
-    BASE_GRIDS.map(([, part]) => Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === `klein${part}`)),
-  ), // (a tab each of its grids, their variants by their surface)
+  baseFamily('torus'),
+  baseFamily('mobius'),
+  baseFamily('klein'),
   // Boy's surface, a tab a solid it is made from (see BOY_GRIDS)
   {
     name: "Boy's surface",

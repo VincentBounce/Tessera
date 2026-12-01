@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1129';
+const VERSION = '0.5.1130';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11962,7 +11962,8 @@ function buildWalkOf() {
   if (VARIANTS[walk.variant].bases) return showNumber(); // (its number written, no figure)
   buildGrid(VARIANTS[walk.variant]);
   if (VARIANTS[walk.variant].explore) {
-    // (Explore: its grid alone, its ground coloured, framed as a game or a walk at its start)
+    // (Explore: its grid alone, its ground coloured as its look is now, framed as a game or a walk at its start)
+    walk.exploreLook = { ...exploreLook };
     restart();
     if (walk.shape) applyShape();
     updateHint();
@@ -23698,7 +23699,12 @@ let groundMemo = {};
 // Life, Display › Grid's (none off Tiles), pale
 const groundStyle = (w) =>
   VARIANTS[w]?.explore
-    ? { look: exploreLook, palette: explorePalette(), isolated: exploreLook.isolated, alpha: 1 }
+    ? {
+        look: walk.exploreLook,
+        palette: EXPLORE_PALETTES[walk.exploreLook.palette][1],
+        isolated: walk.exploreLook.isolated,
+        alpha: 1,
+      } // (its look as it was built with: the menu's the next grid's meanwhile)
     : { look: groundLook(w), palette: tilesOn() && tilesPalette(), isolated: 0, alpha: GROUND_ALPHA };
 function groundColours() {
   if (!(walk.plane || walk.surface)) return null;
@@ -23720,7 +23726,7 @@ function groundColours() {
         look,
       ),
       shown = levels.reduce((m, l) => Math.max(m, l), 0);
-    if (isolated > shown) exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
+    if (isolated > shown) exploreLook.isolated = walk.exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
     const colours = exploreColours(levels, palette, exploreLook.isolated && isolated).map((c) => texelRgba(c, alpha)),
       golds = WALL_GOLDS.map((c) => texelRgba(c, GROUND_ALPHA));
     groundMemo = {

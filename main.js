@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1127';
+const VERSION = '0.5.1128';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11922,10 +11922,33 @@ function walkRepeat() {
   return { from, period, drift, rounds, cap: from + rounds * period };
 }
 
-// A variant's grid, built for every mode on it (Explore's alone, the others' cells or walk laid on it): on the infinite plane its
-// lattice, its walker along its lines or not
+// A variant's grid, built for every mode on it (Explore's alone, the others' cells or walk laid on it): the plane's (its cells,
+// polygons, torus), a surface's (its mesh at the size played, its radius, its shape), else the infinite plane's lattice, its
+// walker along its lines or not (Elementary's rows too, on the unbounded plane)
 function buildGrid(variant) {
-  if (!variant.plane && !variant.surface) Object.assign(walk, { lattice: variant.lattice, lines: !!variant.lines });
+  if (variant.plane && !variant.elementary) {
+    // (its colours' pieces and a torus's cut as it is built for, its width theirs: the menu's change before it is built again)
+    const kind = planeKind(variant.plane), // (a rectangle's, if so)
+      W = planeW(kind, plane.side),
+      torus = planeTorus(kind);
+    walk.plane = {
+      kind,
+      W,
+      row: planeRow(kind, W),
+      ...planeGrid(kind, W),
+      torus,
+      polygons: planePolygons(kind, W, torus),
+      apart: piecesApart(),
+      cut: TORUS_CUTS[torusCutNow()][0],
+    };
+  } else if (variant.surface) {
+    const kind = surfaceOf(variant),
+      size = gridSizePlayed(),
+      g = SURFACES[kind].mesh(size);
+    Object.assign(walk, { surface: g, is3d: true, R: SURFACES[kind].radius(size), visits: new Int32Array(g.n) });
+    initShape(kind);
+    setPerspective();
+  } else Object.assign(walk, { lattice: variant.lattice, lines: !!variant.lines });
 }
 function buildWalkOf() {
   const rows = VARIANTS[digitsComputed.variant].elementary ? elementaryRows() : null; // (Elementary: a step a generation, see elementaryRows)
@@ -11939,7 +11962,13 @@ function buildWalkOf() {
   needsFull = true; // (a new walk: drawn whole, its sky too, see drawGrid)
   if (VARIANTS[walk.variant].bases) return showNumber(); // (its number written, no figure)
   buildGrid(VARIANTS[walk.variant]);
-  if (VARIANTS[walk.variant].explore && !VARIANTS[walk.variant].life) return restart(); // (Explore on the infinite plane: its grid alone, framed as a walk at its start)
+  if (VARIANTS[walk.variant].explore) {
+    // (Explore: its grid alone, its ground coloured, framed as a game or a walk at its start)
+    restart();
+    if (walk.shape) applyShape();
+    updateHint();
+    return renderBuilt();
+  }
   $('fillTooBig').hidden = true;
   layers.fill.clearRect(0, 0, canvasWidth, canvasHeight);
   const { head, frac } = digitsInUse();
@@ -17795,7 +17824,8 @@ function reshapeKlein() {
 function applyShape() {
   const sh = walk.shape,
     R = walk.R;
-  if (!walk.life) {
+  if (!walk.life && (walk.vert ?? walk.tile)) {
+    // (a walk's points; Explore: no walker)
     const { wx, wy, wz } = walk;
     for (let i = 0; i <= walk.n; i++) [wx[i], wy[i], wz[i]] = placePoint(walk.vert ? walk.vert[i] : walk.tile[i]);
   }
@@ -19977,7 +20007,7 @@ function walkRecorder(seq, ahead, base, R, nodes, len = seq.length) {
       }
       return earlier !== null;
     },
-    finish(kind, g, more) {
+    finish(more) {
       Object.assign(walk, {
         n: steps,
         loop,
@@ -19985,27 +20015,21 @@ function walkRecorder(seq, ahead, base, R, nodes, len = seq.length) {
         wx,
         wy,
         wz,
-        is3d: true,
         cells,
         maxDist,
         base,
         counts,
         skipZeros: false,
         keys: seq,
-        surface: g,
-        R,
         tile,
         nodes,
         coverStep,
-        visits: new Int32Array(g.n),
         maxVisits: 0,
         life: null,
         xs: new Float64Array(n),
         ys: new Float64Array(n),
         ...more,
       });
-      initShape(kind);
-      setPerspective();
       updateHint();
       restart();
       if (walk.shape) applyShape();
@@ -20014,13 +20038,8 @@ function walkRecorder(seq, ahead, base, R, nodes, len = seq.length) {
 }
 // a walk along a surface's edges: from corner to corner along its edges, turning by the digits (see nextCorner)
 function buildEdgesWalk(seq, variant, ahead = new Uint8Array(0)) {
-  const { base, initial } = variant,
-    kind = surfaceOf(variant);
-  fillGridSizes(kind, initial);
-  const { mesh, radius } = SURFACES[kind];
-  const size = gridSizePlayed(),
-    g = mesh(size),
-    R = radius(size),
+  const { base } = variant,
+    { surface: g, R } = walk, // (its grid built, see buildGrid)
     G = edgeGraph(g),
     V = g.verts,
     len = variant.worm || !readsDigits(digitsComputed.variant) ? lengthAsked() : seq.length,
@@ -20055,7 +20074,7 @@ function buildEdgesWalk(seq, variant, ahead = new Uint8Array(0)) {
       put(i);
       rec.step(i, seq[i - 1], null); // (its state: all the walks', not watched)
     }
-    rec.finish(kind, g, { vert, stepTiles, n: P.n, battle: battleOf(P, placed.maps) }); // (the battle set as the walk is: shown at once)
+    rec.finish({ vert, stepTiles, n: P.n, battle: battleOf(P, placed.maps) }); // (the battle set as the walk is: shown at once)
     return;
   }
   if (variant.worm) {
@@ -20074,7 +20093,7 @@ function buildEdgesWalk(seq, variant, ahead = new Uint8Array(0)) {
       put(i + 1);
       rec.step(i + 1, step.took, null);
     }
-    rec.finish(kind, g, {
+    rec.finish({
       vert,
       stepTiles,
       n: i,
@@ -20099,20 +20118,14 @@ function buildEdgesWalk(seq, variant, ahead = new Uint8Array(0)) {
     put(i + 1);
     if (rec.step(i + 1, seq[i], S.key(state))) break;
   }
-  rec.finish(kind, g, { vert, stepTiles, came: cameFrom(g, true, walkStart(g, variant)) });
+  rec.finish({ vert, stepTiles, came: cameFrom(g, true, walkStart(g, variant)) });
 }
 // a walk on a surface's tiles: from tile to tile by the digits (see surfaceSteps), or an ant's, by its turns
 function buildCellsWalk(seq, variant, ahead = new Uint8Array(0)) {
-  const { initial } = variant,
-    kind = surfaceOf(variant);
-  fillGridSizes(kind, initial);
-  const { mesh, radius } = SURFACES[kind];
   const len = readsDigits(digitsComputed.variant) ? seq.length : lengthAsked(),
     w = digitsComputed.variant,
-    ant = !!variant.antOf; // (an ant by its rule: its steps asked, no digit read)
-  const size = gridSizePlayed(),
-    g = mesh(size),
-    R = radius(size),
+    ant = !!variant.antOf, // (an ant by its rule: its steps asked, no digit read)
+    { surface: g, R } = walk, // (its grid built, see buildGrid)
     S = surfaceSteps(g, variant, ant ? surfaceActs(VARIANTS[ANTS[w].walk], antCommands(w)) : undefined); // (an ant: by its words)
   // an ant: it walks the surface's cells by its turns, the cells keeping their colours (see antStepper)
   const antStep = ant
@@ -20144,7 +20157,7 @@ function buildCellsWalk(seq, variant, ahead = new Uint8Array(0)) {
       put(i, P.places[0][i]);
       rec.step(i, seq[i - 1], null);
     } // (its state: all the walks', not watched)
-    rec.finish(kind, g, { ant: 0, turns, vert: null, stepTiles: null, n: P.n, battle: battleOf(P, placed.maps) }); // (the battle set as the walk is: shown at once)
+    rec.finish({ ant: 0, turns, vert: null, stepTiles: null, n: P.n, battle: battleOf(P, placed.maps) }); // (the battle set as the walk is: shown at once)
     return;
   }
   for (let i = 0; i < len; i++) {
@@ -20155,7 +20168,7 @@ function buildCellsWalk(seq, variant, ahead = new Uint8Array(0)) {
     put(i + 1);
     if (rec.step(i + 1, ant ? antStep.took : seq[i], ant ? null : S.key(state))) break; // (an ant's state: all its cells, not watched)
   }
-  rec.finish(kind, g, {
+  rec.finish({
     ant: ant ? antStep.colours : 0,
     turns,
     vert: null,
@@ -23901,7 +23914,6 @@ function renderExplore() {
 // cells' arrays made (the graphics card's copies too), its seed counted; and the walk's fields every Life has, the others
 // freshWalk's (a grid's own given after, by its builder)
 function startLife(seq, rule, n, grid) {
-  const explore = !!VARIANTS[walk.variant].explore;
   walk.life = {
     B: rule.B,
     S: rule.S,
@@ -23919,14 +23931,13 @@ function startLife(seq, rule, n, grid) {
     ...grid,
     alive: new Uint8Array(n),
   };
-  if (explore) walk.life.seed = new Uint8Array(n); // (Explore: no cell alive, its colours its grid's ground, see groundColours)
   if (walk.life.margolus?.flips) blockCells(walk.life.margolus, n); // (Critters, Tron: their cells in blocks, see GPU_LIFE's blockRule)
   lifeCells(walk.life);
   countSeed(walk.life);
   lifeStart = null; // the number's digits
   const one = new Float64Array(1);
   Object.assign(walk, {
-    n: VARIANTS[walk.variant].elementary ? lengthAsked() : explore ? 0 : Infinity,
+    n: VARIANTS[walk.variant].elementary ? lengthAsked() : Infinity,
     digits: seq,
     keys: seq,
     wx: one,
@@ -23940,11 +23951,8 @@ function buildLife(seq, variant) {
     buildLifePlane(seq);
     return;
   }
-  const kind = surfaceOf(variant),
-    { mesh, radius } = SURFACES[kind];
-  const size = gridSizePlayed();
-  const g = mesh(size);
-  const nbr = cornerNeighbours(g);
+  const g = walk.surface, // (its grid built, see buildGrid)
+    nbr = cornerNeighbours(g);
   let rule = lifeRuleNow() || parseRule('B3/S23');
   const ring =
     rule.iso === 'hensel' && lifeMark(variant) === '■'
@@ -23958,7 +23966,6 @@ function buildLife(seq, variant) {
   }
   $('lifeRule').value = ruleBody(rule.text); // the colours apart (see lifeTeams)
   const seed = surfaceSeed(seq, g.n, rule.colours, rule.C);
-  walk.surface = g; // (the grid first: all that is made of it reads it, Explore's middle too: see middleCells)
   startLife(seq, rule, g.n, {
     nbr,
     ring: rule.loops ? loopRing(rule, meshSides(meshCorners(g))) : rule.iso && rule.iso !== 'vertex' ? ring : null,
@@ -23967,16 +23974,7 @@ function buildLife(seq, variant) {
     seed,
     margolus: variant.margolus && rule.margolus ? ruleBlocks(rule, blocksGrid(variant), g.nu, true, g.nv, g) : null,
   });
-  Object.assign(walk, {
-    is3d: true,
-    R: radius(size),
-    tile: new Int32Array(1),
-    visits: new Int32Array(g.n),
-    xs: new Float64Array(1),
-    ys: new Float64Array(1),
-  });
-  initShape(kind);
-  setPerspective();
+  Object.assign(walk, { tile: new Int32Array(1), xs: new Float64Array(1), ys: new Float64Array(1) });
   updateHint();
   startColours(walk.life.seed); // in colours, each in its part
   countSeed(walk.life);
@@ -27889,35 +27887,18 @@ function layLoops(seed) {
   }
 }
 function buildLifePlane(seq) {
-  const kind = planeKind(VARIANTS[digitsComputed.variant].plane); // (a rectangle's, if so)
-  const W = planeW(kind, plane.side),
-    row = planeRow(kind, W),
-    { n, xy, at } = planeGrid(kind, W);
+  const { kind, W, n, torus } = walk.plane; // (its grid built, see buildGrid)
   let rule = lifeRuleNow() || parseRule('B3/S23');
   if (rule.iso && rule.iso !== 'vertex' && baseOf(kind) !== { hex: 'hex', hensel: 'square' }[rule.iso]) {
     // Callahan's letters need hexagons, Hensel's squares (v: any plane)
     rule = parseRule('B3/S23');
   }
   $('lifeRule').value = ruleBody(rule.text); // the colours apart (see lifeTeams)
-  // the grid first: all that is made of it reads it (Explore's colours, its walls: see planeColouring, planeCorners)
-  // (its colours' pieces and a torus's cut as it is built for, its width theirs: the menu's change before it is built again)
-  walk.plane = {
-    kind,
-    W,
-    row,
-    n,
-    xy,
-    at,
-    torus: planeTorus(kind),
-    polygons: planePolygons(kind, W, planeTorus(kind)),
-    apart: piecesApart(),
-    cut: TORUS_CUTS[torusCutNow()][0],
-  };
-  const nbr = planeNeighbours(kind, W, planeTorus(kind), rule.iso === 'hensel');
+  const nbr = planeNeighbours(kind, W, torus, rule.iso === 'hensel');
   startLife(seq, rule, n, {
     nbr,
     ring: rule.loops
-      ? loopRing(rule, meshSides(planeMesh(kind, W, planeTorus(kind))))
+      ? loopRing(rule, meshSides(planeMesh(kind, W, torus)))
       : rule.iso && rule.iso !== 'vertex'
         ? nbr.ring
         : null,
@@ -29252,8 +29233,12 @@ function drawLifePlane() {
   const L = walk.life,
     ctx = layers.path;
   for (const c of [layers.path, layers.line, layers.fill, layers.overlay]) c.clearRect(0, 0, canvasWidth, canvasHeight); // no walker
-  const look = { ...lifeLook(L), wall: [0, 0, 0, 0], dead: [0, 0, 0, 0] }; // (the plane's walls and dead cells: its own, under)
-  gpuPlane((out) => gpuLook(L, out, look));
+  // (the plane's walls and dead cells: its own, under; Explore: its ground alone, no cell painted over it)
+  gpuPlane(
+    L
+      ? (out) => gpuLook(L, out, { ...lifeLook(L), wall: [0, 0, 0, 0], dead: [0, 0, 0, 0] })
+      : (out, m) => out.put(new Uint32Array(m)),
+  );
   drawBlocks(ctx);
   drawHover();
   drawGhost();
@@ -38289,11 +38274,11 @@ function restart() {
     bounds3 = [-R, R, -R, R, -R, R];
     walk.visits.fill(0);
     walk.maxVisits = 1;
-    if (!walk.stepTiles) walk.visits[walk.tile[0]] = 1; // a tile walk starts on its first tile
+    if (walk.tile && !walk.stepTiles) walk.visits[walk.tile[0]] = 1; // a tile walk starts on its first tile (Explore: no walker)
     if (walk.life) lifeReset();
   } else if (walk.plane) {
     // the frame is the grid (Space-time: its cubes', made from its start, see stackUp)
-    lifeReset();
+    if (walk.life) lifeReset(); // (Explore: its grid alone)
     walk.is3d = walk.stacked;
     if (walk.is3d) {
       bounds3 = [-1, 1, -1, 1, -1, 1]; // (till its cubes are made)

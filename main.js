@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1098';
+const VERSION = '0.5.1099';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10842,73 +10842,60 @@ const FAMILIES = [
   })),
   // the volumes of triangles, one menu: Hexagons (the sphere's its own, with its walks; the solids' folded over their edges,
   // see hexSolidMesh), Triangles, Kites (each triangle cut in 3), then the sphere's Twisted, the dodecahedron's Penrose (its
-  // rhombi laid on its faces, see penroseSphereMesh)
+  // rhombi laid on its faces, see penroseSphereMesh) and Kites & darts; each tab [its surface, picture, name, words], its
+  // variants by that surface
   ...[
-    ['Sphere', 'icosa'],
-    ['Tetrahedron', 'tetra'],
-    ['Octahedron', 'octa'],
-    ['Stella octangula', 'stella'],
-    ['Dodecahedron', 'dodeca'],
-  ].map(([name, k]) => {
-    const sphere = k === 'icosa',
-      penrose = k === 'dodeca',
-      walks = (tiling) => ['edges', 'cells'].map((side) => variantName('Walk', name, tiling, 'Turtle', side)),
-      ant = (tiling) => [variantName('Ant', name, tiling, null, 'cells')].filter((w) => VARIANTS[w]);
-    return {
-      name,
-      tab: 0,
-      variants: [
-        [...walks('Triangles'), ...ant('Triangles'), variantName('Life', name, 'Triangles')],
-        [variantName('Walk', name, 'Kites', 'Turtle', 'cells'), variantName('Life', name, 'Kites')],
-        [...walks('Hexagons'), ...ant('Hexagons'), variantName('Life', name, 'Hexagons')],
-        ...(sphere ? [[variantName('Life', name, 'Twisted')]] : []),
-        ...(penrose
-          ? [
-              [variantName('Walk', name, 'Penrose', 'Turtle', 'cells'), variantName('Life', name, 'Penrose')],
-              [variantName('Life', name, 'Kites & darts')],
-            ]
-          : []),
-      ],
-      tabs: [
+    [
+      'Sphere',
+      'icosa',
+      [
         [
-          2,
-          false,
+          'twistedsphere',
+          'tiling-twisttri',
+          'Twisted',
+          'Twisted: the hexagons turned 15°, a triangle between each three (and 12 pentagons)',
+        ],
+      ],
+    ],
+    ['Tetrahedron', 'tetra', []],
+    ['Octahedron', 'octa', []],
+    ['Stella octangula', 'stella', []],
+    [
+      'Dodecahedron',
+      'dodeca',
+      [
+        [
+          'penroseSphere',
+          'penrose',
+          'Penrose',
+          "Penrose's rhombi on a dodecahedron, inflated (Twarock and Konevtsova's tilings)",
+        ],
+        [
+          'kitesDartsSphere',
+          'kitesDarts',
+          'Kites & darts',
+          "Penrose's kites and darts on a dodecahedron, made from his rhombi",
+        ],
+      ],
+    ],
+  ].map(([name, k, others]) => {
+    const sphere = k === 'icosa',
+      grids = [
+        [
+          sphere ? 'hexsphere' : `${k}Hex`,
           'tilesHex',
           'Hexagons',
           sphere ? 'Hexagons (and 12 pentagons)' : `Hexagons (folded over the edges; and ${HEX_SOLIDS[k].others})`,
         ],
-        [0, false, 'tilesTri', 'Triangles', sphere ? 'Triangles (an icosahedron, inflated)' : 'Triangles'],
-        [1, false, 'kites', 'Kites', 'Kites (each triangle cut in 3)'],
-        ...(sphere
-          ? [
-              [
-                3,
-                false,
-                'tiling-twisttri',
-                'Twisted',
-                'Twisted: the hexagons turned 15°, a triangle between each three (and 12 pentagons)',
-              ],
-            ]
-          : []),
-        ...(penrose
-          ? [
-              [
-                3,
-                false,
-                'penrose',
-                'Penrose',
-                "Penrose's rhombi on a dodecahedron, inflated (Twarock and Konevtsova's tilings)",
-              ],
-              [
-                4,
-                false,
-                'kitesDarts',
-                'Kites & darts',
-                "Penrose's kites and darts on a dodecahedron, made from his rhombi",
-              ],
-            ]
-          : []),
-      ],
+        [k, 'tilesTri', 'Triangles', sphere ? 'Triangles (an icosahedron, inflated)' : 'Triangles'],
+        [`${k}Kite`, 'kites', 'Kites', 'Kites (each triangle cut in 3)'],
+        ...others,
+      ];
+    return {
+      name,
+      tab: 0,
+      variants: grids.map(([surface]) => Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === surface)),
+      tabs: grids.map(([, pic, tiling, words], f) => [f, false, pic, tiling, words]),
     };
   }),
 ];

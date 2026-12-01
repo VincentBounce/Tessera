@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1117';
+const VERSION = '0.5.1118';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10109,7 +10109,7 @@ const MODE_TABS = [
 // that repeat (walls in a hexagon too) and its round ones, never repeating (see APERIODIC); everyone's solids, and surfaces
 // (a sheet rolled up); the walks through a 3D lattice
 const SPACES = {
-    '2D': ['2D infinite', 'grid', 'An endless plane, the walk going as far as its digits take it'],
+    '2D': ['2D infinite', 'onEdges', 'An endless plane, the walk going as far as its digits take it'],
     '2D boxed': ['2D boxed', 'grid', 'A flat grid, its edges walls or wrapping round'],
     '2D circles': ['2D circles', 'ring12', 'Grids of rings round a middle, as flowers'],
     '3D solids': [

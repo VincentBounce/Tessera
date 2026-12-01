@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1126';
+const VERSION = '0.5.1127';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11922,6 +11922,11 @@ function walkRepeat() {
   return { from, period, drift, rounds, cap: from + rounds * period };
 }
 
+// A variant's grid, built for every mode on it (Explore's alone, the others' cells or walk laid on it): on the infinite plane its
+// lattice, its walker along its lines or not
+function buildGrid(variant) {
+  if (!variant.plane && !variant.surface) Object.assign(walk, { lattice: variant.lattice, lines: !!variant.lines });
+}
 function buildWalkOf() {
   const rows = VARIANTS[digitsComputed.variant].elementary ? elementaryRows() : null; // (Elementary: a step a generation, see elementaryRows)
   if (VARIANTS[digitsComputed.variant].elementary && !rows) return; // (its rows on their way: the walk shown kept meanwhile)
@@ -11933,10 +11938,8 @@ function buildWalkOf() {
   Object.assign(walk, freshWalk(), { variant: digitsComputed.variant }); // (all its fields fresh; the variant it is built for: its colours by it, current.variant ahead of it while another is made, see compute)
   needsFull = true; // (a new walk: drawn whole, its sky too, see drawGrid)
   if (VARIANTS[walk.variant].bases) return showNumber(); // (its number written, no figure)
-  if (VARIANTS[walk.variant].explore && !VARIANTS[walk.variant].life) {
-    walk.lattice = VARIANTS[walk.variant].lattice; // (Explore on the infinite plane: its grid alone, its ground drawn by drawTilesGround)
-    return restart(); // (framed as a walk at its start)
-  }
+  buildGrid(VARIANTS[walk.variant]);
+  if (VARIANTS[walk.variant].explore && !VARIANTS[walk.variant].life) return restart(); // (Explore on the infinite plane: its grid alone, framed as a walk at its start)
   $('fillTooBig').hidden = true;
   layers.fill.clearRect(0, 0, canvasWidth, canvasHeight);
   const { head, frac } = digitsInUse();
@@ -12087,8 +12090,6 @@ function buildWalkOf() {
     maxDist,
     base,
     counts,
-    lattice: VARIANTS[digitsComputed.variant].lattice,
-    lines: !!VARIANTS[digitsComputed.variant].lines,
     skipZeros: !!VARIANTS[digitsComputed.variant].skipZeros,
     ant: ant ? step.colours : 0,
     turns,

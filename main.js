@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1104';
+const VERSION = '0.5.1105';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -4413,206 +4413,17 @@ const VARIANTS = {
     skipZeros: true,
     rule: 'along a spiral of hexagons: <b>1</b> draw the step, <b>0</b> move without drawing',
   },
-  walkTetrahedronTrianglesTurtleCells: {
-    label: 'Tetrahedron — base 2 (left / right)',
-    cells: true,
-    twin: 'walkTetrahedronTrianglesTurtleEdges',
-    surface: 'tetra',
-    initial: 48,
-    net: 'tri',
-    where: 'on a tetrahedron of triangles',
-  },
-  walkTorusSquaresTurtleCells: {
-    label: 'Square torus — base 3 (left / forward / right)',
-    cells: true,
-    twin: 'walkTorusSquaresTurtleEdges',
-    surface: 'torus',
-    initial: 48,
-    net: 'square',
-    where: 'on a torus of squares',
-  },
-  walkTorusTrianglesTurtleCells: {
-    label: 'Triangle torus — base 2 (left / right)',
-    cells: true,
-    twin: 'walkTorusTrianglesTurtleEdges',
-    surface: 'torusTri',
-    initial: 48,
-    net: 'tri',
-    where: 'on a torus of triangles',
-  },
   // Cairo pentagons: out through one of the 4 other edges, edge k + 1 the sharpest right (as the 2D walk)
-  walkTorusCairoTurtleCells: {
-    label: 'Cairo torus — base 4 (4 edges out)',
-    cells: true,
-    surface: 'torusCairo',
-    initial: 32,
-    net: 'cairo',
-    where: 'on a torus of Cairo pentagons',
-  },
   // hexagons: entering through edge k, edge k + 1 is a sharp right, k + 2 right, k + 3 straight on
-  walkTorusHexTurtleCells: {
-    label: 'Hex torus — base 5 (5 relative turns)',
-    cells: true,
-    twin: 'walkTorusHexTurtleEdges',
-    surface: 'torusHex',
-    initial: 48,
-    net: 'hex',
-    where: 'on a torus of hexagons',
-  },
-  walkCubeSquaresTurtleCells: {
-    label: 'Cube — base 3 (left / forward / right)',
-    cells: true,
-    twin: 'walkCubeSquaresTurtleEdges',
-    ant: 'antCubeSquaresCells',
-    surface: 'cube',
-    initial: 48,
-    net: 'square',
-    where: 'on the surface of a cube',
-  },
-  walkOctahedronTrianglesTurtleCells: {
-    label: 'Octahedron — base 2 (left / right)',
-    cells: true,
-    twin: 'walkOctahedronTrianglesTurtleEdges',
-    surface: 'octa',
-    initial: 48,
-    net: 'tri',
-    where: 'on an octahedron of triangles',
-  },
   // hexagons and pentagons alike: the edges two away from the one you came in through, on either side
-  walkIcosahedronHexTurtleCells: {
-    label: 'Hexagon sphere (icosahedron) — base 2 (front left / front right)',
-    cells: true,
-    twin: 'walkIcosahedronHexTurtleEdges',
-    ant: 'antIcosahedronHexCells',
-    surface: 'hexsphere',
-    net: 'hex',
-    where: 'on an icosahedron of hexagons (and 12 pentagons',
-  },
-  walkStellaOctangulaTrianglesTurtleCells: {
-    label: 'Stella octangula (two tetrahedra) — base 2 (left / right)',
-    cells: true,
-    twin: 'walkStellaOctangulaTrianglesTurtleEdges',
-    surface: 'stella',
-    net: 'tri',
-    where: 'on a stella octangula (two tetrahedra) of triangles',
-  },
-  walkDodecahedronTrianglesTurtleCells: {
-    label: 'Dodecahedron (pentagons cut into 5 triangles) — base 2 (left / right)',
-    cells: true,
-    twin: 'walkDodecahedronTrianglesTurtleEdges',
-    surface: 'dodeca',
-    net: 'tri',
-    where: 'on a dodecahedron, its pentagons cut into triangles',
-  },
-  walkIcosahedronTrianglesTurtleCells: {
-    label: 'Triangle sphere (icosahedron) — base 2 (left / right)',
-    cells: true,
-    twin: 'walkIcosahedronTrianglesTurtleEdges',
-    ant: 'antIcosahedronTrianglesCells',
-    surface: 'icosa',
-    net: 'tri',
-    where: 'on an icosahedron of triangles',
-  },
   // along the edges: from corner to corner, turning by these angles (degrees, left positive), or as close
   // to them as the edges at a corner allow
-  walkTorusSquaresTurtleEdges: {
-    label: 'Square torus — base 3 (left / forward / right)',
-    twin: 'walkTorusSquaresTurtleCells',
-    surface: 'torus',
-    edges: true,
-    initial: 48,
-    net: 'square',
-    where: 'along the edges of a torus of squares',
-  },
-  walkTorusTrianglesTurtleEdges: {
-    label: 'Triangle torus — base 5 (5 relative turns)',
-    twin: 'walkTorusTrianglesTurtleCells',
-    surface: 'torusTri',
-    edges: true,
-    initial: 48,
-    net: 'hex',
-    where: 'along the edges of a torus of triangles',
-  },
-  walkTorusHexTurtleEdges: {
-    label: 'Hex torus — base 2 (left / right)',
-    twin: 'walkTorusHexTurtleCells',
-    surface: 'torusHex',
-    edges: true,
-    initial: 48,
-    net: 'tri',
-    where: 'along the edges of a torus of hexagons',
-  },
-  walkCubeSquaresTurtleEdges: {
-    label: 'Cube — base 3 (left / forward / right)',
-    twin: 'walkCubeSquaresTurtleCells',
-    surface: 'cube',
-    edges: true,
-    initial: 48,
-    net: 'square',
-    where: 'along the edges of the squares of a cube',
-    tail: ' (at a corner of the cube, the nearest edge)',
-  },
-  walkTetrahedronTrianglesTurtleEdges: {
-    label: 'Tetrahedron — base 5 (5 relative turns)',
-    twin: 'walkTetrahedronTrianglesTurtleCells',
-    surface: 'tetra',
-    edges: true,
-    initial: 48,
-    net: 'hex',
-    where: 'along the edges of a tetrahedron of triangles',
-    tail: ' (at a corner of the solid, the nearest edge)',
-  },
-  walkOctahedronTrianglesTurtleEdges: {
-    label: 'Octahedron — base 5 (5 relative turns)',
-    twin: 'walkOctahedronTrianglesTurtleCells',
-    surface: 'octa',
-    initial: 48,
-    edges: true,
-    net: 'hex',
-    where: 'along the edges of an octahedron of triangles',
-    tail: ' (at a corner of the solid, the nearest edge)',
-  },
   // Set aside: on triangles, turns of ±60° only walk a hidden grid of hexagons (3 times fewer
   // corners), so they need many triangles for few patterns; the hexagon sphere does it directly.
   // icosaGrid2: { base: 2, surface: 'icosa', edges: true, turns: [60, -60],
   //               rule: 'along the edges of an icosahedron of triangles: <b>0</b> front left, <b>1</b> front right (at a corner of the solid, the nearest edge)' },
   // icosaGrid3: { base: 3, surface: 'icosa', edges: true, turns: [60, 0, -60],
   //               rule: 'along the edges of an icosahedron of triangles: <b>0</b> front left, <b>1</b> forward, <b>2</b> front right (at a corner of the solid, the nearest edge)' },
-  walkIcosahedronHexTurtleEdges: {
-    label: 'Hexagon sphere (icosahedron) — base 2 (left / right)',
-    twin: 'walkIcosahedronHexTurtleCells',
-    surface: 'hexsphere',
-    edges: true,
-    net: 'tri',
-    where: 'along the edges of an icosahedron of hexagons (and 12 pentagons',
-  },
-  walkStellaOctangulaTrianglesTurtleEdges: {
-    label: 'Stella octangula (two tetrahedra) — base 5 (5 relative turns)',
-    twin: 'walkStellaOctangulaTrianglesTurtleCells',
-    surface: 'stella',
-    edges: true,
-    net: 'hex',
-    where: 'along the edges of a stella octangula (two tetrahedra) of triangles',
-    tail: ' (at a tip or a hollow corner, the nearest edge)',
-  },
-  walkDodecahedronTrianglesTurtleEdges: {
-    label: 'Dodecahedron (pentagons cut into 5 triangles) — base 5 (5 relative turns)',
-    twin: 'walkDodecahedronTrianglesTurtleCells',
-    surface: 'dodeca',
-    edges: true,
-    net: 'hex',
-    where: 'along the edges of a dodecahedron, its pentagons cut into triangles',
-    tail: ' (at a corner of the solid, the nearest edge)',
-  },
-  walkIcosahedronTrianglesTurtleEdges: {
-    label: 'Triangle sphere (icosahedron) — base 5 (5 relative turns)',
-    twin: 'walkIcosahedronTrianglesTurtleCells',
-    surface: 'icosa',
-    edges: true,
-    net: 'hex',
-    where: 'along the edges of an icosahedron of triangles',
-    tail: ' (at a corner of the solid, the nearest edge)',
-  },
   // a reversible automaton: the grid in 2 × 2 blocks, shifted by one each generation (Margolus's), each block by its rule
   rewindSquares: {
     base: 2,
@@ -9531,32 +9342,12 @@ const VARIANT_ICONS = {
   walkCubesDiagonalsEdges: 'cube',
   walkCubesDiagonalsCells: 'cube',
   walkDiamondPolymerEdges: 'tetrahedron',
-  walkTorusSquaresTurtleCells: 'torus',
-  walkTorusTrianglesTurtleCells: 'torus',
-  walkTorusHexTurtleCells: 'torus',
-  walkCubeSquaresTurtleCells: 'cube',
-  walkTetrahedronTrianglesTurtleCells: 'tetrahedron',
-  walkOctahedronTrianglesTurtleCells: 'octahedron',
-  walkStellaOctangulaTrianglesTurtleCells: 'stella',
-  walkStellaOctangulaTrianglesTurtleEdges: 'stella',
-  walkDodecahedronTrianglesTurtleCells: 'dodecahedron',
-  walkDodecahedronTrianglesTurtleEdges: 'dodecahedron',
-  walkIcosahedronTrianglesTurtleCells: 'icosahedron',
-  walkTorusSquaresTurtleEdges: 'torus',
-  walkTorusTrianglesTurtleEdges: 'torus',
-  walkTorusHexTurtleEdges: 'torus',
-  walkCubeSquaresTurtleEdges: 'cube',
-  walkTetrahedronTrianglesTurtleEdges: 'tetrahedron',
-  walkOctahedronTrianglesTurtleEdges: 'octahedron',
-  walkIcosahedronTrianglesTurtleEdges: 'icosahedron',
-  walkIcosahedronHexTurtleCells: 'hexagon',
-  /* icosaGrid2: 'icosahedron', icosaGrid3: 'icosahedron', */ walkIcosahedronHexTurtleEdges: 'hexagon',
+  /* icosaGrid2: 'icosahedron', icosaGrid3: 'icosahedron', */
   rewindSquares: 'grid',
   rewindTriangles: 'triangle',
   rewindHex: 'hexagon',
   rewindCairo: 'pentagons',
   rewindTetrakis: 'tetrakis',
-  walkTorusCairoTurtleCells: 'torus',
   walkSquaresSpiral: 'spiral',
   walkTrianglesSpiral: 'triSpiral',
   walkHexSpiral: 'hexSpiral',
@@ -9595,26 +9386,6 @@ const NAV = {
   walkCubesDiagonalsEdges: ['Walk', '3D', 'Cubes', 'Diagonals', 'edges'],
   walkCubesDiagonalsCells: ['Walk', '3D', 'Cubes', 'Diagonals', 'cells'],
   walkDiamondPolymerEdges: ['Walk', '3D', 'Diamond', 'Polymer', 'edges'],
-  walkCubeSquaresTurtleEdges: ['Walk', 'Surfaces', 'Cube', 'Turtle', 'edges'],
-  walkCubeSquaresTurtleCells: ['Walk', 'Surfaces', 'Cube', 'Turtle', 'cells'],
-  walkTorusSquaresTurtleEdges: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'edges'],
-  walkTorusSquaresTurtleCells: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'cells'],
-  walkTorusHexTurtleEdges: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'edges'],
-  walkTorusHexTurtleCells: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'cells'],
-  walkTorusTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'edges'],
-  walkTorusTrianglesTurtleCells: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'cells'],
-  walkTetrahedronTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Tetrahedron', 'Turtle', 'edges'],
-  walkTetrahedronTrianglesTurtleCells: ['Walk', 'Surfaces', 'Tetrahedron', 'Turtle', 'cells'],
-  walkOctahedronTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Octahedron', 'Turtle', 'edges'],
-  walkOctahedronTrianglesTurtleCells: ['Walk', 'Surfaces', 'Octahedron', 'Turtle', 'cells'],
-  walkStellaOctangulaTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Stella octangula', 'Turtle', 'edges'],
-  walkStellaOctangulaTrianglesTurtleCells: ['Walk', 'Surfaces', 'Stella octangula', 'Turtle', 'cells'],
-  walkDodecahedronTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Dodecahedron', 'Turtle', 'edges'],
-  walkDodecahedronTrianglesTurtleCells: ['Walk', 'Surfaces', 'Dodecahedron', 'Turtle', 'cells'],
-  walkIcosahedronHexTurtleEdges: ['Walk', 'Surfaces', 'Sphere', 'Turtle', 'edges'],
-  walkIcosahedronHexTurtleCells: ['Walk', 'Surfaces', 'Sphere', 'Turtle', 'cells'],
-  walkIcosahedronTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Sphere', 'Turtle', 'edges'],
-  walkIcosahedronTrianglesTurtleCells: ['Walk', 'Surfaces', 'Sphere', 'Turtle', 'cells'],
   antSquaresCells: ['Ant', '2D', 'Squares', 'Ant', 'cells'],
   antTrianglesCells: ['Ant', '2D', 'Triangles', 'Ant', 'cells'],
   antTrianglesEdges: ['Ant', '2D', 'Triangles', 'Ant', 'edges'], // (the worm: the triangles' ant along their edges, see its Edges tab)
@@ -9628,18 +9399,17 @@ const NAV = {
   rewindHex: ['Rewind', '2D', 'Hexagons', 'Blocks', ''],
   rewindCairo: ['Rewind', '2D', 'Cairo', 'Blocks', ''],
   rewindTetrakis: ['Rewind', '2D', 'Tetrakis', 'Blocks', ''],
-  walkTorusCairoTurtleCells: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'cells'],
 };
 // The grids of Life's said here, each once: its key, its menu's space and shape, its icon, its fields (see lifeGrid); the
 // others made from their families' declarations below (the tilings and their folds, the solids, the rosettes)
 // Boy's surface's grids, each a solid's whose centre turns it onto itself (see boyMesh), one line each: its tiling (its
-// variants' word), its solid, its tab's picture and name, its Life's icon, its solid's tiles, the solid it is walked as (its
-// walks along the edges and on cells, see twinWalks; none: on cells only, as the kites)
+// variants' word), its solid, its tab's picture and name, its Life's icon, its solid's tiles, its walks' first size (its
+// walks: see TURTLE_NETS)
 const BOY_GRIDS = [
-  ['Squares', 'cube', 'tilesSq', 'Squares', 'cube', "a cube's squares", 'Cube'],
-  ['Triangles', 'icosa', 'tilesTri', 'Triangles', 'icosahedron', "an icosahedron's triangles", 'Icosahedron'],
-  ['Hex', 'hexsphere', 'tilesHex', 'Hexagons', 'hexagon', 'a sphere of hexagons (and its 12 pentagons)', 'Icosahedron'],
-  ['Kites', 'icosaKite', 'kites', 'Kites', 'icosahedron', "an icosahedron's kites (each triangle cut in 3)", null],
+  ['Squares', 'cube', 'tilesSq', 'Squares', 'cube', "a cube's squares", 48],
+  ['Triangles', 'icosa', 'tilesTri', 'Triangles', 'icosahedron', "an icosahedron's triangles"],
+  ['Hex', 'hexsphere', 'tilesHex', 'Hexagons', 'hexagon', 'a sphere of hexagons (and its 12 pentagons)'],
+  ['Kites', 'icosaKite', 'kites', 'Kites', 'icosahedron', "an icosahedron's kites (each triangle cut in 3)"],
 ];
 const BOY_BASES = Object.fromEntries(BOY_GRIDS.map(([tiling, base]) => [`boy${tiling}`, base])); // (its surfaces' solids)
 const LIFE_GRIDS = [
@@ -10278,63 +10048,12 @@ for (const [k, name] of Object.entries(TETRAKIS_SOLIDS)) {
     where: `${VARIANTS[base].where}, its squares cut in 4 (tetrakis)`,
   });
 }
-// the walks on the solids' hexagons (see hexSolidMesh), as the sphere's: along their edges, on their cells (its cells of
-// other sides walked on too)
-for (const [k, { a, name, others }] of Object.entries(HEX_SOLIDS)) {
-  const on = `${a} of hexagons (and ${others})`,
-    alongEdges = variantName('Walk', name, 'Hexagons', 'Turtle', 'edges'),
-    onCells = variantName('Walk', name, 'Hexagons', 'Turtle', 'cells');
-  VARIANTS[alongEdges] = {
-    twin: onCells,
-    surface: `${k}Hex`,
-    edges: true,
-    net: 'tri',
-    where: `along the edges of ${on}`,
-    label: `${name} of hexagons — base 2 (left / right)`,
-  }; // (as the sphere's walks, flat: not round, see walkIcosahedronHexTurtleEdges)
-  VARIANTS[onCells] = {
-    cells: true,
-    twin: alongEdges,
-    surface: `${k}Hex`,
-    net: 'hex',
-    where: `on ${on}`,
-    label: `${name} of hexagons — base 2 (front left / front right)`,
-  };
-  for (const [w, how] of [
-    [alongEdges, 'edges'],
-    [onCells, 'cells'],
-  ]) {
-    VARIANT_ICONS[w] = VARIANT_ICONS.walkIcosahedronHexTurtleEdges;
-    NAV[w] = ['Walk', 'Surfaces', name, 'Turtle', how];
-  }
-}
 for (const [k, { a, name }] of Object.entries(HEX_SOLIDS)) {
   // the solids of hexagons (see hexSolidMesh): Life, as their kites'
   lifeGrid(variantName('Life', name, 'Hexagons'), 'Surfaces', name, VARIANT_ICONS[variantName('Life', name, 'Kites')], {
     surface: `${k}Hex`,
     where: `${a} of hexagons (folded over its edges; and ${HEX_SOLIDS[k].others})`,
   });
-}
-// a solid's two turtle walks on a tiling, along its edges and on its cells, each the other's twin, as a solid's that is like it
-// (like: the cube's squares, the octahedron's triangles): their base, commands and words its
-function twinWalks(name, tiling, surface, like, pic) {
-  const [onEdges, onCells] = ['edges', 'cells'].map((side) => variantName('Walk', name, tiling, 'Turtle', side)),
-    a = `a ${name.toLowerCase()}`;
-  for (const [w, side, twin, where, tail] of [
-    [
-      onEdges,
-      'edges',
-      onCells,
-      `along the edges of the ${tiling.toLowerCase()} of ${a}`,
-      ' (at a corner of the solid, the nearest edge)',
-    ],
-    [onCells, 'cells', onEdges, `on the ${tiling.toLowerCase()} of ${a}`, ''],
-  ]) {
-    const { ant, ...twinOf } = VARIANTS[variantName('Walk', like, tiling, 'Turtle', side)]; // (its own: no ant)
-    VARIANTS[w] = { ...twinOf, surface, twin, where, tail, label: `${name} — ${twinOf.label.split(' — ')[1]}` }; // (its twin's base and words)
-    VARIANT_ICONS[w] = pic;
-    NAV[w] = ['Walk', 'Surfaces', name, 'Turtle', side];
-  }
 }
 // the hull solids' Life (see HULL_SOLIDS): a variant each, said by its declaration
 for (const [k, S] of Object.entries(HULL_SOLIDS)) {
@@ -10348,13 +10067,6 @@ for (const [k, S] of Object.entries(HULL_SOLIDS)) {
       where,
     });
   }
-  // its turtle walks, each the other's twin: on its squares as the cube's (3 a digit, left, on or right), on its triangles cut
-  // (halves) as the octahedron's (measured 2026-11-17: its corners of 4 to 6 triangles, as the octahedron's and the sphere's)
-  if (S.walks) {
-    twinWalks(S.name, S.cells, k, 'Cube', hullIcon(k));
-    if (S.cuts?.includes('halves'))
-      twinWalks(S.name, HULL_CUTS.halves.name, `${k}${HULL_CUTS.halves.name}`, 'Octahedron', hullIcon(k));
-  }
 }
 // the pinwheel's Life on the solids and the rings (see pinwheelSolidMesh, pinwheelSheet): its surface's name and icon (its
 // Life's: Explore's beside it no other)
@@ -10366,70 +10078,93 @@ for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
     where: `the pinwheel's right triangles on ${name === 'Cube' ? 'a cube' : `a ${name.toLowerCase()}`}: ${PINWHEEL_FOLDS.includes(k) ? 'its sheet' : 'each face two'} rectangles of two, cut in 5 again and again, turned every way`,
   });
 }
-// Boy's surfaces walked as their solids'
-for (const [tiling, , , , , , like] of BOY_GRIDS.filter((r) => r[6]))
-  twinWalks("Boy's surface", tiling, `boy${tiling}`, like, VARIANT_ICONS[variantName('Life', "Boy's surface", tiling)]);
-// the carved cubes' squares walked as the cube's (measured 2026-11-17: their hollow corners of 5 and 6 edges walked; their start
-// corners the cube's, see cubeSolid)
-for (const k of ['pits', 'bumps', 'frame', 'menger'])
-  twinWalks(
-    TETRAKIS_SOLIDS[k],
-    'Squares',
-    k,
-    'Cube',
-    VARIANT_ICONS[variantName('Life', TETRAKIS_SOLIDS[k], 'Squares')],
-  );
-// a Klein bottle's walks (its neck through its side, opening into its bottom) and a Möbius strip's (over its edge): the
-// torus's, on the bottle or the strip (their base, commands and words; the kites' below, as every surface's)
-const torusWalks = Object.keys(VARIANTS).filter(
-  (v) => NAV[v]?.[0] === 'Walk' && VARIANTS[v].surface?.startsWith('torus'),
-);
-for (const [fold, name, word, tail] of [
-  ['klein', 'Klein bottle', 'KleinBottle', ''],
-  ['mobius', 'Möbius strip', 'MobiusStrip', ' (over its edge, onto the face behind)'],
-])
-  for (const w of torusWalks) {
-    const { initial, twin, ...torus } = VARIANTS[w],
-      at = (v) => v.replace('Torus', word);
-    VARIANTS[at(w)] = {
-      ...torus,
-      ...(twin && { twin: at(twin) }),
-      surface: torus.surface.replace('torus', fold),
-      label: torus.label.replace(/^\S+ torus/, name),
-      where: torus.where.replace('a torus', `a ${name}`),
-      tail,
-    };
-    VARIANT_ICONS[at(w)] = fold;
-    NAV[at(w)] = ['Walk', 'Surfaces', name, 'Turtle', NAV[w][4]];
-  }
-// the quadrilaterals' turtle on their cells, as the cube's (4 sides: 3 a digit, left, on or right, on: out by the side across):
-// every surface's kites (the sphere's, the torus's, Möbius strip's, Klein bottle's, tetrahedron's, octahedron's, dodecahedron's
-// and stella's: measured 2026-11-17, every step to a cell beside, see GRIDS.md), Penrose's rhombi; on cells only (their corners
-// 3 to 8 edges: no left, on and right along them)
-for (const [shape, tiling, surface] of [
-  ['Sphere', 'Kites', 'icosaKite'],
-  ['Torus', 'Kites', 'torusKite'],
-  ['Möbius strip', 'Kites', 'mobiusKite'],
-  ['Klein bottle', 'Kites', 'kleinKite'],
+// The surfaces' turtle walks, along the edges and on the cells (each the other's twin), one table: a row each [its variants'
+// shape word, its tiling, its surface, { its menu's shape (else its word), its words' article and shape, its first size, its
+// note (else, along the edges, a solid's) }]; their network by their tiling (TURTLE_NETS: on cells only where the corners
+// take 3 to 8 edges, the kites', Penrose's rhombi, Cairo's), their icon their surface's Life's, an ant on the same cells
+// theirs
+const TURTLE_NETS = {
+  Squares: { edges: 'square', cells: 'square' },
+  Triangles: { edges: 'hex', cells: 'tri' },
+  Hex: { edges: 'tri', cells: 'hex' },
+  Hexagons: { edges: 'tri', cells: 'hex' },
+  Cairo: { cells: 'cairo' },
+  Kites: { cells: 'square' },
+  Penrose: { cells: 'square' },
+};
+const TILING_WORDS = { Hex: 'hexagons', Cairo: 'Cairo pentagons', Penrose: 'Penrose rhombi' };
+for (const [word, tiling, surface, { shape = word, a = `a ${shape.toLowerCase()}`, initial, tail } = {}] of [
+  ['Cube', 'Squares', 'cube', { initial: 48 }],
+  ['Tetrahedron', 'Triangles', 'tetra', { initial: 48 }],
+  ['Octahedron', 'Triangles', 'octa', { initial: 48, a: 'an octahedron' }],
+  ['Stella octangula', 'Triangles', 'stella'],
+  ['Dodecahedron', 'Triangles', 'dodeca'],
+  ['Icosahedron', 'Triangles', 'icosa', { shape: 'Sphere', a: 'an icosahedron' }],
+  ['Icosahedron', 'Hex', 'hexsphere', { shape: 'Sphere', a: 'an icosahedron' }],
+  ['Sphere', 'Kites', 'icosaKite', { a: 'an icosahedron' }],
   ['Tetrahedron', 'Kites', 'tetraKite'],
-  ['Octahedron', 'Kites', 'octaKite'],
+  ['Octahedron', 'Kites', 'octaKite', { a: 'an octahedron' }],
   ['Dodecahedron', 'Kites', 'dodecaKite'],
   ['Stella octangula', 'Kites', 'stellaKite'],
   ['Dodecahedron', 'Penrose', 'penroseSphere'],
-  ...BOY_GRIDS.filter((r) => !r[6]).map(([tiling]) => ["Boy's surface", tiling, `boy${tiling}`]),
+  ...Object.entries(HEX_SOLIDS).map(([k, { a, name }]) => [name, 'Hexagons', `${k}Hex`, { a }]),
+  ...Object.entries(HULL_SOLIDS)
+    .filter(([, S]) => S.walks)
+    .flatMap(([k, S]) => [
+      [S.name, S.cells, k, { initial: 48 }],
+      [S.name, HULL_CUTS.halves.name, `${k}${HULL_CUTS.halves.name}`, { initial: 48 }],
+    ]),
+  ...['pits', 'bumps', 'frame', 'menger'].map((k) => [
+    TETRAKIS_SOLIDS[k],
+    'Squares',
+    k,
+    { initial: 48, a: `a cube (${TETRAKIS_SOLIDS[k]})` },
+  ]),
+  ...BOY_GRIDS.map(([tiling, , , , , , initial]) => [
+    "Boy's surface",
+    tiling,
+    `boy${tiling}`,
+    { a: "a Boy's surface", initial },
+  ]),
+  ...Object.entries(FOLDS).flatMap(([fold, F]) =>
+    [
+      ['Squares', ''],
+      ['Hex', 'Hex'],
+      ['Triangles', 'Tri'],
+      ['Cairo', 'Cairo'],
+      ['Kites', 'Kite'],
+    ].map(([tiling, part]) => [
+      F.name,
+      tiling,
+      `${fold}${part}`,
+      {
+        a: F.a,
+        initial: fold === 'torus' && part !== 'Kite' ? (part === 'Cairo' ? 32 : 48) : undefined,
+        tail: fold === 'mobius' ? ' (over its edge, onto the face behind)' : '',
+      },
+    ]),
+  ),
 ]) {
-  const w = variantName('Walk', shape, tiling, 'Turtle', 'cells'),
-    where = `on ${VARIANTS[variantName('Life', shape, tiling)].where}`,
-    { ant, twin, initial, ...cube } = VARIANTS[variantName('Walk', 'Cube', 'Squares', 'Turtle', 'cells')]; // (its own: no ant, no edges, its sizes)
-  VARIANTS[w] = {
-    ...cube,
-    surface,
-    where,
-    tail: '',
-    label: `${shape} of ${tiling.toLowerCase()} — base 3 (left / forward / right)`,
-  };
-  VARIANT_ICONS[w] = VARIANT_ICONS[variantName('Life', shape, tiling)];
-  NAV[w] = ['Walk', 'Surfaces', shape, 'Turtle', 'cells'];
+  const nets = TURTLE_NETS[tiling],
+    words = TILING_WORDS[tiling] ?? tiling.toLowerCase(),
+    at = (side) => variantName('Walk', word, tiling, 'Turtle', side),
+    ant = variantName('Ant', word, tiling, null, 'cells'),
+    life = Object.keys(VARIANTS).find((v) => NAV[v]?.[0] === 'Life' && VARIANTS[v].surface === surface);
+  for (const side of Object.keys(nets)) {
+    VARIANTS[at(side)] = {
+      [side]: true,
+      net: nets[side],
+      ...(nets.edges && nets.cells && { twin: at(side === 'edges' ? 'cells' : 'edges') }),
+      surface,
+      ...(initial && { initial }),
+      where: side === 'edges' ? `along the edges of the ${words} of ${a}` : `on the ${words} of ${a}`,
+      tail: tail ?? (side === 'edges' ? ' (at a corner of the solid, the nearest edge)' : ''),
+      label: shape, // (its name: its base the mesh's, see its getter)
+      ...(side === 'cells' && VARIANTS[ant] && { ant }),
+    };
+    VARIANT_ICONS[at(side)] = VARIANT_ICONS[life];
+    NAV[at(side)] = ['Walk', 'Surfaces', shape, 'Turtle', side];
+  }
 }
 // The surfaces' turtles by a rule too, declared by their tiles' network (net: its commands; on cells a command's edge by
 // construction, see cellTurn) and their words (where, its note tail); along the edges, their network's turns, one per command

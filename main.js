@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1086';
+const VERSION = '0.5.1087';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17992,14 +17992,13 @@ function boyPoint([x, y, z]) {
   return [0, 1, 2].map((d) => X * right[d] + Y * up[d] + Z * eye[d]);
 }
 // a solid's grid at size f as Boy's surface: each tile kept once with its opposite (the one whose middle's first coordinate
-// not 0 is above 0), each corner one with its opposite, at Boy's point of its direction, the solid's size (its radius); its
+// not 0 is above 0), each corner one with its opposite, at Boy's point of its direction, the solid's scale; its
 // flat form the half solid (Shape's Flat: the tiles kept where the solid has them, see shapeAt)
 function boyMesh(base, f) {
   const key = `boy${base}${f}`;
   if (meshCache[key]) return meshCache[key];
   const g = SURFACES[base].mesh(f),
     k = g.sides,
-    scale = SURFACES[base].radius(f),
     up = (p) => {
       const i = p.findIndex((v) => Math.abs(v) > 1e-6);
       return p[i] > 0;
@@ -18013,7 +18012,7 @@ function boyMesh(base, f) {
       key = roundedKey(q);
     if (!ids.has(key)) {
       ids.set(key, verts.length / 3);
-      verts.push(...boyPoint(unit(q)).map((x) => x * scale));
+      verts.push(...boyPoint(unit(q))); // (at the solid's scale, as every mesh: its flat form's, see flatVerts)
       flat.push(...q);
     }
     return ids.get(key);

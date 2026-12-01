@@ -1242,6 +1242,8 @@
           p = [P[3 * v], P[3 * v + 1], P[3 * v + 2]];
         return solidRotations(solidCorners(g)).filter((M) => pointsApart([p, matTimesPoint(M, p)]) < 1e-7).length;
       };
+      // (known, left as it is, the user's call 2026-12-01: Tetra, Triangles, Edges at 12, 24, 48, 72, start 1 on the face's
+      // axis, another kind than at 8: see startList's sort)
       const sizes = sizesOf(kind, variant).filter((size) => S.tiles(size) <= 30000);
       for (const size of sizes) {
         const least = startClassLeast(kind, size);

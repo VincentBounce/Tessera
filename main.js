@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1080';
+const VERSION = '0.5.1081';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -19905,6 +19905,9 @@ function startList(g) {
       }),
     ));
   // nearest the face's centre O first (start 1); as near, the one on the left (towards B, seen from outside), then as met
+  // (known, left as it is, the user's call 2026-12-01: where the face's centre is a corner of the grid, start 1 lies on
+  // its axis and is another kind of point than at the least size: Tetra, Triangles, Edges at 12, 24, 48, 72 against 8;
+  // tesseraCheck's start kinds report it)
   picks.sort((e1, e2) => {
     const d = dot3(mid(e2.a, e2.b), O) - dot3(mid(e1.a, e1.b), O);
     return Math.abs(d) > 1e-9 ? d : e2.along - e1.along || firstMet(e1) - firstMet(e2);
@@ -24162,13 +24165,12 @@ const DISTANCE_GROUNDS = [
   ],
   TILES_CIRCLES = ['hats', 'spectre', 'pinwheel', 'pinwheelTriangle'];
 const groundLook = (w) => {
-  const { shape = '' } = variantWords(w), // (Bases none, see variantWords)
-    [, family, n] = shape.match(/^(hexa|flower)(\d+)$/) ?? [], // (a rosette by its family and its turns)
-    tiles =
-      NAV[w][1] === '2D circles'
-        ? family
-          ? n % { hexa: 3, flower: 4 }[family] === 0
-          : TILES_CIRCLES.includes(shape)
+  const { shape = '', tiling = shape } = variantWords(w), // (Bases none, see variantWords; a ball of rosettes its tiling's)
+    [, family, n] = tiling.match(/^(hexa|flower)(\d+)$/) ?? [], // (a rosette by its family and its turns, flat or on a ball)
+    tiles = family
+      ? n % { hexa: 3, flower: 4 }[family] === 0
+      : NAV[w][1] === '2D circles'
+        ? TILES_CIRCLES.includes(shape)
         : !DISTANCE_GROUNDS.includes(shape);
   return tiles ? { rule: 'tiles' } : { rule: 'distance', colours: 2 };
 };
@@ -37903,13 +37905,13 @@ const readBaseOf = (s) =>
       : 0;
 // a setup saved: its name its title's, one of its own in the list (a row is deleted by its name, see uniqueName)
 const savedOf = (setup, list) => {
-  const x = { setup, saved: new Date().toISOString() };
+  const x = { setup: { ...setup, numberBase: undefined }, saved: new Date().toISOString() }; // (Bases' base not saved: one card a number, opened on its default, All)
   return Object.assign(x, { name: uniqueName(setupTitle(x), list) });
 };
 // a card's picture in place of its icon
 const cardPicture = (row, url) => {
   const pic = row.querySelector('.mode-icon');
-  if (!pic.querySelector('.symbol')) pic.innerHTML = `<img src="${url}" alt="">`; // (a Bases card's symbol kept: no figure, no thumbnail)
+  if (url) pic.innerHTML = `<img src="${url}" alt="">`; // (none: its icon kept, a Bases card's symbol)
 };
 // the cards shown, in their order: { setup, row } (Refresh takes them so, see refreshThumbnails)
 let galleryCards = [];
@@ -38130,8 +38132,10 @@ const thumbnailStore = (mode, ask) =>
 // lines, and taken as it ends, the lines then back (see tick); the sky the view's background, never in it (see paintSky)
 // (size: null, the whole view at its pixels: Screenshot's)
 let thumbnailWanted = null;
+// (Bases: no figure, none)
 const wantThumbnail = (size = THUMBNAIL_SIZE) =>
   new Promise((ok) => {
+    if (VARIANTS[walk.variant].bases) return ok(null);
     thumbnailWanted = { ok, size };
     needsFull = true;
   });
@@ -38174,6 +38178,7 @@ const dropThumbnail = (key) => {
   return thumbnailStore('readwrite', (store) => store.delete(key)).catch(() => {});
 };
 const putThumbnail = (key, thumbnail) => {
+  if (!thumbnail) return Promise.resolve(); // (Bases: none, see wantThumbnail)
   URL.revokeObjectURL(thumbnailUrls.get(key));
   thumbnailUrls.set(key, URL.createObjectURL(thumbnail));
   return thumbnailStore('readwrite', (store) => store.put(thumbnail, key));
@@ -39821,7 +39826,13 @@ const GRID_LINES = [
   ['Medium', 'The lines as the theme draws them', 1],
   ['Strong', "The lines marked four times as much: they show over strong colours (Explore's)", 4],
 ];
-const gridLineAlpha = () => (thumbnailWanted ? 0 : EDGE_ALPHA * (GRID_LINES[Number($('gridFinish').value)]?.[2] ?? 0)), // (past them: Tiles', no lines; a thumbnail's frame: none)
+// (past the lines a ground: Tiles', no lines; Distance's, Faint ones, its rings' cells alike side by side; a thumbnail's frame: none)
+const gridLineAlpha = () =>
+    thumbnailWanted
+      ? 0
+      : EDGE_ALPHA *
+        (GRID_LINES[Number($('gridFinish').value)]?.[2] ??
+          (walk.variant && groundLook(walk.variant).rule === 'distance' ? GRID_LINES[1][2] : 0)),
   gridLinesShown = () => gridLineAlpha() > 0;
 function edgeAlpha(sh) {
   if (!FADE_EDGES) return gridLineAlpha();
@@ -46185,7 +46196,9 @@ function showNumber() {
       rows
         .map((r, j) => `${r.name} ${baseWords(r.b)} ${exact[j] ? exact[j].exact : (one ? inBase(r) : shown[j])[0]}`)
         .join('\n\n'); // (whole; a battle's: a blank line between)
-  v.innerHTML = `<div class="tut-body">${rows
+  // (one line each: each number's Wikipedia page once, over them all)
+  const pages = one ? [...new Set(rows.map((r) => wikiLink(r.formula)).filter(Boolean))] : [];
+  v.innerHTML = `<div class="tut-body">${pages.map((wiki) => `<h3>Wikipedia ${wiki}</h3>`).join('')}${rows
     .map((r, j) => {
       const wiki = wikiLink(r.formula),
         page = wiki && !one ? `<h3>Wikipedia ${wiki}</h3>` : ''; // (its page, if it has one, as a rule's Birth: see ruleTutorial)
@@ -46779,7 +46792,7 @@ const shapeAndTiles = (w) => {
 // the setup in use (its Gallery row lit, the ☆ lit): all of it the same (its number, walk, size, start, rule, teams,
 // symmetry, edges, cells drawn or found…) but its version, its length (its digits or generations: d) and how it is looked at
 // (Space-time, its step): one Gallery card a setup, a thumbnail, whatever its length
-const SETUP_LOOKS = ['version', 'maxSteps', 'popStacked', 'step'];
+const SETUP_LOOKS = ['version', 'maxSteps', 'popStacked', 'step', 'numberBase']; // (numberBase: Bases' page, never saved, see savedOf)
 const isInUse = (setup, inView = getSetup()) => sameSetup(setup, inView, SETUP_LOOKS); // (inView: a list's, read once for all its setups)
 // A setup's row, built-in or saved: the walk's icon, a name and a detail, its check (seen while selecting); a click shows it,
 // framed and still (Auto-fit on: a hand rotation or zoom may have turned it off, and the walk could be on the far side), or

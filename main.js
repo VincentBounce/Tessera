@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1115';
+const VERSION = '0.5.1116';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -19424,8 +19424,9 @@ function startList(g) {
   // (known, left as it is, the user's call 2026-12-01: where the face's centre is a corner of the grid, start 1 lies on
   // its axis and is another kind of point than at the least size: Tetra, Triangles, Edges at 12, 24, 48, 72 against 8;
   // tesseraCheck's start kinds report it)
+  const centre = g.projective ? boySpin(BOY_FRAME[2]) : O; // (Boy's surface: its axis, its symmetry's centre)
   picks.sort((e1, e2) => {
-    const d = dot3(mid(e2.a, e2.b), O) - dot3(mid(e1.a, e1.b), O);
+    const d = dot3(mid(e2.a, e2.b), centre) - dot3(mid(e1.a, e1.b), centre);
     return Math.abs(d) > 1e-9 ? d : e2.along - e1.along || firstMet(e1) - firstMet(e2);
   });
   const starts = [];

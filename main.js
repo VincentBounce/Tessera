@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1125';
+const VERSION = '0.5.1126';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23688,8 +23688,9 @@ const groundStyle = (w) =>
     ? { look: exploreLook, palette: explorePalette(), isolated: exploreLook.isolated, alpha: 1 }
     : { look: groundLook(w), palette: tilesOn() && tilesPalette(), isolated: 0, alpha: GROUND_ALPHA };
 function groundColours() {
+  if (!(walk.plane || walk.surface)) return null;
   const { look, palette, isolated, alpha } = groundStyle(walk.variant);
-  if (!(walk.plane || walk.surface) || !palette) return null;
+  if (!palette) return null;
   const g = walk.surface,
     P = walk.plane,
     n = P ? P.n : g.n, // (its cells, then the plane's walls)

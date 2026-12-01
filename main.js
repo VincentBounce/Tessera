@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1073';
+const VERSION = '0.5.1074';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -26365,13 +26365,14 @@ const LIFE_PATTERNS = [
 ];
 // whether a solid's start can be copied through its centre (Doubled, see START_PLACES): in colours, each colour's copy on its
 // own part, by the colouring its parts are of (a hull solid's, its colours each holding their faces' opposites, see
-// hullColours; another's, colouring's mirror); one colour, the solid its own copy so
-const oppositeAllowed = (surface, K) =>
+// hullColours; another's, colouring's mirror, apart or not: a setup's judged by its own, see startPlace); one colour, the solid
+// its own copy so
+const oppositeAllowed = (surface, K, apart = piecesApart()) =>
   SOLIDS.includes(surface) &&
   (K > 1
     ? hullColours(surface, K)
       ? !!hullColours(surface, K, true)?.whole // (none: unlike by choice only, see hullColourings)
-      : !!colouring(surface, K, true)
+      : !!colouring(surface, K, true, apart)
     : surfaceSymmetries(leastMesh(surface)).some(
         (M) => roundedKey(M.flat()) === roundedKey(IDENTITY3.flat().map((x) => -x)),
       ));
@@ -33735,7 +33736,7 @@ const PART_CHOICES = {
         return "Not on the irregular polyhedra: each colour's face its colouring's own (Side by side).";
       if (k === 1 && (K % 2 || !spots(true)))
         return 'Only with an even count of colours whose faces can stand across the centre from one another, alike.';
-      if (k === 2 && !oppositeAllowed(surface, K))
+      if (k === 2 && !oppositeAllowed(surface, K, apart))
         return 'Only on a solid whose colours can each lie in two opposite pieces.';
       if (
         k < 3 &&

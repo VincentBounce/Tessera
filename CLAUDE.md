@@ -212,6 +212,10 @@ While the checks run unattended (a night, a meal), also audit what they cannot s
   every control built in JS (`tile(`, `card(`, `createElement('button')`) whose text, icon and title never change, that
   index.html could hold as it is (its listener kept apart in main.js), and every handler inlined into a maker's object
   that a plain listener would write shorter; each found, moved to its cheapest form, in its own commit, its solde given.
+- **Each time away, texts never read**: every string in main.js, debug.js and the prototypes' scripts that nothing reads
+  nor shows (a reason, a note, a date as an object's value or a table's column, where only the keys or the other columns
+  are read) moved into a `//` comment beside its entry, in its own commit, its solde given (v0.5.1079: OFF_GRAPH's
+  reasons, never read, a set of keys since).
 - **Each time away, dead code**: `python3 tools/deadcode.py` lists what the app declares and nothing alive reads (main.js's
   names, style.css's classes, ids and variables, and a key written twice in one object, as esbuild warns: ICONS' turtle,
   v0.4.840), each at its file:line, a helper's helper too in one run; each removed at

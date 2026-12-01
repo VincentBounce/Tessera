@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1078';
+const VERSION = '0.5.1079';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -7223,7 +7223,7 @@ const setTile = (
       can = false;
       greyed = why;
     }
-    const searched = why && !(b.dataset.choice in OFF_GRAPH); // (out of the graph: its words why, nothing sought)
+    const searched = why && !OFF_GRAPH.has(b.dataset.choice); // (out of the graph: its words why, nothing sought)
     b.enablers = searched ? () => enablersFor((setup) => !whyNot(setup), judgedAt) : null;
     b.paths = searched ? pathsKept(b, (setup) => !whyNot(setup), judgedAt) : null;
   } // (its paths found at its first tooltip, kept while the setup is the same)  // (at: none, no walk shown yet: the tab's)
@@ -11460,16 +11460,13 @@ const variantChanges = (v, w) =>
   (tilingNameOf(v) !== tilingNameOf(w));
 // The buttons out of the graph, by their choice's key: greyed, their tooltip says why and nothing is sought for what would
 // allow them (no "Allowed on", no button lit by a click on them): no search, so no hover of theirs can ever be slow. One
-// list, each with its reason; a button enters it by decision, when keeping its search fast took fixing its code again
-// and again (never a search hidden in the background: what is slow must stay seen)
-const OFF_GRAPH = {
-  mixed:
-    'greyed in Solo most often, and the teams no edges: its search through every setup found nothing, 0.35 s a hover (2026-12-01); its words say it already',
-  newcomer:
-    'allowed three clicks away at best from the loops (Life › Trio › a rule): thousands of setups tried, 0.4 to 7 s a hover (2026-11-15)',
-  'look:gradient':
-    "Life's Age in a battle: its search asks every solid's teams, their subgroups (0.55 s each of the icosahedron's), 1.9 s its first hover on a cube (2026-11-20); its words say it already: Solo",
-};
+// set, each with its reason beside it; a button enters it by decision, when keeping its search fast took fixing its code
+// again and again (never a search hidden in the background: what is slow must stay seen)
+const OFF_GRAPH = new Set([
+  'mixed', // (greyed in Solo most often, and the teams no edges: its search through every setup found nothing, 0.35 s a hover, 2026-12-01; its words say it already)
+  'newcomer', // (allowed three clicks away at best from the loops, Life › Trio › a rule: thousands of setups tried, 0.4 to 7 s a hover, 2026-11-15)
+  'look:gradient', // (Life's Age in a battle: its search asks every solid's teams, their subgroups, 0.55 s each of the icosahedron's, 1.9 s its first hover on a cube, 2026-11-20; its words say it already: Solo)
+]);
 // a greyed control's paths (see pathsTo), found once a setup and kept on it (holder) while the setup in use is the same:
 // before v0.5.458 found again each time its tile was drawn, and Display's tiles are drawn as the view turns (Display › Age
 // in a battle on the cube 48: 1.9 s a hover, again and again)
@@ -30178,9 +30175,7 @@ const lifeRuleNow = () => {
 const TEAM_COUNTS = [1, 2, 3, 4, 5, 6, 7];
 // out of the menu's graph (see OFF_GRAPH): a team count, Life's or a battle's, no edge since v0.5.690; its search went
 // through every other setup, 7 s a first hover on Octet (2026-11-26)
-for (const k of TEAM_COUNTS)
-  for (const field of ['lifeTeams', 'teams'])
-    OFF_GRAPH[`${field}:${k}`] = 'a team count: its paths through every other setup, 7 s a first hover on Octet';
+for (const k of TEAM_COUNTS) for (const field of ['lifeTeams', 'teams']) OFF_GRAPH.add(`${field}:${k}`);
 const TEAM_GRID = {
   1: [1, 1],
   2: [2, 1],
@@ -33762,9 +33757,7 @@ const PART_CHOICES = {
 // out of the menu's graph (see OFF_GRAPH): each tab asks every solid's colourings its search crosses, measured on their
 // meshes, 0.4 to 2.6 s a first hover (2026-11-21); their words say what they wait for
 for (const field of ['duelCut', 'teamsApart', 'startPlace'])
-  PART_CHOICES[field].list.forEach(
-    (_, k) => (OFF_GRAPH[`${field}:${k}`] = "each solid's colourings measured: 0.4 to 2.6 s a first hover"),
-  );
+  PART_CHOICES[field].list.forEach((_, k) => OFF_GRAPH.add(`${field}:${k}`));
 const partChoiceTabs = (field) => {
   const c = PART_CHOICES[field];
   return choiceTabs(field, c.list, c.now(), c.pick, c.whyNot, c.then);

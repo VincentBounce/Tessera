@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1093';
+const VERSION = '0.5.1094';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -39770,15 +39770,18 @@ function firstVisits() {
 // only the small areas its figure rings are filled, PATTERN_AREA tiles at most (Area's tooltip says so)
 const PATTERN_AREA = 2;
 // A walk along a surface's edges: its sweet spot, the step before its ocean (the largest part of the surface it closes off at
-// once, if more than SWEET_OCEAN of it: its continents made, the surface not flooded yet); null without an ocean. On a
-// surface's cells (none closed off): the step it has visited SWEET_CELLS of them, null before
+// once, if more than SWEET_OCEAN of it: its continents made, the surface not flooded yet), or the step its Area fills
+// SWEET_HALF of the surface if sooner; null with neither. (The half added 2026-12-01 for Torus, Möbius, Klein and Boy: a
+// loop can go round them closing nothing, so the walk closes them off in small parts, none past SWEET_OCEAN, or one past it
+// by a few tiles, late: no sweet spot, or a step like any other, as late as 73 % filled; the half gives one on each.) On a
+// surface's cells (none closed off): the step it has visited SWEET_HALF of them, null before
 const SWEET_OCEAN = 0.1,
-  SWEET_CELLS = 0.5;
+  SWEET_HALF = 0.5;
 const sweetSpot = () => {
   if (walk.sweetSpot !== undefined) return walk.sweetSpot;
   if (!walk.surface || walk.life || !walk.n) return (walk.sweetSpot = null); // (a walk's only: Life's runs none)
   if (!walk.vert) {
-    const i = walk.cells.findIndex((c) => c >= SWEET_CELLS * walk.nodes);
+    const i = walk.cells.findIndex((c) => c >= SWEET_HALF * walk.nodes);
     return (walk.sweetSpot = i >= 0 ? i : null);
   } // (cells: by its visited count, Cells visited's)
   const at = areaSteps(),
@@ -39791,7 +39794,9 @@ const sweetSpot = () => {
       most = k;
       ocean = s;
     } // (the largest, past the floor)
-  return (walk.sweetSpot = ocean !== null ? ocean - 1 : null);
+  const half = at.filter((s) => s >= 0).sort((a, b) => a - b)[Math.ceil(SWEET_HALF * walk.surface.n) - 1] ?? Infinity, // (the step its Area fills SWEET_HALF of the tiles)
+    spot = Math.min(ocean !== null ? ocean - 1 : Infinity, half);
+  return (walk.sweetSpot = spot < Infinity ? spot : null);
 };
 const patternAreaCap = () => (walk.stepTiles && digitsComputed?.patterned ? PATTERN_AREA : Infinity);
 // A walk along the edges (on cells none: Area greyed, see areaWhyNot): its regions made of tiles, two neighbouring tiles

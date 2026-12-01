@@ -669,7 +669,7 @@
       if (slow.length) fail(`clickAll: ${where}: clicks over ${CLICK_SLOW_MS} ms: ${slow.slice(0, 3).join(' / ')}`);
     };
   }
-  // Each greyed control hovered, as a visitor would (its tooltip's why and its Allowed on, see setTile's pathsTo), at the size
+  // Each greyed control hovered, as a visitor would (its tooltip's why and its Click to locate, see setTile's pathsTo), at the size
   // shown and, on a surface, at its largest: none slower than HOVER_BUDGET at its first hover (Hunt › Longest on a globe of
   // 795,026 cells, 9.7 s till v0.4.787: each surface next to it built whole to judge its teams, see surfaceFrame)
   const HOVER_BUDGET = 100;

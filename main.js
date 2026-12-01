@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1085';
+const VERSION = '0.5.1086';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -7177,6 +7177,7 @@ const tile = ({
   greyed,
   click = null,
   whyNot = null,
+  enabledBy = null,
   at,
   choice = null,
 }) => {
@@ -7193,7 +7194,7 @@ const tile = ({
       ? `<span class="face-on">${pic}<span>${text}</span></span><span class="face-off">${offPic}<span>${offText}</span></span>`
       : `${pic}<span>${text}</span>`);
   if (click) b.addEventListener('click', click);
-  return setTile(b, { on, can, mark, again, turn, byDefault, greyed, whyNot, at });
+  return setTile(b, { on, can, mark, again, turn, byDefault, greyed, whyNot, enabledBy, at });
 };
 // (byDefault: as the tooltip tells it, see tip: 'yes', the choice picked at first; 'on' or 'off', a switch's at first)
 // (greyed: why it is, as the tooltip tells it, a sentence: 'Not in Solo.', 'The Gallery is empty.'…; greyed by it, '' allowed:
@@ -7201,7 +7202,9 @@ const tile = ({
 // (whyNot(setup): what greys it in a setup, { w, size, colours, teams, battleRule } (a variant, at a size or the one it opens
 // at; its colours, a walk's teams, its battle rule: the ones picked if none), '' when allowed: its one
 // source; greyed here (at: its variant, the tab's by default) or not, its words why, and the menu's nearest buttons that would
-// allow it, highlighted by a click on it (see enablersFor))
+// allow it, highlighted by a click on it (see enablersFor); enabledBy: for the buttons whose search takes 50 ms or more and
+// cannot be made faster without a gas factory, what allows them written by hand: the one field that greys them (the
+// teams: Mixed, Newcomer, the hunt's goals), its tiles that allow them lit by a click, judged at once (see enabledTiles))
 const setTile = (
   b,
   {
@@ -7213,6 +7216,7 @@ const setTile = (
     turn = 0,
     byDefault,
     whyNot = null,
+    enabledBy = null,
     at = tabVariant(),
     judgedAt = null,
   },
@@ -7223,9 +7227,17 @@ const setTile = (
       can = false;
       greyed = why;
     }
-    const searched = why && !OFF_GRAPH.has(b.dataset.choice); // (out of the graph: its words why, nothing sought)
-    b.enablers = searched ? () => enablersFor((setup) => !whyNot(setup), judgedAt) : null;
-    b.paths = searched ? pathsKept(b, (setup) => !whyNot(setup), judgedAt) : null;
+    const searched = why && !enabledBy && !OFF_GRAPH.has(b.dataset.choice); // (out of the graph: its words why, nothing sought)
+    b.enablers = searched
+      ? () => enablersFor((setup) => !whyNot(setup), judgedAt)
+      : why && enabledBy
+        ? () => enabledTiles(enabledBy, whyNot, at)
+        : null;
+    b.paths = searched
+      ? pathsKept(b, (setup) => !whyNot(setup), judgedAt)
+      : why && enabledBy
+        ? b.enablers // (each tile a path of one click)
+        : null;
   } // (its paths found at its first tooltip, kept while the setup is the same)  // (at: none, no walk shown yet: the tab's)
   if (byDefault !== undefined) b.dataset.default = byDefault;
   b.dataset.greyed = can ? '' : greyed; // (its words why only while greyed: whyNot's, or its own)
@@ -7249,6 +7261,12 @@ const stepperParts = (box) => [...box.querySelectorAll('.stepper > button, :scop
 function highlight(el) {
   el.animate([{ backgroundColor: cssColour('--accent-color') }, {}], { duration: 1500, easing: 'ease-out' });
 }
+// a field's tiles (their choices' keys field:k) that would allow a greyed control: the setup in use at k, judged by its whyNot
+const enabledTiles = (field, whyNot, at) =>
+  [...document.querySelectorAll(`[data-choice^="${field}:"]`)].filter(
+    (t) =>
+      !t.disabled && !whyNot({ ...setupNow(), w: at ?? tabVariant(), [field]: Number(t.dataset.choice.split(':')[1]) }),
+  );
 // a greyed button that knows what would allow it (its enablers: the nearest buttons of the menu taking it there, see
 // setTile's whyNot): a click on it, which a disabled button never gets (its pointer's up it does), highlights them
 document.addEventListener('pointerup', (e) => {
@@ -11458,13 +11476,12 @@ const tilingNameOf = (w) => {
 const variantChanges = (v, w) =>
   [0, 1, 2, 3, 4].filter((i) => (i < 3 || NAV[v][0] === NAV[w][0]) && NAV[v][i] !== NAV[w][i]).length +
   (tilingNameOf(v) !== tilingNameOf(w));
-// The buttons out of the graph, by their choice's key: greyed, their tooltip says why and nothing is sought for what would
-// allow them (no "Allowed on", no button lit by a click on them): no search, so no hover of theirs can ever be slow. One
-// set, each with its reason beside it; a button enters it by decision, when keeping its search fast took fixing its code
-// again and again (never a search hidden in the background: what is slow must stay seen)
+// The buttons out of the graph, by their choice's key: those whose search takes 50 ms or more and cannot be made faster
+// without a gas factory. Greyed, their tooltip says why, nothing sought for what would allow them (no "Click to locate", no
+// button lit by a click on them), so no hover of theirs is ever slow; each with its reason beside it, entered by decision
+// (never a search hidden in the background: what is slow must stay seen). Those whose allowing tiles are known by hand: see
+// setTile's enabledBy
 const OFF_GRAPH = new Set([
-  'mixed', // (greyed in Solo most often, and the teams no edges: its search through every setup found nothing, 0.35 s a hover, 2026-12-01; its words say it already)
-  'newcomer', // (allowed three clicks away at best from the loops, Life › Trio › a rule: thousands of setups tried, 0.4 to 7 s a hover, 2026-11-15)
   'look:gradient', // (Life's Age in a battle: its search asks every solid's teams, their subgroups, 0.55 s each of the icosahedron's, 1.9 s its first hover on a cube, 2026-11-20; its words say it already: Solo)
 ]);
 // a greyed control's paths (see pathsTo), found once a setup and kept on it (holder) while the setup in use is the same:
@@ -11563,12 +11580,6 @@ function menuPath(w, v) {
 }
 // the greyed control a tooltip is on: itself, or the slider in its row (Shape's)
 const greyedOf = (el) => (el?.disabled ? el : (el?.querySelector?.('input:disabled') ?? null));
-// a greyed control's shortest paths in words, for its tooltip: Torus · Möbius strip, or a line each, Torus › Hexagons (three at most)
-// (each said once: a stepper's rungs all 'fewer steps')
-const pathsWords = (paths) => {
-  const lines = [...new Set(paths.map((path) => path.map(([, words]) => words).join(' › ')))];
-  return lines.slice(0, 3).join(paths.some((path) => path.length > 1) ? '\n' : ' · ') + (lines.length > 3 ? ' …' : ''); // (paths of several clicks, a line each)
-};
 // A greyed button's enablers: the buttons starting the shortest paths that would allow it (see pathsTo), highlighted by a
 // click on it (see highlight); the size stepper for a size, the steps stepper for the generations
 const enablersFor = (fits, judgedAt = null) =>
@@ -12912,18 +12923,18 @@ document.addEventListener('mouseover', (e) => {
   const part = () => Object.assign(document.createElement('div'), { className: 'tip-state' }),
     section = (title, text, note = '') => {
       const div = part(),
-        b = Object.assign(document.createElement('b'), { textContent: title });
-      if (note)
-        b.append(Object.assign(document.createElement('span'), { className: 'tip-note', textContent: ` · ${note}` }));
-      div.append(b, Object.assign(document.createElement('span'), { textContent: text }));
+        words = Object.assign(document.createElement('span'), { textContent: text });
+      if (note) words.append('\n', Object.assign(document.createElement('i'), { textContent: note }));
+      div.append(Object.assign(document.createElement('b'), { textContent: title }), words);
       return div;
-    }; // (note: beside its title, fainter)
-  const allowed = greyedOf(greyed)?.paths && pathsWords(greyedOf(greyed).paths()); // (the greyed one under it only: the shortest paths that allow it, see pathsTo; never a box's other greyed control, Twist's under Size's)
+    }; // (note: a line under its words, in italics)
+  const allowed = greyedOf(greyed)?.paths?.().length; // (the greyed one under it only: paths that allow it, see pathsTo; never a box's other greyed control, Twist's under Size's)
   const more = el?.tipMore?.(); // (a part of its own, made when shown: a shape's size, see tipMore)
   const told = [
     ...(more ? [Object.assign(part(), { innerHTML: `<div>${more}</div>` })] : []), // (in a block of its own: as the size box's, its lines its own)
-    ...(greyed ? [section('Why greyed out?', greyed.dataset.greyed)] : []),
-    ...(allowed ? [section('Allowed on', allowed, 'click to locate the buttons on screen')] : []), // (a click on it lights them, see setTile's enablers)
+    ...(greyed
+      ? [section('Why greyed out?', greyed.dataset.greyed, allowed ? 'Click to locate the buttons on screen' : '')]
+      : []), // (a click on it lights them, see setTile's enablers)
     ...(el?.dataset.formula ? [section('Formula', el.dataset.formula)] : []), // (a number card's, see renderNumberPicker)
     ...(el?.dataset.limits ? [section('Limits', el.dataset.limits)] : []), // (a hunt's: how far it searches, see data-limits)
     ...(d
@@ -30470,7 +30481,7 @@ function renderTeams() {
       text: 'Mixed',
       row: true,
       title: 'The teams placed as one is (one patch, a soup), each cell a team at random',
-      choice: 'mixed', // (out of the menu's graph, see OFF_GRAPH)
+      enabledBy: 'lifeTeams',
       toggle: true,
       byDefault: 'off',
       on: teamsMixed(),
@@ -30489,6 +30500,7 @@ function renderTeams() {
       toggle: true,
       byDefault: 'off',
       choice: 'newcomer',
+      enabledBy: 'lifeTeams',
       on: newcomerOn(),
       click: () => {
         newcomer = !newcomer;
@@ -34955,6 +34967,7 @@ function renderHunt() {
       on: battle ? K > 1 : K === 1 && b.dataset.goal === hunt.goal,
       whyNot: ({ lifeTeams: teams = lifeTeams }) =>
         battle === teams > 1 ? '' : battle ? 'Not in Solo.' : 'Not in a battle.',
+      enabledBy: 'lifeTeams',
     });
   } // (a battle's in teams)
   renderSeed();

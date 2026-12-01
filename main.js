@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1099';
+const VERSION = '0.5.1100';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -12652,7 +12652,7 @@ function rotateView(w) {
 }
 
 // the hint's lines, each [action, gesture], one that does not apply false and left out: in Draw first the mouse on the grid
-// (a click puts, a drag paints with Paint, a right-click turns the brush); then the view: Pan by the right button in 2D as
+// (a click puts, a drag paints with Paint and a right-click takes its next colour, a right-click turns another brush); then the view: Pan by the right button in 2D as
 // in 3D (a drag pans in 2D too, Shift+drag in 3D: one gesture told for all), with Shift in Draw (a drag draws there); then
 // the keys: F or a double-click fits (in Draw a double-click is two cells: F only), Escape Draw's View
 function hintLines(zoom) {
@@ -12661,7 +12661,12 @@ function hintLines(zoom) {
   return [
     draws && [
       ['Put', 'click'],
-      brush.id === 'cell' ? ['Paint', 'drag'] : !$('brushTurn').disabled && ['Turn', 'right-click'],
+      ...(brush.id === 'cell'
+        ? [
+            ['Paint', 'drag'],
+            ['Colour', 'right-click'],
+          ]
+        : [!$('brushTurn').disabled && ['Turn', 'right-click']]),
     ],
     [
       [`Zoom ${zoom}`, 'wheel'],
@@ -24452,7 +24457,7 @@ const BRUSH_CELL = [
   [],
   'Paint',
   'o!',
-  'one cell, again to change its state; a drag paints, Shift+drag moves the view',
+  'one cell, again to change its state; a drag paints, a right-click takes the next colour, Shift+drag moves the view',
 ];
 // Paste a pattern: the pattern copied (an RLE or a plaintext file, Golly's, LifeWiki's: see rleRead) as a brush, read at each click
 // (see pasteBrush), its grid then its file's (squares, or hexagons for an RLE in H), any rule; none read yet, its card alone
@@ -45373,6 +45378,10 @@ stage.addEventListener('pointerdown', (e) => {
   drawFrom = drawsHere() && !e.shiftKey && e.button === 0 ? [e.clientX, e.clientY] : null;
 }); // (its start's cells: at gen 0 only; with Shift, the view moves)
 stage.addEventListener('pointerup', (e) => {
+  if (drawsHere() && e.button === 2 && !e.shiftKey && brush.id === 'cell') {
+    brush.colour = (brush.colour + 1) % (ruleColours() + 1); // (a right-click: Paint's next colour, as its ink clicked; the eraser, 0, last)
+    return void brushInHand();
+  }
   if (drawsHere() && e.button === 2 && !e.shiftKey && !$('brushTurn').disabled) return void $('brushTurn').click(); // (a right-click: the brush turned a notch)
   if (!drawFrom || (brush.id === 'cell' && Math.hypot(e.clientX - drawFrom[0], e.clientY - drawFrom[1]) > 4)) return; // (Paint moved: a stroke, painted as it went; a pattern laid however the pointer moved)
   if (walk.surface) {

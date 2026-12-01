@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1076';
+const VERSION = '0.5.1077';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11340,7 +11340,9 @@ function choicesAt(s, reads = null) {
     go = (key, v, words, more = {}) => {
       if (v && v !== w) out.push([key, setupAt(s, v, more), words]);
     };
-  for (const [k] of MODE_TABS) if (k !== kind) go(`mode:${k}`, modeLeft[k] ?? navPick(w, 0, k), k);
+  // (a mode with no space, Bases: no edge to it, no control greyed elsewhere that it allows, its Number menu every mode's)
+  for (const [k] of MODE_TABS)
+    if (k !== kind && navValues(1, [k]).some(Boolean)) go(`mode:${k}`, modeLeft[k] ?? navPick(w, 0, k), k);
   if (space) for (const sp of navValues(1, [kind])) go(`space:${sp}`, navPick(w, 1, sp), SPACES[sp][0]);
   for (const sh of navValues(2, [kind, space])) go(`shape:${sh}`, navPick(w, 2, sh), shapeLabel(sh));
   const fam = familyOf(w);
@@ -24161,7 +24163,7 @@ const DISTANCE_GROUNDS = [
   ],
   TILES_CIRCLES = ['hats', 'spectre', 'pinwheel', 'pinwheelTriangle'];
 const groundLook = (w) => {
-  const { shape } = variantWords(w),
+  const { shape = '' } = variantWords(w), // (Bases none, see variantWords)
     [, family, n] = shape.match(/^(hexa|flower)(\d+)$/) ?? [], // (a rosette by its family and its turns)
     tiles =
       NAV[w][1] === '2D circles'
@@ -37650,7 +37652,7 @@ const variantWords = (w) => {
     fam = familyOf(w);
   return (variantWordsMemo[w] = {
     mode: menuWord(kind),
-    shape: menuWord(shape),
+    ...(shape ? { shape: menuWord(shape) } : {}),
     ...(fam ? { tiling: menuWord(tilingNameOf(w)) } : {}),
     ...(kind === 'Walk' ? { walkKind: menuWord(rule) } : {}),
     ...(side ? { on: side } : {}),

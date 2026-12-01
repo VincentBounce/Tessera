@@ -1429,6 +1429,9 @@ button.active .bubble.active {
 .stage.drawing {
   cursor: crosshair;
 } /* Draw cells: a click colours a cell */
+.stage.drawing.erasing {
+  cursor: var(--eraser-cursor), crosshair;
+} /* (the eraser in hand: its picture, see renderDrawTools) */
 .stage.drawing.refused {
   cursor: not-allowed;
 } /* (the brush cannot go there, see surfaceGhost) */

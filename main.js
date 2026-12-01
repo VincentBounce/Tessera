@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1100';
+const VERSION = '0.5.1101';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28821,6 +28821,10 @@ function renderBrushes(kind) {
 }
 // Draw's tools on the plane, each as it can (a cell: no turn), its turns and steps greyed away from gen 0 (the cells drawn are
 // its start's: drawn there only; a brush, a colour or the eraser picked, the way back, see brushInHand)
+stage.style.setProperty(
+  '--eraser-cursor',
+  `url("data:image/svg+xml,${encodeURIComponent(icon('eraser').replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="white" stroke="black" stroke-width="2"'))}") 7 18`,
+); // (the eraser's icon, its rubbing edge at the cursor's point)
 let drawToolsAway = null; // (whether Draw's tools were last drawn away from gen 0, see updateStats)
 function renderDrawTools() {
   const kind = VARIANTS[tabVariant()].plane,
@@ -28828,6 +28832,7 @@ function renderDrawTools() {
     why = "Away from gen 0: its start's cells are drawn there.";
   drawToolsAway = away;
   stage.classList.toggle('drawing', drawsHere()); // (the crosshair: a click draws, see drawsHere)
+  stage.classList.toggle('erasing', brush.colour === 0); // (the eraser in hand: its picture the cursor, see --eraser-cursor)
   drawGhost(); // (the brush under the pointer as a click draws now: the plane's; a surface's with its frame, see surfaceGhost)
   statsDirty = true;
   const grey = (b, own = false, ownWhy = '', on = b.classList.contains('active'), whyNot = null) =>

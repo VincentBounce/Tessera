@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1089';
+const VERSION = '0.5.1090';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -18005,21 +18005,19 @@ function boyPoint([x, y, z]) {
 // a solid's grid at size f as Boy's surface: each tile kept once with its opposite (the one whose middle's first coordinate
 // not 0 is above 0), each corner one with its opposite, at Boy's point of its direction, the solid's scale; its
 // flat form the half solid (Shape's Flat: the tiles kept where the solid has them, see shapeAt)
+// the half of space Boy's surface keeps, a point's or its opposite's: its first coordinate not 0 above 0
+const upHalf = (p) => p[p.findIndex((v) => Math.abs(v) > 1e-6)] > 0;
 function boyMesh(base, f) {
   const key = `boy${base}${f}`;
   if (meshCache[key]) return meshCache[key];
   const g = SURFACES[base].mesh(f),
     k = g.sides,
-    up = (p) => {
-      const i = p.findIndex((v) => Math.abs(v) > 1e-6);
-      return p[i] > 0;
-    },
     ids = new Map(),
     verts = [],
     flat = [];
   const corner = (v) => {
     const p = [0, 1, 2].map((d) => g.verts[3 * v + d]),
-      q = up(p) ? p : p.map((x) => -x),
+      q = upHalf(p) ? p : p.map((x) => -x),
       key = roundedKey(q);
     if (!ids.has(key)) {
       ids.set(key, verts.length / 3);
@@ -18031,7 +18029,7 @@ function boyMesh(base, f) {
   const tiles = [],
     baseTiles = []; // (each tile's on the solid: its colours there, see FIGURE_PARTS)
   for (let t = 0; t < g.n; t++)
-    if (up([0, 1, 2].map((d) => g.cen[3 * t + d]))) {
+    if (upHalf([0, 1, 2].map((d) => g.cen[3 * t + d]))) {
       tiles.push(Array.from({ length: k }, (_, q) => corner(g.poly[k * t + q])));
       baseTiles.push(t);
     }
@@ -19831,12 +19829,8 @@ function startList(g) {
     const vx = V[3 * v],
       vy = V[3 * v + 1],
       vz = V[3 * v + 2];
-    const x = m[0][0] * vx + m[0][1] * vy + m[0][2] * vz,
-      y = m[1][0] * vx + m[1][1] * vy + m[1][2] * vz,
-      z = m[2][0] * vx + m[2][1] * vy + m[2][2] * vz;
-    return cornerNear(x, y, z) ?? (g.projective ? cornerNear(-x, -y, -z) : undefined); // (Boy's surface: a point and its opposite one, its half kept)
-  };
-  const cornerNear = (x, y, z) => {
+    const p = [0, 1, 2].map((d) => m[d][0] * vx + m[d][1] * vy + m[d][2] * vz),
+      [x, y, z] = g.projective && !upHalf(p) ? p.map((c) => -c) : p; // (Boy's surface: a point and its opposite one, its half kept)
     const i = cellOf(x),
       j = cellOf(y),
       k = cellOf(z);

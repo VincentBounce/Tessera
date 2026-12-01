@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1118';
+const VERSION = '0.5.1119';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23785,10 +23785,18 @@ function exploreLevels(
   }
   // (its colours in turn, so many as asked: past them the first again, two neighbours alike then; past the palette's last,
   // its own colours, see exploreColours)
+  return foldedLevels(level, look);
+}
+// levels folded into so many colours as asked, in turn (past them the first again, two neighbours alike then), and their most
+function foldedLevels(level, look = exploreLook) {
   const most = level.reduce((m, l) => Math.max(m, l), 0),
-    k = fewer(most);
-  if (k < most) level = level.map((l) => 1 + ((l - 1) % k));
-  return { level, most };
+    k = look.colours ? Math.min(look.colours, most) : most;
+  return { level: k < most ? level.map((l) => 1 + ((l - 1) % k)) : level, most };
+}
+// Explore's colours for its levels (see exploreColours), a colour isolated alone: the others white (see renderExplore)
+function exploreCellColours(level) {
+  if (exploreLook.isolated > level.reduce((m, l) => Math.max(m, l), 0)) exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
+  return exploreColours(level).map((c, k) => (exploreLook.isolated && k !== exploreLook.isolated - 1 ? '#FFFFFF' : c));
 }
 // Explore's colours, as many as its levels ask: its palette's, then each a mix of two of them side by side (a 5th: its 1st and
 // 2nd half and half…), where DSatur or the faces take more than the palette has
@@ -23916,11 +23924,8 @@ function startLife(seq, rule, n, grid) {
   };
   if (explore) {
     // (Explore: each cell alive in its colour, see exploreLevels; once its grid is the walk's, for its middle)
-    const { level: seed, most } = exploreLevels(grid.nbr, n, grid, distanceFrom);
-    if (exploreLook.isolated > seed.reduce((m, l) => Math.max(m, l), 0)) exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
-    const palette = exploreColours(seed).map((c, k) =>
-      exploreLook.isolated && k !== exploreLook.isolated - 1 ? '#FFFFFF' : c,
-    ); // (a colour isolated: the others white, see renderExplore)
+    const { level: seed, most } = exploreLevels(grid.nbr, n, grid, distanceFrom),
+      palette = exploreCellColours(seed);
     Object.assign(walk.life, { seed, palette, colours: palette.length, most }); // (most: its rule's colours here, see renderExplore)
   }
   if (walk.life.margolus?.flips) blockCells(walk.life.margolus, n); // (Critters, Tron: their cells in blocks, see GPU_LIFE's blockRule)

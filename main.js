@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1083';
+const VERSION = '0.5.1084';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -45926,7 +45926,7 @@ function shareView(b) {
 }
 $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // (the header's, left of the length)
 // Surprise me!: a random Life half the time, else on a 3D solid's grid a walk along its edges, Solo or a battle, or an ant, a
-// third each; opened as a link is (see applySetup), Display's settings never: a number of the pool (see drawAnyNumber), a size
+// third each; opened as a link is (see applySetup), Display's settings never but Auto-rotate, on in 3D: a number of the pool (see drawAnyNumber), a size
 // within SURPRISE_CELLS (neither huge nor too small to see), a Life's teams among those its shape allows, its start a soup
 // or its digits; then played
 const SURPRISE_CELLS = [5000, 40000];
@@ -45975,6 +45975,10 @@ async function surprise() {
     });
     await whenBuilt();
     seekTo(0); // (a walk shown whole: from its start)
+    if (walk.is3d && !$('autoRotate').checked) {
+      $('autoRotate').click();
+      renderViewTiles();
+    } // (a 3D one turning, its tile lit)
     play(true);
     return;
   }

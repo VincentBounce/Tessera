@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1103';
+const VERSION = '0.5.1104';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11697,13 +11697,26 @@ function renderModePicker() {
   );
   // the shapes, as pictures with their (short) names, in their groups (see shapeGroups)
   // (a grid of Life picked that can wrap round: a switch, a click again its edges a torus or walls)
-  const groups = shapeGroups(kind, space);
+  // (a walk's and an ant's: Life's shapes there, those they have not greyed, see the greyed one below)
+  const groups = shapeGroups(
+    ['Walk', 'Ant'].includes(kind) && navValues(1, ['Life']).includes(space) ? 'Life' : kind,
+    space,
+  );
   $('navShapes').replaceChildren(
     ...groups.flatMap(([g, these]) => {
       const title = g && groups.length > 1 ? [Object.assign(document.createElement('h4'), { textContent: g })] : []; // (one group: its title none, its tab's name says it)
       return [
         ...title,
         ...these.flatMap((sh) => {
+          if (!navValues(2, [kind, space]).includes(sh))
+            return [
+              tile({
+                pic: icon(SHAPE_ICONS[sh]),
+                text: shapeLabel(sh),
+                whyNot: ({ w: v }) =>
+                  navValues(2, [NAV[v][0], space]).includes(sh) ? '' : 'Walking rules not applicable here.',
+              }),
+            ]; // (a shape of Life's this mode has not: greyed, Life lit by a click on it)
           const again = sh === shape && !!VARIANTS[w].plane && !APERIODIC[VARIANTS[w].plane],
             b = button(
               `${icon(SHAPE_ICONS[sh])}<span>${shapeLabel(sh)}</span>`,

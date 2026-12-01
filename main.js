@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1079';
+const VERSION = '0.5.1080';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6244,7 +6244,7 @@ const LINK_DEFAULTS = {
   kleinShape: 0,
   battleWays: () => BATTLE_RULES[0][2].replaceAll(' ', '.'),
   battleStarts: 'symmetric',
-  numberBase: 2,
+  numberBase: 'all',
   popMixed: 0,
   duelCut: 0,
   teamsApart: 0,
@@ -12136,7 +12136,7 @@ function compute() {
       'The base the number is written in',
       [['All', 'Every base, a line each'], ...NUMBER_BASES.map((b) => [String(b), ''])],
       numberBase === 'all' ? 0 : NUMBER_BASES.indexOf(numberBase) + 1,
-      1,
+      0, // (its default the first, All: see LINK_DEFAULTS)
       (k) => {
         numberBase = k ? NUMBER_BASES[k - 1] : 'all';
         compute();

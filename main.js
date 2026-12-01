@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1088';
+const VERSION = '0.5.1089';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -19834,6 +19834,9 @@ function startList(g) {
     const x = m[0][0] * vx + m[0][1] * vy + m[0][2] * vz,
       y = m[1][0] * vx + m[1][1] * vy + m[1][2] * vz,
       z = m[2][0] * vx + m[2][1] * vy + m[2][2] * vz;
+    return cornerNear(x, y, z) ?? (g.projective ? cornerNear(-x, -y, -z) : undefined); // (Boy's surface: a point and its opposite one, its half kept)
+  };
+  const cornerNear = (x, y, z) => {
     const i = cellOf(x),
       j = cellOf(y),
       k = cellOf(z);

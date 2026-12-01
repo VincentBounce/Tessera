@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1095';
+const VERSION = '0.5.1096';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -4477,38 +4477,6 @@ const VARIANTS = {
     where: 'on a Möbius strip of hexagons',
     tail: ' (over its edge, onto the face behind)',
   },
-  // a Klein bottle (its neck through its side, opening into its bottom): as the torus's walks
-  walkKleinBottleSquaresTurtleCells: {
-    label: 'Klein bottle — base 3 (left / forward / right)',
-    cells: true,
-    twin: 'walkKleinBottleSquaresTurtleEdges',
-    surface: 'klein',
-    net: 'square',
-    where: 'on a Klein bottle of squares',
-  },
-  walkKleinBottleHexTurtleCells: {
-    label: 'Klein bottle of hexagons — base 5 (5 relative turns)',
-    cells: true,
-    twin: 'walkKleinBottleHexTurtleEdges',
-    surface: 'kleinHex',
-    net: 'hex',
-    where: 'on a Klein bottle of hexagons',
-  },
-  walkKleinBottleTrianglesTurtleCells: {
-    label: 'Klein bottle of triangles — base 2 (left / right)',
-    cells: true,
-    twin: 'walkKleinBottleTrianglesTurtleEdges',
-    surface: 'kleinTri',
-    net: 'tri',
-    where: 'on a Klein bottle of triangles',
-  },
-  walkKleinBottleCairoTurtleCells: {
-    label: 'Klein bottle of Cairo pentagons — base 4 (4 edges out)',
-    cells: true,
-    surface: 'kleinCairo',
-    net: 'cairo',
-    where: 'on a Klein bottle of Cairo pentagons',
-  },
   walkMobiusStripCairoTurtleCells: {
     label: 'Möbius strip of Cairo pentagons — base 4 (4 edges out)',
     cells: true,
@@ -4635,30 +4603,6 @@ const VARIANTS = {
     net: 'hex',
     where: 'along the edges of a Möbius strip of triangles',
     tail: ' (over its edge, onto the face behind)',
-  },
-  walkKleinBottleSquaresTurtleEdges: {
-    label: 'Klein bottle — base 3 (left / forward / right)',
-    twin: 'walkKleinBottleSquaresTurtleCells',
-    surface: 'klein',
-    edges: true,
-    net: 'square',
-    where: 'along the edges of a Klein bottle of squares',
-  },
-  walkKleinBottleHexTurtleEdges: {
-    label: 'Klein bottle of hexagons — base 2 (left / right)',
-    twin: 'walkKleinBottleHexTurtleCells',
-    surface: 'kleinHex',
-    edges: true,
-    net: 'tri',
-    where: 'along the edges of a Klein bottle of hexagons',
-  },
-  walkKleinBottleTrianglesTurtleEdges: {
-    label: 'Klein bottle of triangles — base 5 (5 relative turns)',
-    twin: 'walkKleinBottleTrianglesTurtleCells',
-    surface: 'kleinTri',
-    edges: true,
-    net: 'hex',
-    where: 'along the edges of a Klein bottle of triangles',
   },
   walkCubeSquaresTurtleEdges: {
     label: 'Cube — base 3 (left / forward / right)',
@@ -9682,10 +9626,6 @@ const VARIANT_ICONS = {
   rewindTetrakis: 'tetrakis',
   walkTorusCairoTurtleCells: 'torus',
   walkMobiusStripCairoTurtleCells: 'mobius',
-  walkKleinBottleSquaresTurtleCells: 'klein',
-  walkKleinBottleHexTurtleCells: 'klein',
-  walkKleinBottleTrianglesTurtleCells: 'klein',
-  walkKleinBottleCairoTurtleCells: 'klein',
   walkSquaresSpiral: 'spiral',
   walkTrianglesSpiral: 'triSpiral',
   walkHexSpiral: 'hexSpiral',
@@ -9765,13 +9705,6 @@ const NAV = {
   rewindTetrakis: ['Rewind', '2D', 'Tetrakis', 'Blocks', ''],
   walkTorusCairoTurtleCells: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'cells'],
   walkMobiusStripCairoTurtleCells: ['Walk', 'Surfaces', 'Möbius strip', 'Turtle', 'cells'],
-  walkKleinBottleSquaresTurtleCells: ['Walk', 'Surfaces', 'Klein bottle', 'Turtle', 'cells'],
-  walkKleinBottleHexTurtleCells: ['Walk', 'Surfaces', 'Klein bottle', 'Turtle', 'cells'],
-  walkKleinBottleTrianglesTurtleCells: ['Walk', 'Surfaces', 'Klein bottle', 'Turtle', 'cells'],
-  walkKleinBottleSquaresTurtleEdges: ['Walk', 'Surfaces', 'Klein bottle', 'Turtle', 'edges'],
-  walkKleinBottleHexTurtleEdges: ['Walk', 'Surfaces', 'Klein bottle', 'Turtle', 'edges'],
-  walkKleinBottleTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Klein bottle', 'Turtle', 'edges'],
-  walkKleinBottleCairoTurtleCells: ['Walk', 'Surfaces', 'Klein bottle', 'Turtle', 'cells'],
 };
 // The grids of Life's said here, each once: its key, its menu's space and shape, its icon, its fields (see lifeGrid); the
 // others made from their families' declarations below (the tilings and their folds, the solids, the rosettes)
@@ -10522,6 +10455,23 @@ for (const k of ['pits', 'bumps', 'frame', 'menger'])
     'Cube',
     VARIANT_ICONS[variantName('Life', TETRAKIS_SOLIDS[k], 'Squares')],
   );
+// a Klein bottle's walks (its neck through its side, opening into its bottom): its torus's, on the bottle (their base,
+// commands and words; the kites' below, as every surface's)
+for (const w of Object.keys(VARIANTS).filter(
+  (v) => NAV[v]?.[0] === 'Walk' && VARIANTS[v].surface?.startsWith('torus'),
+)) {
+  const { initial, twin, ...torus } = VARIANTS[w],
+    k = w.replace('Torus', 'KleinBottle');
+  VARIANTS[k] = {
+    ...torus,
+    ...(twin && { twin: twin.replace('Torus', 'KleinBottle') }),
+    surface: torus.surface.replace('torus', 'klein'),
+    label: torus.label.replace(/^\S+ torus/, 'Klein bottle'),
+    where: torus.where.replace('a torus', 'a Klein bottle'),
+  };
+  VARIANT_ICONS[k] = 'klein';
+  NAV[k] = ['Walk', 'Surfaces', 'Klein bottle', 'Turtle', NAV[w][4]];
+}
 // the quadrilaterals' turtle on their cells, as the cube's (4 sides: 3 a digit, left, on or right, on: out by the side across):
 // every surface's kites (the sphere's, the torus's, Möbius strip's, Klein bottle's, tetrahedron's, octahedron's, dodecahedron's
 // and stella's: measured 2026-11-17, every step to a cell beside, see GRIDS.md), Penrose's rhombi; on cells only (their corners
@@ -10926,14 +10876,11 @@ const FAMILIES = [
     ['walkMobiusStripCairoTurtleCells', 'lifeMobiusStripCairo'],
     ['walkMobiusStripKitesTurtleCells', 'lifeMobiusStripKites'],
   ]),
-  baseFamily('klein', [
-    ['walkKleinBottleSquaresTurtleEdges', 'walkKleinBottleSquaresTurtleCells', 'lifeKleinBottleSquares'],
-    ['walkKleinBottleCairoTurtleCells', 'lifeKleinBottleCairo'],
-    ['walkKleinBottleHexTurtleEdges', 'walkKleinBottleHexTurtleCells', 'lifeKleinBottleHex'],
-    ['walkKleinBottleTrianglesTurtleEdges', 'walkKleinBottleTrianglesTurtleCells', 'lifeKleinBottleTriangles'],
-    ['walkKleinBottleKitesTurtleCells', 'lifeKleinBottleKites'],
-  ]),
-  // Boy's surface, a tab a solid it is made from (see BOY_BASES)
+  baseFamily(
+    'klein',
+    BASE_GRIDS.map(([, part]) => Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === `klein${part}`)),
+  ), // (a tab each of its grids, their variants by their surface)
+  // Boy's surface, a tab a solid it is made from (see BOY_GRIDS)
   {
     name: "Boy's surface",
     variants: BOY_GRIDS.map(([tiling]) => Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === `boy${tiling}`)),

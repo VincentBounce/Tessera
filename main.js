@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1070';
+const VERSION = '0.5.1071';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -19893,14 +19893,14 @@ function startList(g) {
       [0, 1, 2].map((d) => V[3 * e.a + d] + V[3 * e.b + d] - 2 * As[d]),
       AB,
     );
-  // two as far and as much along (mirrored twice): the one whose turns the corners' order meets first, as the list had them
-  // when every edge was turned (see above)
+  // two as near the centre and as much along (mirrored twice): the one whose turns the corners' order meets first, as the
+  // list had them when every edge was turned (see above); a turn its grid has not (a pinwheel's: not all the solid's), none
   const firstMet = (e) =>
     (e.met ??= Math.min(
       ...rots.flatMap((m) => {
         const a = turned(m, e.a),
           b = turned(m, e.b);
-        return [a * nv + G.nbrs[a].indexOf(b), b * nv + G.nbrs[b].indexOf(a)];
+        return a === undefined || b === undefined ? [] : [a * nv + G.nbrs[a].indexOf(b), b * nv + G.nbrs[b].indexOf(a)];
       }),
     ));
   // nearest the face's centre O first (start 1); as near, the one on the left (towards B, seen from outside), then as met

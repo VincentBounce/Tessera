@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1087';
+const VERSION = '0.5.1088';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10503,6 +10503,13 @@ for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
     where: `the pinwheel's right triangles on ${name === 'Cube' ? 'a cube' : `a ${name.toLowerCase()}`}: ${PINWHEEL_FOLDS.includes(k) ? 'its sheet' : 'each face two'} rectangles of two, cut in 5 again and again, turned every way`,
   });
 }
+// Boy's surfaces walked as their solids'
+for (const [surface, tiling, like] of [
+  ['boyCube', 'Squares', 'Cube'],
+  ['boyIcosa', 'Triangles', 'Icosahedron'],
+  ['boyHex', 'Hex', 'Icosahedron'],
+])
+  twinWalks("Boy's surface", tiling, surface, like, VARIANT_ICONS[variantName('Life', "Boy's surface", tiling)]);
 // the carved cubes' squares walked as the cube's (measured 2026-11-17: their hollow corners of 5 and 6 edges walked; their start
 // corners the cube's, see cubeSolid)
 for (const k of ['pits', 'bumps', 'frame', 'menger'])
@@ -10923,10 +10930,14 @@ const FAMILIES = [
     ['walkKleinBottleTrianglesTurtleEdges', 'walkKleinBottleTrianglesTurtleCells', 'lifeKleinBottleTriangles'],
     ['walkKleinBottleKitesTurtleCells', 'lifeKleinBottleKites'],
   ]),
-  // Boy's surface, a tab a solid it is made from (see BOY_BASES: Life only)
+  // Boy's surface, a tab a solid it is made from (see BOY_BASES)
   {
     name: "Boy's surface",
-    variants: [['lifeBoysSurfaceSquares'], ['lifeBoysSurfaceTriangles'], ['lifeBoysSurfaceHex']],
+    variants: ['Squares', 'Triangles', 'Hex'].map((t) => [
+      `walkBoysSurface${t}TurtleEdges`,
+      `walkBoysSurface${t}TurtleCells`,
+      `lifeBoysSurface${t}`,
+    ]),
     tab: 0,
     tabs: [
       [0, false, 'tilesSq', 'Squares', "A cube's squares, each glued to its opposite"],
@@ -18026,6 +18037,7 @@ function boyMesh(base, f) {
     }
   return (meshCache[key] = Object.assign(finishMesh(verts, tiles, k, f, null), {
     projective: true,
+    solid: { corners: solidCorners(g), centres: solidFaceCentres(g, solidCorners(g)) }, // (its solid's: its starts found there, see startList)
     flatVerts: new Float64Array(flat),
     baseTiles: Int32Array.from(baseTiles),
     cellFaces: g.cellFaces && typedOf(Int32Array, baseTiles, (t) => g.cellFaces[t]), // (its solid's faces: Tiles face by face, see pieceByPiece)
@@ -19606,7 +19618,7 @@ const POINTY = new Set(BASE_SURFACES.filter((B) => B.kind === 'hex').map((B) => 
 const shownSurface = (surface, turned) =>
   TURNED[surface] && turned !== POINTY.has(surface) ? TURNED[surface] : surface;
 const surfaceOf = (variant) => shownSurface(variant.surface, torusTurned);
-const STARTS_ON = [...SOLIDS, ...TORI, ...Object.keys(PINWHEEL_SHEETS)]; // the surfaces with a start selector (the pinwheel's rings too)
+const STARTS_ON = [...SOLIDS, ...TORI, ...Object.keys(PINWHEEL_SHEETS), ...Object.keys(BOY_BASES)]; // the surfaces with a start selector (the pinwheel's rings and Boy's surfaces too)
 
 // On a torus every corner is like any other (shifting the sheet maps the grid onto itself), and
 // turning the torus over (u, v → −u, −v) swaps the two ways along an edge: the different walks are
@@ -19787,7 +19799,7 @@ function startList(g) {
   if (g.mobius) return (g.starts = mobiusStarts(g));
   if (g.torus) return (g.starts = torusStarts(g));
   const G = edgeGraph(g),
-    V = g.verts,
+    V = g.projective ? g.flatVerts : g.verts, // (Boy's surface: its points on its solid, its flat form)
     nv = G.nv,
     at = (v) => [V[3 * v], V[3 * v + 1], V[3 * v + 2]];
   const mid = (a, b) => unit([0, 1, 2].map((d) => V[3 * a + d] + V[3 * b + d]));
@@ -46600,10 +46612,9 @@ function computeFramed() {
 }
 syncDefaults(); // (the page's first settings, DISPLAY_DEFAULTS': its boxes none of their own)
 // a variant picked: its view's settings at once (the walk shown no more drawn till the new one replaces it, see tick), each
-// by its scope (see syncDefaults), and the camera's starting angle (auto-fit may have turned it to follow a walker)
+// by its scope (see syncDefaults); the view as it is (a link opened or a recentre sets it back, see CAMERA_START)
 $('variant').addEventListener('change', () => {
   syncDefaults();
-  Object.assign(camera, CAMERA_START);
   $('startNo').value = 1;
   if (VARIANTS[tabVariant()].explore) exploreLook.rule = linkDefault(getSetup(), 'exploreRule'); // (a grid picked: the shape's colouring, as its link's default)
   compute();

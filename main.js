@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1105';
+const VERSION = '0.5.1106';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -4230,7 +4230,6 @@ const VARIANTS = {
     lattice: 'square',
     lines: true,
     twin: 'walkSquaresTurtleCells',
-    ant: 'antSquaresCells',
     net: 'square',
     where: 'along the lines of a square grid',
   },
@@ -4239,7 +4238,6 @@ const VARIANTS = {
     lattice: 'hex',
     lines: true,
     twin: 'walkTrianglesTurtleCells',
-    ant: 'antTrianglesCells',
     net: 'hex',
     where: 'along the lines of a triangle grid',
   },
@@ -4248,7 +4246,6 @@ const VARIANTS = {
     lattice: 'tri',
     lines: true,
     twin: 'walkHexTurtleCells',
-    ant: 'antHexCells',
     net: 'tri',
     where: 'along the lines of a hexagon grid',
   },
@@ -4281,7 +4278,6 @@ const VARIANTS = {
     lattice: 'cairo',
     cells: true,
     fill: false,
-    ant: 'antCairoCells',
     net: 'cairo',
     where: 'from pentagon to pentagon of the Cairo tiling',
   },
@@ -4346,40 +4342,6 @@ const VARIANTS = {
     },
   },
   // on a surface: the ant on the cells of its walk there, which keep their colours (turns: as the walk's)
-  antCubeSquaresCells: {
-    label: "Cube ant — base 2 (Langton's ant)",
-    base: 2,
-    cells: true,
-    surface: 'cube',
-    initial: 48,
-    fill: false,
-    antOf: 'walkCubeSquaresTurtleCells',
-    get rule() {
-      return antRuleText('antCubeSquaresCells');
-    },
-  },
-  antIcosahedronHexCells: {
-    label: "Hexagon sphere ant — base 2 (Langton's ant)",
-    base: 2,
-    cells: true,
-    surface: 'hexsphere',
-    fill: false,
-    antOf: 'walkIcosahedronHexTurtleCells',
-    get rule() {
-      return antRuleText('antIcosahedronHexCells');
-    },
-  },
-  antIcosahedronTrianglesCells: {
-    label: "Triangle sphere ant — base 2 (Langton's ant)",
-    base: 2,
-    cells: true,
-    surface: 'icosa',
-    fill: false,
-    antOf: 'walkIcosahedronTrianglesTurtleCells',
-    get rule() {
-      return antRuleText('antIcosahedronTrianglesCells');
-    },
-  },
   walkSquaresSpiral: {
     label: 'Ulam square spiral — base 2 (1 = draw, 0 = skip)',
     base: 2,
@@ -9334,9 +9296,6 @@ const VARIANT_ICONS = {
   antTrianglesEdges: 'worm',
   antHexCells: 'hexagonFilled',
   antCairoCells: 'pentagons',
-  antCubeSquaresCells: 'cube',
-  antIcosahedronHexCells: 'hexagon',
-  antIcosahedronTrianglesCells: 'icosahedron',
   walkCubesTurtleEdges: 'cubeFilled',
   walkCubesTurtleCells: 'cubeFilled',
   walkCubesDiagonalsEdges: 'cube',
@@ -9391,9 +9350,6 @@ const NAV = {
   antTrianglesEdges: ['Ant', '2D', 'Triangles', 'Ant', 'edges'], // (the worm: the triangles' ant along their edges, see its Edges tab)
   antHexCells: ['Ant', '2D', 'Hexagons', 'Ant', 'cells'],
   antCairoCells: ['Ant', '2D', 'Cairo', 'Ant', 'cells'],
-  antCubeSquaresCells: ['Ant', 'Surfaces', 'Cube', 'Ant', 'cells'],
-  antIcosahedronHexCells: ['Ant', 'Surfaces', 'Sphere', 'Ant', 'cells'],
-  antIcosahedronTrianglesCells: ['Ant', 'Surfaces', 'Sphere', 'Ant', 'cells'],
   rewindSquares: ['Rewind', '2D', 'Squares', 'Blocks', ''],
   rewindTriangles: ['Rewind', '2D', 'Triangles', 'Blocks', ''],
   rewindHex: ['Rewind', '2D', 'Hexagons', 'Blocks', ''],
@@ -10081,8 +10037,7 @@ for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
 // The surfaces' turtle walks, along the edges and on the cells (each the other's twin), one table: a row each [its variants'
 // shape word, its tiling, its surface, { its menu's shape (else its word), its words' article and shape, its first size, its
 // note (else, along the edges, a solid's) }]; their network by their tiling (TURTLE_NETS: on cells only where the corners
-// take 3 to 8 edges, the kites', Penrose's rhombi, Cairo's), their icon their surface's Life's, an ant on the same cells
-// theirs
+// take 3 to 8 edges, the kites', Penrose's rhombi, Cairo's), their icon their surface's Life's
 const TURTLE_NETS = {
   Squares: { edges: 'square', cells: 'square' },
   Triangles: { edges: 'hex', cells: 'tri' },
@@ -10148,7 +10103,6 @@ for (const [word, tiling, surface, { shape = word, a = `a ${shape.toLowerCase()}
   const nets = TURTLE_NETS[tiling],
     words = TILING_WORDS[tiling] ?? tiling.toLowerCase(),
     at = (side) => variantName('Walk', word, tiling, 'Turtle', side),
-    ant = variantName('Ant', word, tiling, null, 'cells'),
     life = Object.keys(VARIANTS).find((v) => NAV[v]?.[0] === 'Life' && VARIANTS[v].surface === surface);
   for (const side of Object.keys(nets)) {
     VARIANTS[at(side)] = {
@@ -10160,7 +10114,6 @@ for (const [word, tiling, surface, { shape = word, a = `a ${shape.toLowerCase()}
       where: side === 'edges' ? `along the edges of the ${words} of ${a}` : `on the ${words} of ${a}`,
       tail: tail ?? (side === 'edges' ? ' (at a corner of the solid, the nearest edge)' : ''),
       label: shape, // (its name: its base the mesh's, see its getter)
-      ...(side === 'cells' && VARIANTS[ant] && { ant }),
     };
     VARIANT_ICONS[at(side)] = VARIANT_ICONS[life];
     NAV[at(side)] = ['Walk', 'Surfaces', shape, 'Turtle', side];
@@ -12885,14 +12838,11 @@ const ANTS = {
   antSquaresCells: { walk: 'walkSquaresTurtleCells' },
   antTrianglesCells: { walk: 'walkTrianglesTurtleCells' },
   antHexCells: { walk: 'walkHexTurtleCells' },
-  antIcosahedronHexCells: { walk: 'walkIcosahedronHexTurtleCells' },
-  antIcosahedronTrianglesCells: { walk: 'walkIcosahedronTrianglesTurtleCells' },
-  antCubeSquaresCells: { walk: 'walkCubeSquaresTurtleCells' },
   antCairoCells: { walk: 'walkCairoTurtleCells' },
 };
 // on every surface where a walk goes on cells (see GRIDS.md, step 2: an ant's rule): on the cells of its walk, as the cube's, its
 // turns the walk's, its rules the one list's (see RULES; its place in the menus: the walk's surface and tiling), named as it
-// (walkTorusKitesTurtleCells: antTorusKitesCells); those of ANTS apart (the plane's, the sphere's and the cube's, of their own)
+// (walkTorusKitesTurtleCells: antTorusKitesCells); those of ANTS apart (the plane's, of their own)
 const SURFACE_ANTS = Object.fromEntries(
   Object.keys(VARIANTS)
     .filter(

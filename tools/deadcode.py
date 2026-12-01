@@ -18,7 +18,7 @@ root = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.
 repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 read = lambda *p: open(os.path.join(*p), encoding='utf-8').read()
 main_src, css_src, html_src = (read(root, f) for f in ('main.js', 'style.css', 'index.html'))
-others = uncommented(read(repo, 'tools/check.js'))  # (the generated data, emoji.js, punks.js…, read nothing of the app: their words not names)
+others = uncommented(read(repo, 'tools/check.js')) + uncommented(read(root, 'debug.js'))  # (the debug panel's script reads the app's names too, since v0.5.1055; the generated data, emoji.js, punks.js…, read nothing of the app: their words not names)
 
 WORD = re.compile(r'(?:(?<=\.\.\.)|(?<![\w$.]))([A-Za-z_$][\w$]*)')  # (a name, not a property: x.name; ...name is one)
 DECL = re.compile(r'^(?:async )?(?:function\*? |const |let |var |class )([A-Za-z_$][\w$]*)')

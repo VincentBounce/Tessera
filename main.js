@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1106';
+const VERSION = '0.5.1107';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -4386,48 +4386,6 @@ const VARIANTS = {
   //               rule: 'along the edges of an icosahedron of triangles: <b>0</b> front left, <b>1</b> front right (at a corner of the solid, the nearest edge)' },
   // icosaGrid3: { base: 3, surface: 'icosa', edges: true, turns: [60, 0, -60],
   //               rule: 'along the edges of an icosahedron of triangles: <b>0</b> front left, <b>1</b> forward, <b>2</b> front right (at a corner of the solid, the nearest edge)' },
-  // a reversible automaton: the grid in 2 × 2 blocks, shifted by one each generation (Margolus's), each block by its rule
-  rewindSquares: {
-    base: 2,
-    lattice: 'square',
-    life: true,
-    plane: 'square',
-    margolus: true,
-    where: "a grid of squares in blocks of 4 round a corner, a corner and the one across a square in turn (Margolus's)",
-  },
-  rewindTriangles: {
-    base: 2,
-    lattice: 'tri',
-    life: true,
-    plane: 'tri',
-    margolus: true,
-    where: 'a grid of triangles in blocks of 6 (hexagons) round a corner, 3 sets of corners in turn',
-  },
-  rewindHex: {
-    base: 2,
-    lattice: 'hex',
-    life: true,
-    plane: 'hex',
-    margolus: true,
-    where: 'a grid of hexagons in blocks of 3 round a corner, 2 sets of corners in turn',
-  },
-  rewindCairo: {
-    base: 2,
-    lattice: 'cairo',
-    life: true,
-    plane: 'cairo',
-    margolus: true,
-    where: 'a grid of Cairo pentagons in blocks of 4 round a corner, its 2 kinds of corners in turn',
-  },
-  rewindTetrakis: {
-    base: 2,
-    lattice: 'tetrakis',
-    life: true,
-    plane: 'tetrakis',
-    margolus: true,
-    where:
-      'a grid of triangles in squares of 4, each triangle first swapped with the one across its outer side (the isometric von Neumann neighbourhood, stellated)',
-  },
   walkCubesTurtleEdges: {
     label: 'Cubes (along the grid, by a rule)',
     lattice: 'cube',
@@ -9302,11 +9260,6 @@ const VARIANT_ICONS = {
   walkCubesDiagonalsCells: 'cube',
   walkDiamondPolymerEdges: 'tetrahedron',
   /* icosaGrid2: 'icosahedron', icosaGrid3: 'icosahedron', */
-  rewindSquares: 'grid',
-  rewindTriangles: 'triangle',
-  rewindHex: 'hexagon',
-  rewindCairo: 'pentagons',
-  rewindTetrakis: 'tetrakis',
   walkSquaresSpiral: 'spiral',
   walkTrianglesSpiral: 'triSpiral',
   walkHexSpiral: 'hexSpiral',
@@ -9350,11 +9303,6 @@ const NAV = {
   antTrianglesEdges: ['Ant', '2D', 'Triangles', 'Ant', 'edges'], // (the worm: the triangles' ant along their edges, see its Edges tab)
   antHexCells: ['Ant', '2D', 'Hexagons', 'Ant', 'cells'],
   antCairoCells: ['Ant', '2D', 'Cairo', 'Ant', 'cells'],
-  rewindSquares: ['Rewind', '2D', 'Squares', 'Blocks', ''],
-  rewindTriangles: ['Rewind', '2D', 'Triangles', 'Blocks', ''],
-  rewindHex: ['Rewind', '2D', 'Hexagons', 'Blocks', ''],
-  rewindCairo: ['Rewind', '2D', 'Cairo', 'Blocks', ''],
-  rewindTetrakis: ['Rewind', '2D', 'Tetrakis', 'Blocks', ''],
 };
 // The grids of Life's said here, each once: its key, its menu's space and shape, its icon, its fields (see lifeGrid); the
 // others made from their families' declarations below (the tilings and their folds, the solids, the rosettes)
@@ -15247,7 +15195,8 @@ for (const k of Object.keys(ROSETTE_SPHERES)) {
 // Cairo right after Squares, Hexagons before Triangles (right after Kites where they are), Tetrakis after Hexagons, the Klein bottle after the Möbius strip, the
 // The modes made on Life's grids, each by a rule of what the grid is (see GRIDS.md, step 2), never a list: Explore on every
 // one, its cells coloured once (see exploreLevels); Rewind on a sheet's tiling with blocks (BLOCKS_OF: their kind, so many
-// cells a block, see meshBlocks), 3 squares round it (see ringColours), its start on the middle one; Replicators, Langton's
+// cells a block, see meshBlocks; on the plane too, its blocks Margolus's), 3 squares round it (see ringColours), its start on
+// the middle one; Replicators, Langton's
 // loops (see parseLoops), on squares the same way round (no Möbius strip nor Klein bottle: their squares flipped; nor the
 // sponge: its pieces narrower than a loop). Each as Life's there with its own fields, in Life's family beside it; those a
 // rule allows and not taken in yet apart (NOT_YET, see GRIDS.md): Rewind on the Möbius strips and Klein bottles of hexagons and
@@ -15266,11 +15215,11 @@ const ON_LIFE_GRIDS = [
   [
     'Rewind',
     'Blocks',
-    (life, n) => SHEETS.slice(0, 3).includes(n[2]) && !!BLOCKS_OF[tilingNameOf(life)],
+    (life, n) => (SHEETS.slice(0, 3).includes(n[2]) || !!VARIANTS[life].plane) && !!BLOCKS_OF[tilingNameOf(life)],
     (life) => ({
       margolus: true,
       blocks: BLOCKS_OF[tilingNameOf(life)][0],
-      where: `${VARIANTS[life].where.split(' (')[0]} in blocks of ${BLOCKS_OF[tilingNameOf(life)][1]} round a corner, as the plane's, 3 squares round it, its start on the middle one`,
+      where: `${VARIANTS[life].where.split(' (')[0]} in blocks of ${BLOCKS_OF[tilingNameOf(life)][1]} round a corner${VARIANTS[life].plane ? '' : ", as the plane's, 3 squares round it, its start on the middle one"}`,
     }),
   ],
   [

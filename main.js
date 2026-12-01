@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1094';
+const VERSION = '0.5.1095';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9775,6 +9775,16 @@ const NAV = {
 };
 // The grids of Life's said here, each once: its key, its menu's space and shape, its icon, its fields (see lifeGrid); the
 // others made from their families' declarations below (the tilings and their folds, the solids, the rosettes)
+// Boy's surface's grids, each a solid's whose centre turns it onto itself (see boyMesh), one line each: its tiling (its
+// variants' word), its solid, its tab's picture and name, its Life's icon, its solid's tiles, the solid it is walked as (its
+// walks along the edges and on cells, see twinWalks; none: on cells only, as the kites)
+const BOY_GRIDS = [
+  ['Squares', 'cube', 'tilesSq', 'Squares', 'cube', "a cube's squares", 'Cube'],
+  ['Triangles', 'icosa', 'tilesTri', 'Triangles', 'icosahedron', "an icosahedron's triangles", 'Icosahedron'],
+  ['Hex', 'hexsphere', 'tilesHex', 'Hexagons', 'hexagon', 'a sphere of hexagons (and its 12 pentagons)', 'Icosahedron'],
+  ['Kites', 'icosaKite', 'kites', 'Kites', 'icosahedron', "an icosahedron's kites (each triangle cut in 3)", null],
+];
+const BOY_BASES = Object.fromEntries(BOY_GRIDS.map(([tiling, base]) => [`boy${tiling}`, base])); // (its surfaces' solids)
 const LIFE_GRIDS = [
   [
     'lifeKites',
@@ -10334,16 +10344,12 @@ const LIFE_GRIDS = [
       where: 'a globe: squares between its parallels and meridians, one cell round each pole',
     },
   ],
-  ...[
-    ['Squares', 'boyCube', 'cube', "a cube's squares"],
-    ['Triangles', 'boyIcosa', 'icosahedron', "an icosahedron's triangles"],
-    ['Hex', 'boyHex', 'hexagon', "a sphere of hexagons' hexagons (and its pentagons)"],
-  ].map(([name, surface, icon, of]) => [
-    `lifeBoysSurface${name}`, // (its key its link's words, see variantWords)
+  ...BOY_GRIDS.map(([tiling, , , , icon, of]) => [
+    `lifeBoysSurface${tiling}`, // (its key its link's words, see variantWords)
     'Surfaces',
     "Boy's surface",
     icon,
-    { surface, where: `Boy's surface (the projective plane): ${of}, each glued to its opposite` },
+    { surface: `boy${tiling}`, where: `Boy's surface (the projective plane): ${of}, each glued to its opposite` },
   ]),
 ];
 // A grid of Life's, said once: its variant (base 2: a cell alive or dead), its place in the menu, its icon
@@ -10504,12 +10510,8 @@ for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
   });
 }
 // Boy's surfaces walked as their solids'
-for (const [surface, tiling, like] of [
-  ['boyCube', 'Squares', 'Cube'],
-  ['boyIcosa', 'Triangles', 'Icosahedron'],
-  ['boyHex', 'Hex', 'Icosahedron'],
-])
-  twinWalks("Boy's surface", tiling, surface, like, VARIANT_ICONS[variantName('Life', "Boy's surface", tiling)]);
+for (const [tiling, , , , , , like] of BOY_GRIDS.filter((r) => r[6]))
+  twinWalks("Boy's surface", tiling, `boy${tiling}`, like, VARIANT_ICONS[variantName('Life', "Boy's surface", tiling)]);
 // the carved cubes' squares walked as the cube's (measured 2026-11-17: their hollow corners of 5 and 6 edges walked; their start
 // corners the cube's, see cubeSolid)
 for (const k of ['pits', 'bumps', 'frame', 'menger'])
@@ -10534,6 +10536,7 @@ for (const [shape, tiling, surface] of [
   ['Dodecahedron', 'Kites', 'dodecaKite'],
   ['Stella octangula', 'Kites', 'stellaKite'],
   ['Dodecahedron', 'Penrose', 'penroseSphere'],
+  ...BOY_GRIDS.filter((r) => !r[6]).map(([tiling]) => ["Boy's surface", tiling, `boy${tiling}`]),
 ]) {
   const w = variantName('Walk', shape, tiling, 'Turtle', 'cells'),
     where = `on ${VARIANTS[variantName('Life', shape, tiling)].where}`,
@@ -10933,17 +10936,15 @@ const FAMILIES = [
   // Boy's surface, a tab a solid it is made from (see BOY_BASES)
   {
     name: "Boy's surface",
-    variants: ['Squares', 'Triangles', 'Hex'].map((t) => [
-      `walkBoysSurface${t}TurtleEdges`,
-      `walkBoysSurface${t}TurtleCells`,
-      `lifeBoysSurface${t}`,
-    ]),
+    variants: BOY_GRIDS.map(([tiling]) => Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === `boy${tiling}`)),
     tab: 0,
-    tabs: [
-      [0, false, 'tilesSq', 'Squares', "A cube's squares, each glued to its opposite"],
-      [1, false, 'tilesTri', 'Triangles', "An icosahedron's triangles, each glued to its opposite"],
-      [2, false, 'tilesHex', 'Hexagons', 'A sphere of hexagons (and its 12 pentagons), each glued to its opposite'],
-    ],
+    tabs: BOY_GRIDS.map(([, , pic, name, , of], k) => [
+      k,
+      false,
+      pic,
+      name,
+      `${capitalised(of)}, each glued to its opposite`,
+    ]),
   },
   // the hull solids cut again (see HULL_CUTS): their own cells, then each cut, a tab each (Life only)
   ...Object.entries(HULL_SOLIDS)
@@ -11610,7 +11611,9 @@ const ruleWhyNot = (v, source) => {
 };
 // whether a rules list has a card for the rule in use (else it is your own: Custom rule)
 const ruleKnown = (R) => R.cards.some((c) => c.rule === R.now);
-const capitalised = (t) => t.replace(/^./, (c) => c.toUpperCase());
+function capitalised(t) {
+  return t.replace(/^./, (c) => c.toUpperCase());
+} // (a function: read before its line, by the menu's families)
 // a walk's or a creature's rule in use, as How it works titles it: its card's name (Custom rule: none has it) and the rule, as
 // Life's (Life B3/S23); a walk with no rules, its own name
 const ruleTitleOf = (w) => {
@@ -17984,7 +17987,6 @@ function hexSolidMesh(solid, f) {
  * (see finishMesh). In space, Boy's surface (Apéry's: a point and its opposite one point, its triple point in
  * the middle), one-sided, crossing itself. */
 // its surfaces, each on a solid whose centre turns it onto itself
-const BOY_BASES = { boyCube: 'cube', boyIcosa: 'icosa', boyHex: 'hexsphere' };
 // Boy's surface at a point of the unit sphere: Apéry's (1986, as mathcurve.com draws it), even in x, y, z (a point and its
 // opposite one point), its three-fold axis (1, 1, 1) its third coordinate, laid in its solid round that axis (BOY_FRAME), as its
 // flat form's half (see upHalf) and its first start (see boyMesh): one centre, a corner of the solid, Shape's morph turning round it
@@ -39773,7 +39775,7 @@ const PATTERN_AREA = 2;
 // once, if more than SWEET_OCEAN of it: its continents made, the surface not flooded yet), or the step its Area fills
 // SWEET_HALF of the surface if sooner; null with neither. (The half added 2026-12-01 for Torus, Möbius, Klein and Boy: a
 // loop can go round them closing nothing, so the walk closes them off in small parts, none past SWEET_OCEAN, or one past it
-// by a few tiles, late: no sweet spot, or a step like any other, as late as 73 % filled; the half gives one on each.) On a
+// by a few tiles, late: no sweet spot, or a step like any other, as late as 73 % filled; the half gives one on most, not on Torus of hexagons with π.) On a
 // surface's cells (none closed off): the step it has visited SWEET_HALF of them, null before
 const SWEET_OCEAN = 0.1,
   SWEET_HALF = 0.5;

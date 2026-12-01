@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1120';
+const VERSION = '0.5.1121';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9883,6 +9883,10 @@ function lifeGrid(w, space, shape, icon, fields) {
   if (icon) VARIANT_ICONS[w] = icon;
 }
 for (const [w, space, shape, icon, fields] of LIFE_GRIDS) lifeGrid(w, space, shape, icon, fields);
+// a grid as declared (see lifeGrid): the first whose fields and menu place pass test; the other modes' grids inherit from it
+function declaredGrid(test) {
+  return Object.keys(NAV).find((v) => NAV[v][0] === 'Life' && test(VARIANTS[v], NAV[v]));
+}
 // the tilings' Life on the plane (see TILINGS): their variants, after the hats
 const linkWord = (name) =>
   name
@@ -9968,7 +9972,7 @@ for (const [k, S] of Object.entries(HULL_SOLIDS)) {
 // the pinwheel's Life on the solids and the rings (see pinwheelSolidMesh, pinwheelSheet): its surface's name and icon (its
 // Life's: Explore's beside it no other)
 for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
-  const base = Object.keys(VARIANTS).find((w) => VARIANTS[w].life && VARIANTS[w].surface === k && NAV[w][0] === 'Life'),
+  const base = declaredGrid((m) => m.surface === k),
     name = NAV[base][2];
   lifeGrid(variantName('Life', name, 'Pinwheel'), 'Surfaces', name, VARIANT_ICONS[base], {
     surface: `${k}Pinwheel`,
@@ -10028,7 +10032,7 @@ for (const [word, tiling, surface, { shape = word, initial } = {}] of [
 ]) {
   const nets = TURTLE_NETS[tiling],
     at = (side) => variantName('Walk', word, tiling, 'Turtle', side),
-    life = Object.keys(VARIANTS).find((v) => NAV[v]?.[0] === 'Life' && VARIANTS[v].surface === surface);
+    life = declaredGrid((m) => m.surface === surface);
   for (const side of Object.keys(nets)) {
     VARIANTS[at(side)] = {
       [side]: true,
@@ -10530,10 +10534,8 @@ for (const Fo of Object.values(FOLDS))
 // the pinwheel's surfaces (see pinwheelSolidMesh, pinwheelSheet): a tab after their surface's own in its Life menu, the
 // torus's turned too (by 45°, see TURNED)
 for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
-  const w = Object.keys(VARIANTS).find((v) => VARIANTS[v].surface === `${k}Pinwheel`),
-    F = FAMILIES.find((F) =>
-      F.variants.some((vs) => vs.some((v) => VARIANTS[v]?.life && VARIANTS[v].surface === k && NAV[v][0] === 'Life')),
-    );
+  const w = declaredGrid((m) => m.surface === `${k}Pinwheel`),
+    F = FAMILIES.find((F) => F.variants.flat().includes(declaredGrid((m) => m.surface === k)));
   F.tabs.push([
     F.variants.length,
     false,
@@ -15226,7 +15228,7 @@ for (const [life, n] of Object.entries(NAV))
 // the plane's turtles' words their Life grid's: along its lines, or from cell to cell
 for (const [w, n] of Object.entries(NAV))
   if (n[0] === 'Walk' && n[1] === '2D' && n[3] === 'Turtle') {
-    const life = Object.keys(NAV).find((v) => NAV[v][0] === 'Life' && !!VARIANTS[v].plane && NAV[v][2] === n[2]);
+    const life = declaredGrid((m, at) => !!m.plane && at[2] === n[2]);
     VARIANTS[w].where = `${VARIANTS[w].lines ? 'along the lines of' : 'from cell to cell of'} ${VARIANTS[life].where}`;
   }
 // Sphere before the Tetrahedron
@@ -19034,8 +19036,7 @@ const surfaceCells = (kind) =>
     const own = BOY_BASES[kind] ?? Object.keys(TURNED).find((k) => TURNED[k] === kind) ?? kind, // (Boy's surface: its solid's cells)
       w = Object.keys(VARIANTS).find((v) => VARIANTS[v].surface === own && familyOf(v)),
       tab = w && tilingNameOf(w),
-      flat =
-        tab && Object.keys(NAV).find((v) => NAV[v][0] === 'Life' && NAV[v][1].startsWith('2D') && NAV[v][2] === tab);
+      flat = tab && declaredGrid((m, at) => at[1].startsWith('2D') && at[2] === tab);
     return flat ? VARIANTS[flat].plane : 'square';
   })());
 // Boy's surface on each solid whose centre turns it onto itself (see boyMesh): half its tiles, at its sizes

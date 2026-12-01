@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1096';
+const VERSION = '0.5.1097';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -4459,41 +4459,6 @@ const VARIANTS = {
     net: 'hex',
     where: 'on a torus of hexagons',
   },
-  walkMobiusStripSquaresTurtleCells: {
-    label: 'Möbius strip — base 3 (left / forward / right)',
-    cells: true,
-    twin: 'walkMobiusStripSquaresTurtleEdges',
-    surface: 'mobius',
-    net: 'square',
-    where: 'on a Möbius strip of squares',
-    tail: ' (over its edge, onto the face behind)',
-  },
-  walkMobiusStripHexTurtleCells: {
-    label: 'Möbius strip of hexagons — base 5 (5 relative turns)',
-    cells: true,
-    twin: 'walkMobiusStripHexTurtleEdges',
-    surface: 'mobiusHex',
-    net: 'hex',
-    where: 'on a Möbius strip of hexagons',
-    tail: ' (over its edge, onto the face behind)',
-  },
-  walkMobiusStripCairoTurtleCells: {
-    label: 'Möbius strip of Cairo pentagons — base 4 (4 edges out)',
-    cells: true,
-    surface: 'mobiusCairo',
-    net: 'cairo',
-    where: 'on a Möbius strip of Cairo pentagons',
-    tail: ' (over its edge, onto the face behind)',
-  },
-  walkMobiusStripTrianglesTurtleCells: {
-    label: 'Möbius strip of triangles — base 2 (left / right)',
-    cells: true,
-    twin: 'walkMobiusStripTrianglesTurtleEdges',
-    surface: 'mobiusTri',
-    net: 'tri',
-    where: 'on a Möbius strip of triangles',
-    tail: ' (over its edge, onto the face behind)',
-  },
   walkCubeSquaresTurtleCells: {
     label: 'Cube — base 3 (left / forward / right)',
     cells: true,
@@ -4576,33 +4541,6 @@ const VARIANTS = {
     initial: 48,
     net: 'tri',
     where: 'along the edges of a torus of hexagons',
-  },
-  walkMobiusStripSquaresTurtleEdges: {
-    label: 'Möbius strip — base 3 (left / forward / right)',
-    twin: 'walkMobiusStripSquaresTurtleCells',
-    surface: 'mobius',
-    edges: true,
-    net: 'square',
-    where: 'along the edges of a Möbius strip of squares',
-    tail: ' (over its edge, onto the face behind)',
-  },
-  walkMobiusStripHexTurtleEdges: {
-    label: 'Möbius strip of hexagons — base 2 (left / right)',
-    twin: 'walkMobiusStripHexTurtleCells',
-    surface: 'mobiusHex',
-    edges: true,
-    net: 'tri',
-    where: 'along the edges of a Möbius strip of hexagons',
-    tail: ' (over its edge, onto the face behind)',
-  },
-  walkMobiusStripTrianglesTurtleEdges: {
-    label: 'Möbius strip of triangles — base 5 (5 relative turns)',
-    twin: 'walkMobiusStripTrianglesTurtleCells',
-    surface: 'mobiusTri',
-    edges: true,
-    net: 'hex',
-    where: 'along the edges of a Möbius strip of triangles',
-    tail: ' (over its edge, onto the face behind)',
   },
   walkCubeSquaresTurtleEdges: {
     label: 'Cube — base 3 (left / forward / right)',
@@ -9597,12 +9535,6 @@ const VARIANT_ICONS = {
   walkTorusTrianglesTurtleCells: 'torus',
   walkTorusHexTurtleCells: 'torus',
   walkCubeSquaresTurtleCells: 'cube',
-  walkMobiusStripSquaresTurtleCells: 'mobius',
-  walkMobiusStripSquaresTurtleEdges: 'mobius',
-  walkMobiusStripHexTurtleEdges: 'mobius',
-  walkMobiusStripHexTurtleCells: 'mobius',
-  walkMobiusStripTrianglesTurtleEdges: 'mobius',
-  walkMobiusStripTrianglesTurtleCells: 'mobius',
   walkTetrahedronTrianglesTurtleCells: 'tetrahedron',
   walkOctahedronTrianglesTurtleCells: 'octahedron',
   walkStellaOctangulaTrianglesTurtleCells: 'stella',
@@ -9625,7 +9557,6 @@ const VARIANT_ICONS = {
   rewindCairo: 'pentagons',
   rewindTetrakis: 'tetrakis',
   walkTorusCairoTurtleCells: 'torus',
-  walkMobiusStripCairoTurtleCells: 'mobius',
   walkSquaresSpiral: 'spiral',
   walkTrianglesSpiral: 'triSpiral',
   walkHexSpiral: 'hexSpiral',
@@ -9672,12 +9603,6 @@ const NAV = {
   walkTorusHexTurtleCells: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'cells'],
   walkTorusTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'edges'],
   walkTorusTrianglesTurtleCells: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'cells'],
-  walkMobiusStripSquaresTurtleEdges: ['Walk', 'Surfaces', 'Möbius strip', 'Turtle', 'edges'],
-  walkMobiusStripSquaresTurtleCells: ['Walk', 'Surfaces', 'Möbius strip', 'Turtle', 'cells'],
-  walkMobiusStripHexTurtleEdges: ['Walk', 'Surfaces', 'Möbius strip', 'Turtle', 'edges'],
-  walkMobiusStripHexTurtleCells: ['Walk', 'Surfaces', 'Möbius strip', 'Turtle', 'cells'],
-  walkMobiusStripTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Möbius strip', 'Turtle', 'edges'],
-  walkMobiusStripTrianglesTurtleCells: ['Walk', 'Surfaces', 'Möbius strip', 'Turtle', 'cells'],
   walkTetrahedronTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Tetrahedron', 'Turtle', 'edges'],
   walkTetrahedronTrianglesTurtleCells: ['Walk', 'Surfaces', 'Tetrahedron', 'Turtle', 'cells'],
   walkOctahedronTrianglesTurtleEdges: ['Walk', 'Surfaces', 'Octahedron', 'Turtle', 'edges'],
@@ -9704,7 +9629,6 @@ const NAV = {
   rewindCairo: ['Rewind', '2D', 'Cairo', 'Blocks', ''],
   rewindTetrakis: ['Rewind', '2D', 'Tetrakis', 'Blocks', ''],
   walkTorusCairoTurtleCells: ['Walk', 'Surfaces', 'Torus', 'Turtle', 'cells'],
-  walkMobiusStripCairoTurtleCells: ['Walk', 'Surfaces', 'Möbius strip', 'Turtle', 'cells'],
 };
 // The grids of Life's said here, each once: its key, its menu's space and shape, its icon, its fields (see lifeGrid); the
 // others made from their families' declarations below (the tilings and their folds, the solids, the rosettes)
@@ -10455,23 +10379,29 @@ for (const k of ['pits', 'bumps', 'frame', 'menger'])
     'Cube',
     VARIANT_ICONS[variantName('Life', TETRAKIS_SOLIDS[k], 'Squares')],
   );
-// a Klein bottle's walks (its neck through its side, opening into its bottom): its torus's, on the bottle (their base,
-// commands and words; the kites' below, as every surface's)
-for (const w of Object.keys(VARIANTS).filter(
+// a Klein bottle's walks (its neck through its side, opening into its bottom) and a Möbius strip's (over its edge): the
+// torus's, on the bottle or the strip (their base, commands and words; the kites' below, as every surface's)
+const torusWalks = Object.keys(VARIANTS).filter(
   (v) => NAV[v]?.[0] === 'Walk' && VARIANTS[v].surface?.startsWith('torus'),
-)) {
-  const { initial, twin, ...torus } = VARIANTS[w],
-    k = w.replace('Torus', 'KleinBottle');
-  VARIANTS[k] = {
-    ...torus,
-    ...(twin && { twin: twin.replace('Torus', 'KleinBottle') }),
-    surface: torus.surface.replace('torus', 'klein'),
-    label: torus.label.replace(/^\S+ torus/, 'Klein bottle'),
-    where: torus.where.replace('a torus', 'a Klein bottle'),
-  };
-  VARIANT_ICONS[k] = 'klein';
-  NAV[k] = ['Walk', 'Surfaces', 'Klein bottle', 'Turtle', NAV[w][4]];
-}
+);
+for (const [fold, name, word, tail] of [
+  ['klein', 'Klein bottle', 'KleinBottle', ''],
+  ['mobius', 'Möbius strip', 'MobiusStrip', ' (over its edge, onto the face behind)'],
+])
+  for (const w of torusWalks) {
+    const { initial, twin, ...torus } = VARIANTS[w],
+      at = (v) => v.replace('Torus', word);
+    VARIANTS[at(w)] = {
+      ...torus,
+      ...(twin && { twin: at(twin) }),
+      surface: torus.surface.replace('torus', fold),
+      label: torus.label.replace(/^\S+ torus/, name),
+      where: torus.where.replace('a torus', `a ${name}`),
+      tail,
+    };
+    VARIANT_ICONS[at(w)] = fold;
+    NAV[at(w)] = ['Walk', 'Surfaces', name, 'Turtle', NAV[w][4]];
+  }
 // the quadrilaterals' turtle on their cells, as the cube's (4 sides: 3 a digit, left, on or right, on: out by the side across):
 // every surface's kites (the sphere's, the torus's, Möbius strip's, Klein bottle's, tetrahedron's, octahedron's, dodecahedron's
 // and stella's: measured 2026-11-17, every step to a cell beside, see GRIDS.md), Penrose's rhombi; on cells only (their corners
@@ -10869,13 +10799,10 @@ const FAMILIES = [
     ['walkTorusCairoTurtleCells', 'lifeTorusCairo'],
     ['walkTorusKitesTurtleCells', 'lifeTorusKites'],
   ]),
-  baseFamily('mobius', [
-    ['walkMobiusStripSquaresTurtleEdges', 'walkMobiusStripSquaresTurtleCells', 'lifeMobiusStripSquares'],
-    ['walkMobiusStripHexTurtleEdges', 'walkMobiusStripHexTurtleCells', 'lifeMobiusStripHex'],
-    ['walkMobiusStripTrianglesTurtleEdges', 'walkMobiusStripTrianglesTurtleCells', 'lifeMobiusStripTriangles'],
-    ['walkMobiusStripCairoTurtleCells', 'lifeMobiusStripCairo'],
-    ['walkMobiusStripKitesTurtleCells', 'lifeMobiusStripKites'],
-  ]),
+  baseFamily(
+    'mobius',
+    BASE_GRIDS.map(([, part]) => Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === `mobius${part}`)),
+  ), // (a tab each of its grids, their variants by their surface)
   baseFamily(
     'klein',
     BASE_GRIDS.map(([, part]) => Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === `klein${part}`)),

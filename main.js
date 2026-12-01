@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1109';
+const VERSION = '0.5.1110';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9995,40 +9995,29 @@ const TURTLE_NETS = {
   Kites: { cells: 'square' },
   Penrose: { cells: 'square' },
 };
-const TILING_WORDS = { Hex: 'hexagons', Cairo: 'Cairo pentagons', Penrose: 'Penrose rhombi' };
-for (const [word, tiling, surface, { shape = word, a = `a ${shape.toLowerCase()}`, initial, tail } = {}] of [
+for (const [word, tiling, surface, { shape = word, initial } = {}] of [
   ['Cube', 'Squares', 'cube', { initial: 48 }],
   ['Tetrahedron', 'Triangles', 'tetra', { initial: 48 }],
-  ['Octahedron', 'Triangles', 'octa', { initial: 48, a: 'an octahedron' }],
+  ['Octahedron', 'Triangles', 'octa', { initial: 48 }],
   ['Stella octangula', 'Triangles', 'stella'],
   ['Dodecahedron', 'Triangles', 'dodeca'],
-  ['Icosahedron', 'Triangles', 'icosa', { shape: 'Sphere', a: 'an icosahedron' }],
-  ['Icosahedron', 'Hex', 'hexsphere', { shape: 'Sphere', a: 'an icosahedron' }],
-  ['Sphere', 'Kites', 'icosaKite', { a: 'an icosahedron' }],
+  ['Icosahedron', 'Triangles', 'icosa', { shape: 'Sphere' }],
+  ['Icosahedron', 'Hex', 'hexsphere', { shape: 'Sphere' }],
+  ['Sphere', 'Kites', 'icosaKite'],
   ['Tetrahedron', 'Kites', 'tetraKite'],
-  ['Octahedron', 'Kites', 'octaKite', { a: 'an octahedron' }],
+  ['Octahedron', 'Kites', 'octaKite'],
   ['Dodecahedron', 'Kites', 'dodecaKite'],
   ['Stella octangula', 'Kites', 'stellaKite'],
   ['Dodecahedron', 'Penrose', 'penroseSphere'],
-  ...Object.entries(HEX_SOLIDS).map(([k, { a, name }]) => [name, 'Hexagons', `${k}Hex`, { a }]),
+  ...Object.entries(HEX_SOLIDS).map(([k, { name }]) => [name, 'Hexagons', `${k}Hex`]),
   ...Object.entries(HULL_SOLIDS)
     .filter(([, S]) => S.walks)
     .flatMap(([k, S]) => [
       [S.name, S.cells, k, { initial: 48 }],
       [S.name, HULL_CUTS.halves.name, `${k}${HULL_CUTS.halves.name}`, { initial: 48 }],
     ]),
-  ...['pits', 'bumps', 'frame', 'menger'].map((k) => [
-    TETRAKIS_SOLIDS[k],
-    'Squares',
-    k,
-    { initial: 48, a: `a cube (${TETRAKIS_SOLIDS[k]})` },
-  ]),
-  ...BOY_GRIDS.map(([tiling, , , , , , initial]) => [
-    "Boy's surface",
-    tiling,
-    `boy${tiling}`,
-    { a: "a Boy's surface", initial },
-  ]),
+  ...['pits', 'bumps', 'frame', 'menger'].map((k) => [TETRAKIS_SOLIDS[k], 'Squares', k, { initial: 48 }]),
+  ...BOY_GRIDS.map(([tiling, , , , , , initial]) => ["Boy's surface", tiling, `boy${tiling}`, { initial }]),
   ...Object.entries(FOLDS).flatMap(([fold, F]) =>
     [
       ['Squares', ''],
@@ -10040,16 +10029,11 @@ for (const [word, tiling, surface, { shape = word, a = `a ${shape.toLowerCase()}
       F.name,
       tiling,
       `${fold}${part}`,
-      {
-        a: F.a,
-        initial: fold === 'torus' && part !== 'Kite' ? (part === 'Cairo' ? 32 : 48) : undefined,
-        tail: fold === 'mobius' ? ' (over its edge, onto the face behind)' : '',
-      },
+      { initial: fold === 'torus' && part !== 'Kite' ? (part === 'Cairo' ? 32 : 48) : undefined },
     ]),
   ),
 ]) {
   const nets = TURTLE_NETS[tiling],
-    words = TILING_WORDS[tiling] ?? tiling.toLowerCase(),
     at = (side) => variantName('Walk', word, tiling, 'Turtle', side),
     life = Object.keys(VARIANTS).find((v) => NAV[v]?.[0] === 'Life' && VARIANTS[v].surface === surface);
   for (const side of Object.keys(nets)) {
@@ -10059,8 +10043,8 @@ for (const [word, tiling, surface, { shape = word, a = `a ${shape.toLowerCase()}
       ...(nets.edges && nets.cells && { twin: at(side === 'edges' ? 'cells' : 'edges') }),
       surface,
       ...(initial && { initial }),
-      where: side === 'edges' ? `along the edges of the ${words} of ${a}` : `on the ${words} of ${a}`,
-      tail: tail ?? (side === 'edges' ? ' (at a corner of the solid, the nearest edge)' : ''),
+      where: `${side === 'edges' ? 'along the edges of' : 'on'} ${VARIANTS[life].where}`, // (its Life grid's words)
+      tail: side === 'edges' ? ' (at a corner of the solid, the nearest edge)' : '',
       label: shape, // (its name: its base the mesh's, see its getter)
     };
     VARIANT_ICONS[at(side)] = VARIANT_ICONS[life];

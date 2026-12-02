@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1169';
+const VERSION = '0.5.1170';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -1500,11 +1500,11 @@ const PRESETS = {
     detail: 'in base 5',
     f: '61/59',
   },
+  // (no card: ⚄ Digits draws it in every tab, its words these, see numberDraws)
   random: {
-    group: 'Random and primes',
     sym: '🎲 ℝ',
     name: 'Random digits',
-    detail: 'digits drawn at random from a seed: its link gives them back',
+    detail: 'Drawn at random from a seed: its link gives them back',
     f: () => `random(${freshDraw()})`,
     draw: true,
   },
@@ -8699,7 +8699,7 @@ const NUMBER_TABS = [
   [
     'ℙ 🎲',
     ['Random and primes'],
-    'Digits or a prime drawn at random (a link giving the same draw again), Mersenne and primorial primes',
+    'A prime drawn at random (a link giving the same draw again), Mersenne and primorial primes',
   ],
 ]; // (name, its groups, its tooltip)
 // the tab shown (the first at the start), changed by a click on a tab, or by another number shown (numberShown) with a card:
@@ -8777,9 +8777,8 @@ function renderNumberPicker(active) {
           return b;
         }),
       );
-      // a drawn card's wide button under its group, the card picked (Random prime): another draw at each click; Random
-      // digits' none, ⚄ Digits in every tab (see numberDraws)
-      const draws = (ids.includes(active) && PRESETS[active].draw && active !== 'random' ? [active] : []).map((id) => {
+      // a drawn card's wide button under its group, the card picked (Random prime): another draw at each click
+      const draws = (ids.includes(active) && PRESETS[active].draw ? [active] : []).map((id) => {
         const b = document.createElement('button');
         b.className = 'wide';
         b.innerHTML = `${icon('dice')} ${PRESETS[id].name}`;
@@ -45408,14 +45407,14 @@ $('numberDraws').append(
     pic: icon('dice'),
     text: 'All',
     title:
-      'A number drawn: a card, a fraction or a root, a third of the time each. The cards: ℝ’s constants and sequences, and Random digits; the fractions p/q, q up to 999; the roots √n, n up to 9,999. Left out: γ, Catalan’s G and e^γ, slow (up to a second for 50,000 digits), and the primes, whose digits end in 0s',
+      'A number drawn: a card, a fraction or a root, a third of the time each. The cards: ℝ’s constants and sequences, and random digits (as ⚄ Digits draws them); the fractions p/q, q up to 999; the roots √n, n up to 9,999. Left out: γ, Catalan’s G and e^γ, slow (up to a second for 50,000 digits), and the primes, whose digits end in 0s',
   }),
   tile({
     id: 'drawDigits',
     row: true,
     pic: icon('dice'),
     text: 'Digits',
-    title: 'Drawn at random from a seed: its link gives them back',
+    title: PRESETS.random.detail,
   }),
 );
 const pickDrawn = (f) => {

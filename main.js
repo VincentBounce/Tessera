@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1153';
+const VERSION = '0.5.1154';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -5941,7 +5941,7 @@ function cameraFrom(yaw, pitch) {
 const CAMERA_START = cameraFrom(-0.6, 0.5);
 const camera = { ...CAMERA_START };
 let bounds3 = null; // 3D bounding box of points 0..stepShown
-let frameBox3 = null; // the box the 3D view was framed on last (see includeBox): its turns' and camera's centre, kept till the walk leaves its frame
+let frameBox3 = null; // the box the 3D view was framed on last (see includeBox): its turns' and camera's centre, framed again as the walk plays (see tick)
 
 const stage = $('stage');
 const layers = {
@@ -38157,16 +38157,9 @@ function advanceTo(target, until = Infinity) {
       bounds.maxX = Math.max(bounds.maxX, r);
     } // (Elementary's: its row's reach, see elementaryRows)
   }
-  const reachedEnd = target >= walk.n && stepShown < walk.n;
   if (target !== stepShown) statsDirty = true;
   stepShown = Math.max(stepShown, target);
   if (stepShown >= walk.n) play(false);
-  // the walk has just ended: auto-fit framed it with room to grow, so ease to the final frame,
-  // the one Fit view gives (surfaces follow the walker instead)
-  if (reachedEnd && !walk.surface && $('autoFit').checked) {
-    includeBox(true); // (framed again round all of it, as fitWhole: a 3D walk's camera too)
-    viewGoal = viewFor(bounds);
-  }
 }
 
 // a Game of Life that died out or froze: shown at the generation it ended
@@ -38288,7 +38281,7 @@ function showAll() {
 // its outline from the camera, D/√(D² − r²) times wider), as a surface is by its solid: the same
 // whichever way the walk turns, so turning it never zooms
 function includeBox(refit = false) {
-  // (refit: framed again, its centre the box's now: a fit, or the walk out of its frame)
+  // (refit: framed again, its centre the box's now: a fit, or the walk playing)
   if (!walk.is3d || walk.surface) return;
   if (refit || !frameBox3) {
     frameBox3 = bounds3.slice();
@@ -38380,8 +38373,7 @@ const viewRect = () => ({ x: viewLeft, y: viewTop, w: canvasWidth - viewLeft, h:
 const ZOOM_IN = 60,
   ZOOM_OUT = 10,
   ZOOM_CELLS = 3 / 2;
-const FIT_ROOM = 0.2;
-const BAR_HALF_WIDTH = 0.1; // (a 3D walk's line, its bars' half thickness: a cube's side 1, see gpuCubes)  // (a walk out of its frame: framed again with this share of its size more each side, room to grow: see tick)
+const BAR_HALF_WIDTH = 0.1; // (a 3D walk's line, its bars' half thickness: a cube's side 1, see gpuCubes)
 const zoomRange = () => {
   const fit = viewFor(bounds).scale,
     flat = !walk.is3d && !walk.surface;
@@ -38420,23 +38412,8 @@ function fitToBounds(b) {
   setView(viewFor(b));
 }
 
-// Does the walk go past the edges of view v (the current view, or where auto-fit is heading)? Within
-// the view's gap of them in 2D, where a fit leaves it (half a pixel: a fit's own rounding, see viewFor); a 3D
-// walk's frame (a sphere, see includeBox) turns: past them
-function boundsOffscreen(v = view) {
-  const m = walk.is3d ? -1 : VIEW_GAP - 0.5,
-    ox = v.ox ?? viewMiddleX() - v.cx * v.scale,
-    oy = v.oy ?? viewMiddleY() - v.cy * v.scale;
-  return (
-    ox + bounds.minX * v.scale < viewLeft + m ||
-    ox + bounds.maxX * v.scale > canvasWidth - m ||
-    oy + bounds.minY * v.scale < viewTop + m ||
-    oy + bounds.maxY * v.scale > canvasHeight - m
-  );
-}
-
-// Smooth auto-fit: when the walk leaves the screen, the view eases towards a new frame (about
-// 0.4 s, time constant 0.15 s) instead of jumping; the goal follows the walk if it keeps growing
+// Smooth auto-fit: while the walk plays, the view eases towards its frame (time constant 0.15 s), the goal following the
+// walk as it grows (see tick)
 let viewGoal = null;
 function easeView(dt) {
   if (!viewGoal) return;
@@ -44254,17 +44231,11 @@ function tick(now = performance.now()) {
     syncLink();
   } // (still: the link at the step shown, see getSetup's at)
   includeBox();
-  if (walk.n && !walk.surface && $('autoFit').checked && boundsOffscreen(viewGoal || view)) {
-    // FIT_ROOM to grow (a surface's frame is fixed)
-    includeBox(true); // (a 3D walk: framed again round its box now)
-    const mx = (bounds.maxX - bounds.minX) * FIT_ROOM,
-      my = (bounds.maxY - bounds.minY) * FIT_ROOM;
-    viewGoal = viewFor({
-      minX: bounds.minX - mx,
-      maxX: bounds.maxX + mx,
-      minY: bounds.minY - my,
-      maxY: bounds.maxY + my,
-    });
+  if (walk.n && !walk.surface && $('autoFit').checked && (playing || reversing || viewGoal)) {
+    // (playing, and till its frame is reached: the walk shown, its last steps too; still, the view left as it is; a surface's
+    // frame is fixed)
+    includeBox(true); // (a 3D walk: framed round its box now)
+    viewGoal = viewFor(bounds);
   }
   easeView(dt);
   if (walk.n && !walk.surface && !walk.plane) showZoom(); // (a walk: its fit grows with it)

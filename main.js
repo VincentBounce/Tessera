@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1138';
+const VERSION = '0.5.1139';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -27920,7 +27920,7 @@ function buildLifePlane(seq) {
     rule = parseRule('B3/S23');
   }
   $('lifeRule').value = ruleBody(rule.text); // the colours apart (see lifeTeams)
-  const nbr = planeNeighbours(kind, W, torus, rule.iso === 'hensel');
+  const nbr = rule.iso === 'hensel' ? planeNeighbours(kind, W, torus, true) : gridNeighbours(); // (the grid's, but Hensel's 8 round a square)
   startLife(seq, rule, n, {
     nbr,
     ring: rule.loops

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1168';
+const VERSION = '0.5.1169';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28462,8 +28462,14 @@ function showStartPanel() {
     $(`start${capitalised(start)}`).hidden = plane.start !== start;
   if (plane.start === 'patterns' && walk.life) renderPatternMenus(); // (its picks the grid built's: drawn again once built)
 }
-const PATTERNS_UNKNOWN =
-  'No pattern is known yet for this rule on this grid: pick another rule, or lay your own with Draw';
+// a colour's menu with nothing to pick: its words, and why (none known for the rule on the grid; none fits its part)
+const PATTERNS_NONE = [
+  [
+    'No known pattern',
+    'No pattern is known yet for this rule on this grid: pick another rule, or lay your own with Draw',
+  ],
+  ['No pattern fits', "The rule's patterns are too big for this colour's part: a bigger size, or fewer teams"],
+];
 // Start's Patterns: a menu a colour, the rule's patterns, those laid whole at its spot to pick (see patternChoices), the others
 // greyed; a pick laid at once, as Text's words (see laidPicks)
 function renderPatternMenus() {
@@ -28472,12 +28478,13 @@ function renderPatternMenus() {
   $('startPatterns').replaceChildren(
     ...choices.map((list, i) => {
       const menu = document.createElement('select');
-      if (!names.length) {
-        menu.add(new Option('No known pattern'));
+      if (!list.length) {
+        const [words, why] = PATTERNS_NONE[names.length ? 1 : 0];
+        menu.add(new Option(words));
         menu.disabled = true;
-        menu.dataset.greyed = PATTERNS_UNKNOWN;
+        menu.dataset.greyed = why; // (its words why, see tipOf)
         return menu;
-      } // (a rule with none known on this grid: its words, see tipOf)
+      }
       for (const name of names) {
         const option = new Option(wikiWords(name), name);
         option.disabled = list.firstOf(name) === undefined;

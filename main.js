@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1136';
+const VERSION = '0.5.1137';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -27965,12 +27965,13 @@ const STACK_ENDS = {
   loop: ['↻', 'Its loop gone round 5 times: more would draw the same'],
   full: ['᪣', `Its memory full: ${formatNumber(STACK_MOST)} cubes at most (drawn turning in 19 ms, 40 MB)`],
 }; // (᪣: a chip, its memory; not ▣, read as Stop)
-// its layers made generation by generation, each awaited (see lifeSettle): true once made, false if another took its place
+// its layers made generation by generation, each awaited (see lifeSettle); the layer to show once ready: its last one, made
+// now; 0, made already (kept: Begin's); null, another taking its place
 async function stackUp() {
   const L = walk.life,
     { W, row, n, xy } = walk.plane,
     K = L.colours;
-  if (stack?.L === L && stack.gens === lengthAsked() && stack.seed.every((v, t) => v === L.seed[t])) return true;
+  if (stack?.L === L && stack.gens === lengthAsked() && stack.seed.every((v, t) => v === L.seed[t])) return 0;
   stack = null; // (none drawn while it is made)
   walk.n = Infinity;
   stepShown = 0;
@@ -27981,7 +27982,7 @@ async function stackUp() {
   for (let g = 0; g < lengthAsked(); g++) {
     lifeTo(g);
     await lifeSettle();
-    if (walk.life !== L) return false;
+    if (walk.life !== L) return null;
     const a = L.alive; // (its states: 1 … K alive, of that colour; past them, dying)
     let alive = 0;
     for (let t = 0; t < n; t++) if (a[t] >= 1 && a[t] <= K) alive++;
@@ -28022,7 +28023,7 @@ async function stackUp() {
   walk.n = Math.max(0, h - 1);
   lifeReset();
   syncDigitsStepper(); // (its generations max, if it ended before)
-  return true;
+  return walk.n;
 }
 // its cubes' colours by the look: States in colours, each its colour; else the rainbow up, by its generation (time)
 function stackCubes(mode) {
@@ -38087,7 +38088,10 @@ function advanceTo(target, until = Infinity) {
   target = loopBack() ? target : Math.max(runStart(), looping() ? target : Math.min(runEnd(), target)); // (a loop known: on round it, or back round it)
   if (target !== stepShown) faced = false; // the walker moves: the camera follows it again (see faceWalk)
   if (walk.stacked) {
+    if (!stack) return; // (its cubes on their way, see stackUp)
     stepShown = Math.max(0, target);
+    const [x0, x1, y0, y1, z0] = stack.box;
+    bounds3 = [x0, x1, y0, y1, z0, z0 + stepShown]; // (its layers up to the one shown: its frame growing as they come, as a 3D walk's)
     statsDirty = true;
     if (stepShown >= walk.n) play(false);
     return;
@@ -38313,13 +38317,11 @@ function restart() {
     walk.is3d = walk.stacked;
     if (walk.is3d) {
       bounds3 = [-1, 1, -1, 1, -1, 1]; // (till its cubes are made)
-      stackUp().then((made) => {
-        if (!made) return;
-        stepShown = 0;
-        bounds3 = stack.box.slice();
+      stackUp().then((at) => {
+        if (at === null) return;
         setPerspective();
+        advanceTo(at); // (made now: its layers all, see buildWalk's end; kept: its start, Begin's)
         includeBox();
-        advanceTo(walk.n); // (its layers all, see buildWalk's end)
         faceWalk();
         if ($('autoFit').checked) fitWhole();
         needsFull = true;

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1139';
+const VERSION = '0.5.1140';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -29908,7 +29908,7 @@ const colourMissing = (K, rule = lifeRuleAsked()) => {
 // a choice among a few (Start's DUEL_CUTS, PIECES and START_PLACES: [words, title] each, see PART_CHOICES), its tabs: the
 // one picked (now) on, its first the default, each its choice's key (field:k, see choicesAt), all greyed where whyNot(setup)
 // says why; a click on another picks it (pick), then plays the game again (then)
-const choiceTile = (field, [text, title], k, now, pick, whyNot, then = compute) =>
+const choiceTile = (field, [text, title], k, now, pick, whyNot, then = compute, enabledBy = null) =>
   tile({
     text,
     title,
@@ -29916,6 +29916,7 @@ const choiceTile = (field, [text, title], k, now, pick, whyNot, then = compute) 
     byDefault: k ? '' : 'yes',
     choice: `${field}:${k}`,
     whyNot: whyNot && ((s) => whyNot(s, k)), // (each tab its own: a start's place's three, see PART_CHOICES)
+    enabledBy, // (the one field that greys it, out of the menu's graph: see setTile)
     click: () => {
       if (now !== k) {
         pick(k);
@@ -29940,7 +29941,16 @@ function renderTeams() {
           textTabs(
             ZONE_SHAPES.map(([key, text, title]) =>
               cutNow >= 0 && cuts.includes(key)
-                ? choiceTile('torusCut', [text, title], cuts.indexOf(key), cutNow, cut.pick, cut.whyNot) // (a torus of the plane's: its cut picked)
+                ? choiceTile(
+                    'torusCut',
+                    [text, title],
+                    cuts.indexOf(key),
+                    cutNow,
+                    cut.pick,
+                    cut.whyNot,
+                    compute,
+                    'lifeTeams',
+                  ) // (a torus of the plane's: its cut picked; shown on one only, greyed by its teams' count alone, which has no edge)
                 : tile({
                     text,
                     title,

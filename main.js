@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1172';
+const VERSION = '0.5.1173';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -8676,8 +8676,8 @@ function syncNumberMenu() {
   renderNumberPicker(p.id);
   $('formula').classList.toggle('custom', !p.id || !!PRESETS[p.id].draw); // a formula of its own, typed or drawn, lights up like a chosen card
   for (const helper of ['mersenneP', 'primorialP']) if (p[helper]) $(helper).value = p[helper];
-  $('mersenneRow').hidden = p.id !== 'mersenne';
-  $('primorialRow').hidden = p.id !== 'primorial';
+  $('mersenneP').hidden = p.id !== 'mersenne';
+  $('primorialP').hidden = p.id !== 'primorial';
 }
 
 // The numbers by tabs (one group of tabs: ℚ the fractions, ℝ the constants and sequences, ℙ 🎲 the draws and primes), a
@@ -8789,9 +8789,9 @@ function renderNumberPicker(active) {
       });
       box.append(grid, ...draws);
       if (group === 'Random and primes') {
-        numberTip($('mersenneRow'), 'mersenne'); // (a prime's menu: its card's tooltip)
-        numberTip($('primorialRow'), 'primorial');
-        box.append($('mersenneRow'), $('primorialRow'));
+        numberTip($('mersenneP'), 'mersenne'); // (a prime's menu: its card's tooltip)
+        numberTip($('primorialP'), 'primorial');
+        box.append($('mersenneP'), $('primorialP'));
       }
       return box;
     }),

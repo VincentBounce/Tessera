@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1152';
+const VERSION = '0.5.1153';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -37981,6 +37981,7 @@ function updateSpeedLabel() {
 }
 function setSpeed(s) {
   speed = Math.min(SPEEDS.at(-1), Math.max(SPEEDS[0], s < 10 ? Math.round(s * 10) / 10 : Math.round(s))); // (below 10, to a tenth: 1.2)
+  rampPlay = null; // (S's play played on at the speed picked)
   updateSpeedLabel();
   renderPlayer(); // (its buttons by the speed: the slowest's turtle, the other way's arrow, see playerButton)
   statsDirty = true;

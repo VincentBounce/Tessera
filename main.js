@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1141';
+const VERSION = '0.5.1142';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -20412,7 +20412,7 @@ function renderWalkTeams() {
           row,
           title,
           '',
-          values.map((v) => [capitalised(v), '']),
+          values.map((v) => [capitalised(v), BATTLE_WORDS[key][v][1]]), // (its whole phrase, as a rule's card tells it)
           values.indexOf(battleWaysOf(battleRule)[key]),
           -1,
           (k) => {

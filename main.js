@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1161';
+const VERSION = '0.5.1162';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9287,6 +9287,7 @@ const BOY_GRIDS = [
   ['Triangles', 'icosa', 'tilesTri', 'Triangles', 'icosahedron', "an icosahedron's triangles"],
   ['Hex', 'hexsphere', 'tilesHex', 'Hexagons', 'hexagon', 'a sphere of hexagons (and its 12 pentagons)'],
   ['Kites', 'icosaKite', 'kites', 'Kites', 'icosahedron', "an icosahedron's kites (each triangle cut in 3)"],
+  ['Tetrakis', 'cubeTetrakis', 'tiling-tetrakis', 'Tetrakis', 'cube', "a cube's squares cut in 4 from their middle"],
 ];
 const BOY_BASES = Object.fromEntries(BOY_GRIDS.map(([tiling, base]) => [`boy${tiling}`, base])); // (its surfaces' solids)
 const GRIDS = [
@@ -10005,7 +10006,12 @@ for (const [word, tiling, surface, { shape = word, initial } = {}] of [
       [S.name, HULL_CUTS.halves.name, `${k}${HULL_CUTS.halves.name}`, { initial: 48 }],
     ]),
   ...['pits', 'bumps', 'frame', 'menger'].map((k) => [TETRAKIS_SOLIDS[k], 'Squares', k, { initial: 48 }]),
-  ...BOY_GRIDS.map(([tiling, , , , , , initial]) => ["Boy's surface", tiling, `boy${tiling}`, { initial }]),
+  ...BOY_GRIDS.filter(([tiling]) => TURTLE_NETS[tiling]).map(([tiling, , , , , , initial]) => [
+    "Boy's surface",
+    tiling,
+    `boy${tiling}`,
+    { initial },
+  ]), // (those with walks: Tetrakis Life's only, as on the cube)
   ...Object.entries(FOLDS).flatMap(([fold, F]) =>
     [
       ['Squares', ''],

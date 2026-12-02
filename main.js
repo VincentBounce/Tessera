@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1178';
+const VERSION = '0.5.1179';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23478,6 +23478,16 @@ function startParts(seed) {
     });
     return;
   } // (Text: its word as a picture, each colour's, see iconLay)
+  if (plane.start === 'wild') {
+    const parts = wildParts(lifeParts()),
+      next = seededRandom(plane.seed);
+    seed.fill(0);
+    if (parts)
+      (plane.density === 100 ? parts : soupInParts(parts, plane.density / 100, () => next() / 4294967296)).forEach(
+        (part, i) => part.forEach((t) => (seed[t] = i + 1)),
+      ); // (All: each part whole, to see it)
+    return;
+  }
   if (plane.start === 'patterns') {
     seed.fill(0);
     laidPicks(patternChoices(true), seed); // (each at its colour's spot, as Hunt's Patterns)
@@ -23802,11 +23812,16 @@ function exploreLevels(nbr, n, { faces, kinds, apart, alternated, halves, lunes 
         ? pieceByPiece(n, bySide, apart)
         : dsatur(n, bySide).colour; // (a periodic grid, on the plane or a sheet, by its alternation: see alternationOf; a surface else piece by piece; else DSatur)
   if (rule === 'sides') {
-    // (the faces' graph, their sides touching)
-    const touching = Array.from({ length: faces.reduce((m, f) => Math.max(m, f), -1) + 1 }, () => new Set());
-    for (let t = 0; t < n; t++) bySide(t, (u) => faces[u] !== faces[t] && touching[faces[t]].add(faces[u]));
+    // (the faces' graph, their sides touching; From's Corners: each cell's nearest corner's region instead, see spotColours,
+    // a cell as near two of them no one's)
+    const corners = look.from && solidCorners(walk.surface),
+      region = corners ? spotColours({ items: corners, colour: corners.map((_, k) => k) }, walk.surface) : faces,
+      touching = Array.from({ length: region.reduce((m, f) => Math.max(m, f), -1) + 1 }, () => new Set());
+    for (let t = 0; t < n; t++)
+      if (region[t] >= 0)
+        bySide(t, (u) => region[u] >= 0 && region[u] !== region[t] && touching[region[t]].add(region[u]));
     const colour = paletteColours(touching.length, (a, put) => touching[a].forEach(put), P);
-    for (let t = 0; t < n; t++) level[t] = colour[faces[t]];
+    for (let t = 0; t < n; t++) if (region[t] >= 0) level[t] = colour[region[t]];
   }
   if (rule === 'hemispheres') for (let t = 0; t < n; t++) level[t] = 1 + halves[t];
   if (rule === 'lunes') {
@@ -23904,7 +23919,7 @@ function renderExplore() {
   pillRow(
     $('exploreFrom'),
     'From',
-    'Where Distance counts its steps from',
+    'Where Distance counts its steps from, the cells Sides colours round',
     [
       ['Centres', "The faces' centres"],
       ['Corners', "The solid's corners"],
@@ -23916,7 +23931,9 @@ function renderExplore() {
       compute();
     },
     ({ w, exploreRule }) =>
-      exploreRule === 'distance' && SOLIDS.includes(surfaceOf(VARIANTS[w])) ? '' : 'Only for Distance, on a solid.',
+      ['distance', 'sides'].includes(exploreRule) && SOLIDS.includes(surfaceOf(VARIANTS[w]))
+        ? ''
+        : 'Only for Distance and Sides, on a solid.',
   );
   // (a colour alone, the others white: All, then a to e, each greyed where the grid shown has it not)
   pillRow(
@@ -28331,7 +28348,7 @@ function planeFromSetup(s) {
 // a link's start (pop=), the plane's or a surface's: a soup or a zone's, from its seed; Draw (p=, the plane's), the digits, a text
 function startFromSetup(s) {
   const [kind, a, b] = String(popOf(s) ?? 'random').split('.');
-  if (kind !== 'patterns' && (kind === 'random' || zoneOfWord(kind))) {
+  if (!['patterns', 'wild'].includes(kind) && (kind === 'random' || zoneOfWord(kind))) {
     plane.start = 'random';
     plane.density = Math.min(70, Math.max(5, Number(a) || 30)); // (as the hunt draws them, see DENSITY)
     hunt.zone = zoneOfWord(kind) ?? 'full'; // (pop=seed4.30.7: Seed's patches of radius 4, from that seed)
@@ -28344,7 +28361,8 @@ function startFromSetup(s) {
         .map((name) => iconIndex(name)); // (pop=icon24.star.heart: each colour's)
     if (hunt.zone === 'numbers') plane.number = NUMBER_DRAWN.test(a) ? a : '1/7'; // (pop=formula.16/9, formula.sqrt(7))
     plane.picks = patternsZone(hunt.zone) ? String(popOf(s)).split('.').slice(1) : null; // (pop=patterns.Glider.R-pentomino:2: each colour's)
-  } else plane.start = ['draw', 'text', 'patterns', ...ELEMENTARY_STARTS].includes(kind) ? kind : 'random';
+  } else plane.start = ['draw', 'text', 'patterns', 'wild', ...ELEMENTARY_STARTS].includes(kind) ? kind : 'random';
+  if (kind === 'wild') [plane.density, plane.seed] = [Math.min(100, Math.max(5, Number(a) || 30)), Number(b) || 1]; // (pop=wild.30.7; 100: All)
   if (kind === 'text') plane.text = String(popOf(s)).slice(5) || APP_TITLE;
   if (kind === 'patterns') plane.picks = String(popOf(s)).split('.').slice(1); // (pop=patterns.Glider.R-pentomino:2: each colour's)
   plane.font = readSetting(s, 'popFont', (f) => TEXT_FONTS[f]); // (Text's font, tf=)
@@ -28361,24 +28379,30 @@ const DRAW_WHERE = 'On a reversible surface, a block rule has no patterns to sho
 // why a Life's start (its tab, see START_TABS) cannot be at variant v: Draw on a surface (its rule's patterns:
 // none for blocks); Text where no picture fits (its room known on the grid built only: another variant's or other colours' not judged, not claimed)
 const startWhyNot = (start, v) =>
-  start === 'patterns'
-    ? v === walk.variant && huntFits().patterns // (as Hunt's Patterns: on the grid built, see zoneFits)
+  start === 'wild'
+    ? v === walk.variant && walk.life && wildParts(lifeParts()) // (its parts on the grid built, see wildFill)
       ? ''
-      : zoneGreyed('patterns')
-    : start === 'draw'
-      ? !VARIANTS[v].plane && VARIANTS[v].margolus
-        ? DRAW_WHERE
-        : ''
-      : start === 'text'
-        ? v !== tabVariant()
-          ? TEXT_WHERE
-          : !walk.life ||
-              digitsComputed?.variant !== v ||
-              lifeParts() !== setupParts(setupNow()) || // (the grid built not yet the setup's: its colours picked a moment ago)
-              setFits(iconMax(textSet()), textSet())
-            ? ''
-            : TEXT_WHERE
-        : '';
+      : WILD_WHERE
+    : start === 'patterns'
+      ? v === walk.variant && huntFits().patterns // (as Hunt's Patterns: on the grid built, see zoneFits)
+        ? ''
+        : zoneGreyed('patterns')
+      : start === 'draw'
+        ? !VARIANTS[v].plane && VARIANTS[v].margolus
+          ? DRAW_WHERE
+          : ''
+        : start === 'text'
+          ? v !== tabVariant()
+            ? TEXT_WHERE
+            : !walk.life ||
+                digitsComputed?.variant !== v ||
+                lifeParts() !== setupParts(setupNow()) || // (the grid built not yet the setup's: its colours picked a moment ago)
+                setFits(iconMax(textSet()), textSet())
+              ? ''
+              : TEXT_WHERE
+          : '';
+const WILD_WHERE =
+  "Only on a regular solid, with 2 to 6 colours whose faces (the dodecahedron's corners for 5) share out alike, in runs touching";
 const TEXT_WHERE = 'No picture can be laid here, as with Emoji (the grid too small, or a solid with no face for it).';
 // the Life grids an RLE file lays as rows of cells (Save RLE, Paste RLE, Import RLE): the plane's (its cells as its grid numbers
 // them, see lifeRle), a sheet's of squares straight, its rows the sheet's (a torus's, a Möbius strip's, a Klein bottle's, a
@@ -28412,7 +28436,7 @@ function renderPlaneRow() {
       setTile(b, {
         on,
         whyNot: ({ w: v }) => startWhyNot(s, v),
-        judgedAt: s === 'text' ? tabVariant() : s === 'patterns' ? walk.variant : null,
+        judgedAt: s === 'text' ? tabVariant() : s === 'patterns' || s === 'wild' ? walk.variant : null,
       }); // (Text's room: on the grid built only)  // (a picture's room known on the grid built only: another variant's not judged, not claimed)  // (its grid's, once built)
     else setTile(b, { on });
   }
@@ -28480,7 +28504,7 @@ function renderPlaneRow() {
 }
 // the start's own panel, its tab's: Patterns', Draw's, Text's, Digits'
 function showStartPanel() {
-  for (const start of ['patterns', 'draw', 'text', 'digits'])
+  for (const start of ['wild', 'patterns', 'draw', 'text', 'digits'])
     $(`start${capitalised(start)}`).hidden = plane.start !== start;
   if (plane.start === 'patterns' && walk.life) renderPatternMenus(); // (its picks the grid built's: drawn again once built)
 }
@@ -34895,6 +34919,102 @@ const soupInParts = (parts, d, random) => {
   const c = Math.max(1, Math.round(d * Math.min(...parts.map((p) => p.length))));
   return parts.map((part) => shuffled(part, c, random));
 };
+
+/* ---- Start's Wild: the regular solids' parts, runs of whole regions ---------------------------------------- */
+// Start's Wild (its own tab, apart from Hunt's Wild for now): on the regular solids, each colour's part a run of whole regions
+// touching one another, as many each: the solid's faces, or its corners' regions where they share out and its faces do not
+// (the dodecahedron's 20, for 5 colours); found part by part (see wildFill); none: no parts (its tab greyed)
+const WILD_SOLIDS = ['tetra', 'cube', 'octa', 'dodeca', 'rhombicDodeca', 'icosa', 'stella', 'rhombicTriaconta'],
+  WILD_TEAMS = [2, 3, 4, 5, 6],
+  WILD_CORNERS = ['dodeca']; // (its corners' regions a second cut: no pattern at their middles, a corner)
+// each cell's region: the direction its middle is nearest, the first among as near (a cell across two faces: the first's)
+const nearestRegions = (dirs, g) =>
+  typedOf(Int32Array, g.n, (t) => {
+    let top = -Infinity,
+      k = 0;
+    dirs.forEach((d, i) => {
+      const v = d[0] * g.cen[3 * t] + d[1] * g.cen[3 * t + 1] + d[2] * g.cen[3 * t + 2];
+      if (v > top + 1e-9) [top, k] = [v, i];
+    });
+    return k;
+  });
+// the parts of K colours on the grid shown (each its cells), once a grid; null where none
+function wildParts(K) {
+  const g = walk.surface,
+    surface = VARIANTS[walk.variant].surface,
+    base = FACE_BASE[surface] ?? surface;
+  if (!g || !WILD_SOLIDS.includes(base) || !WILD_TEAMS.includes(K)) return null;
+  const known = (g.wildParts ??= {});
+  if (!(K in known)) known[K] = wildFill(g, base, K);
+  return known[K];
+}
+function wildFill(g, base, K) {
+  const corners = solidCorners(g),
+    dirs = [solidFaceCentres(g, corners), ...(WILD_CORNERS.includes(base) ? [corners] : [])]
+      .map((cut) => cut.map(unit))
+      .find((cut) => cut.length % K === 0);
+  if (!dirs) return null;
+  const region = nearestRegions(dirs, g),
+    touch = dirs.map(() => new Map()), // (each region's neighbours, by the cells' sides they share)
+    k = g.sides;
+  for (let t = 0; t < g.n; t++)
+    for (let e = 0; e < k; e++) {
+      const u = g.nbr[k * t + e];
+      if (u >= 0 && region[u] !== region[t])
+        touch[region[t]].set(region[u], (touch[region[t]].get(region[u]) ?? 0) + 1);
+    }
+  // (a part at a time from the first free region, the regions sharing the most cells' sides with it first, then the nearest;
+  // back where the regions left cannot share out in runs touching: each run of them as many as a part times some count)
+  const m = dirs.length / K,
+    owner = new Int32Array(dirs.length).fill(-1),
+    near = (r, to) => dot3(dirs[r], dirs[to]);
+  let steps = 0;
+  const sharesOut = () => {
+    const seen = new Uint8Array(dirs.length);
+    for (let r = 0; r < dirs.length; r++) {
+      if (owner[r] >= 0 || seen[r]) continue;
+      const queue = [r];
+      seen[r] = 1;
+      for (let k = 0; k < queue.length; k++)
+        for (const q of touch[queue[k]].keys())
+          if (owner[q] < 0 && !seen[q]) {
+            seen[q] = 1;
+            queue.push(q);
+          }
+      if (queue.length % m) return false;
+    }
+    return true;
+  };
+  const fill = (i) => {
+    if (i === K) return true;
+    const start = owner.indexOf(-1),
+      part = [start];
+    owner[start] = i;
+    const grow = () => {
+      if (++steps > 1e6) return false; // (none found soon: none taken)
+      if (part.length === m) return sharesOut() && fill(i + 1);
+      const touching = (r) => part.reduce((sides, q) => sides + (touch[r].get(q) ?? 0), 0), // (the cells' sides it shares with its part: the most first, a part as round as can be)
+        options = [...new Set(part.flatMap((r) => [...touch[r].keys()]))]
+          .filter((r) => owner[r] < 0)
+          .sort((a, b) => touching(b) - touching(a) || near(b, start) - near(a, start) || a - b);
+      for (const r of options) {
+        owner[r] = i;
+        part.push(r);
+        if (grow()) return true;
+        part.pop();
+        owner[r] = -1;
+      }
+      return false;
+    };
+    if (grow()) return true;
+    owner[start] = -1;
+    return false;
+  };
+  if (!fill(0)) return null;
+  const parts = Array.from({ length: K }, () => []);
+  for (let t = 0; t < g.n; t++) parts[owner[region[t]]].push(t);
+  return parts;
+}
 // the zone's start (its icons, plane.icons; its seed, plane.seed) laid as any start: its symmetry too (see startColours)
 function layZone() {
   const seed = new Uint8Array(walk.life.seed.length);
@@ -37346,7 +37466,9 @@ function getSetup() {
             ? `text.${plane.text}`
             : plane.start === 'patterns' && plane.picks
               ? picksPop('patterns')
-              : plane.start,
+              : plane.start === 'wild'
+                ? `wild.${plane.density}.${plane.seed}`
+                : plane.start,
       ),
     ); // its start (a surface's no Draw)
   if (life && !variant.loops && plane.start === 'text') s.popFont = plane.font; // (its font)
@@ -45052,6 +45174,12 @@ const START_TABS = [
     'Hunt',
     'A soup to start, its cells drawn by chance, or a search among soups (its goal below); in a reversible rule, zones drawn by chance',
   ],
+  [
+    'wild',
+    'zoneAll',
+    'Wild',
+    "Each colour a soup in its part: the regular solid's faces (the dodecahedron's corners for 5) shared out in runs touching one another, as many each",
+  ],
   ['patterns', 'glider', 'Patterns', "The rule's patterns, each colour's picked, laid at its spot"],
   ['draw', 'pencil', 'Draw', 'Cells set by hand, or patterns laid with the brushes, at gen 0'],
   ['text', 'letter', 'Text', 'Words typed, laid as cells in the font picked'],
@@ -45496,6 +45624,27 @@ $('numberDraws').append(
     title: PRESETS.random.detail,
   }),
 );
+// Start's Wild: ⚄ Draw, another soup (its density as Hunt draws one, a new seed); All, each part whole (its check)
+$('startWild').append(Object.assign(document.createElement('div'), { className: 'nav-shapes' }));
+$('startWild').firstChild.append(
+  tile({
+    id: 'wildDraw',
+    row: true,
+    pic: icon('dice'),
+    text: 'Draw',
+    title: 'Another soup in each part, as dense as drawn',
+  }),
+  tile({ id: 'wildAll', row: true, pic: icon('zoneAll'), text: 'All', title: 'Each part whole, to see the parts' }),
+);
+$('wildDraw').addEventListener('click', () => {
+  plane.density = Math.round(100 * density());
+  plane.seed = 1 + Math.floor(Math.random() * 999999999);
+  compute();
+});
+$('wildAll').addEventListener('click', () => {
+  plane.density = 100;
+  compute();
+});
 const pickDrawn = (f) => {
   numberShown = presetOf(f).id;
   pickFormula(f);

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1163';
+const VERSION = '0.5.1164';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -29125,7 +29125,7 @@ const builtHeading = (g, t) =>
         e0: g.e0[t],
         hand: g.hand[t],
       };
-// a tile's own heading, where its surface has no frame (a globe, Boy's surface: see frameless): a plane cell as many sides,
+// a tile's own heading, where its surface has no frame nor headings (a globe: see frameless): a plane cell as many sides,
 // its first edge that cell's edge 0; a pattern laid from it as a cell is, turned as the tile lies (see patternFrom)
 const tileHeading = (g, t) => {
   const kind = patternKind(),
@@ -34398,7 +34398,7 @@ function huntFits() {
 }
 // whether a zone's start is laid whole on the figure shown, its K colours each at its place (placeNow)
 function zoneFits(zone, K) {
-  if (frameless(walk.surface) && isIcon(zone)) return false; // (a globe, Boy's surface: no frame to lay a picture on, see patternPlace; its patterns from a tile's own heading, see headingHere; its patches round its parts' middles, see partMiddle)
+  if (frameless(walk.surface) && isIcon(zone)) return false; // (a globe, Boy's surface: no frame to lay a picture on, see patternPlace; its patterns from a tile's heading, see headingHere; its patches round its parts' middles, see partMiddle)
   if (patternsZone(zone)) return patternsOn() && laidChoices(zone === 'patterns', true).every((c) => c.length > 0); // (whether some, not them all)
   if (isIcon(zone)) return iconFits(iconSize(zone), iconSet(zone).P);
   if (zone === 'full' && hullColours(VARIANTS[walk.variant].surface, K)) {
@@ -34776,7 +34776,7 @@ const patternsOn = () => {
     K = lifeParts(); // (the Life shown's own variant: another tab picked meanwhile, as Elementary, not built yet)
   return (
     !!cellsPlane() ||
-    frameless(walk.surface) || // (a globe, Boy's surface: laid from a tile's own heading, see headingHere)
+    frameless(walk.surface) || // (a globe, Boy's surface: laid from a tile's heading, see headingHere)
     (!!walk.surface?.torus && !APERIODIC[cellKind(walk.surface)]) || // (a sheet of a grid that repeats: the pinwheel's never does, its patterns a disc's, see CENTRED)
     (['cube', 'pits', 'bumps'].includes(m.surface.replace(/Tetrakis$/, '')) && CUBE_FACES.includes(K)) ||
     (HULL_GRIDS.includes(m.surface) && (K === 1 || ['square', 'tri'].includes(hullColours(m.surface, K)?.kind))) || // (its grid, a cut's too; a pinwheel's faces its solid's, its cells no grid)
@@ -34940,7 +34940,7 @@ function cellPlace(t) {
   const g = walk.surface;
   if (cellsPlane()) return { on: 'plane' };
   if (g.torus) return { on: 'sheet' };
-  if (frameless(g)) return null; // (a globe, Boy's surface: no face, its tiles' own heading, see tileHeading; Boy's triangles no solid's)
+  if (frameless(g)) return null; // (a globe, Boy's surface: no face, its tiles' headings, see headingHere; Boy's triangles no solid's)
   if (g.squareFaces && t < g.triFirst) return { on: 'square', f: Math.floor(t / g.perFace) };
   if (g.triFaces || (g.sides === 3 && !g.uncut) || g.kite)
     return triPlace(Math.floor((t - (g.triFirst ?? 0)) / g.perFace));
@@ -36652,7 +36652,7 @@ function laidChoices(centred, any = false) {
       };
       const lay = ([cells, name], t) => {
         const F = frameOf(t),
-          at = (F || frameless(g)) && patternOnCell(F, cells, t); // (a globe's, Boy's: from the tile's own heading)
+          at = (F || frameless(g)) && patternOnCell(F, cells, t); // (a globe's, Boy's: from the tile's heading, see headingHere)
         if (!at || at[0] !== t || (byHeading(kind) && !keepsShape(cells, at))) return null; // (its shape kept: see keepsShape)
         const cs = [];
         for (let k = 0; k < cells.length; k++) {

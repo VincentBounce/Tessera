@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1180';
+const VERSION = '0.5.1181';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28380,7 +28380,7 @@ const DRAW_WHERE = 'On a reversible surface, a block rule has no patterns to sho
 // none for blocks); Text where no picture fits (its room known on the grid built only: another variant's or other colours' not judged, not claimed)
 const startWhyNot = (start, v) =>
   start === 'wild'
-    ? v === walk.variant && walk.life && wildParts(lifeParts()) // (its parts on the grid built, see wildFill)
+    ? v === walk.variant && walk.life && wildParts(lifeParts()) // (its parts on the grid built, see WILD_PARTS)
       ? ''
       : WILD_WHERE
     : start === 'patterns'
@@ -28402,7 +28402,7 @@ const startWhyNot = (start, v) =>
               : TEXT_WHERE
           : '';
 const WILD_WHERE =
-  "Only on a regular solid, with 2 to 6 colours whose faces (the dodecahedron's corners for 5) share out alike, in runs touching";
+  "Only on a regular solid whose faces share out alike: each colour's touching one another, each sharing as many edges with them";
 const TEXT_WHERE = 'No picture can be laid here, as with Emoji (the grid too small, or a solid with no face for it).';
 // the Life grids an RLE file lays as rows of cells (Save RLE, Paste RLE, Import RLE): the plane's (its cells as its grid numbers
 // them, see lifeRle), a sheet's of squares straight, its rows the sheet's (a torus's, a Möbius strip's, a Klein bottle's, a
@@ -34920,14 +34920,20 @@ const soupInParts = (parts, d, random) => {
   return parts.map((part) => shuffled(part, c, random));
 };
 
-/* ---- Start's Wild: the regular solids' parts, runs of whole regions ---------------------------------------- */
-// Start's Wild (its own tab, apart from Hunt's Wild for now): on the regular solids, each colour's part a run of whole regions
-// touching one another, as many each: the solid's faces, or its corners' regions where they share out and its faces do not
-// (the dodecahedron's 20, for 5 colours); found part by part (see wildFill); none: no parts (its tab greyed)
-const WILD_SOLIDS = ['tetra', 'cube', 'octa', 'dodeca', 'rhombicDodeca', 'icosa', 'stella', 'rhombicTriaconta'],
-  WILD_TEAMS = [2, 3, 4, 5, 6],
-  WILD_CORNERS = ['dodeca']; // (its corners' regions a second cut: no pattern at their middles, a corner)
-// each cell's region: the direction its middle is nearest, the first among as near (a cell across two faces: the first's)
+/* ---- Start's Wild: the regular solids' parts ----------------------------------------------------------------- */
+// Start's Wild (its own tab, apart from Hunt's Wild for now): each colour's part whole faces of a regular solid, touching one
+// another, each face sharing as many edges with its part, as many faces each; those that are, found once by a search over each
+// solid's faces (v0.5.1180), written here: each face's colour, its faces in their order (see solidFaceCentres, the same for its
+// every tiling); none for the others (its tab greyed)
+const WILD_PARTS = {
+  tetra: { 2: '0101', 4: '0123' },
+  cube: { 2: '010101', 3: '010212', 6: '012345' },
+  octa: { 2: '00001111', 4: '00112233' },
+  dodeca: { 4: '001210332231', 6: '001122334455' },
+  rhombicDodeca: { 4: '000121312323', 6: '001223341545' },
+  stella: { 2: '00001111', 4: '00112233' },
+};
+// each cell's region: the direction its middle is nearest (the first among as near: a cell across two faces, the first's)
 const nearestRegions = (dirs, g) =>
   typedOf(Int32Array, g.n, (t) => {
     let top = -Infinity,
@@ -34938,87 +34944,19 @@ const nearestRegions = (dirs, g) =>
     });
     return k;
   });
-// the parts of K colours on the grid shown (each its cells), once a grid; null where none
+// the parts of K colours on the grid shown (each its cells, by its face's colour), once a grid; null where none
 function wildParts(K) {
   const g = walk.surface,
     surface = VARIANTS[walk.variant].surface,
-    base = FACE_BASE[surface] ?? surface;
-  if (!g || !WILD_SOLIDS.includes(base) || !WILD_TEAMS.includes(K)) return null;
+    colours = WILD_PARTS[FACE_BASE[surface] ?? surface]?.[K];
+  if (!g || !colours) return null;
   const known = (g.wildParts ??= {});
-  if (!(K in known)) known[K] = wildFill(g, base, K);
+  if (!(K in known)) {
+    const face = nearestRegions(solidFaceCentres(g, solidCorners(g)).map(unit), g);
+    known[K] = Array.from({ length: K }, () => []);
+    for (let t = 0; t < g.n; t++) known[K][Number(colours[face[t]])].push(t);
+  }
   return known[K];
-}
-function wildFill(g, base, K) {
-  const corners = solidCorners(g),
-    dirs = [solidFaceCentres(g, corners), ...(WILD_CORNERS.includes(base) ? [corners] : [])]
-      .map((cut) => cut.map(unit))
-      .find((cut) => cut.length % K === 0),
-    owner = dirs && wildOwners(base, dirs, K);
-  if (!owner) return null;
-  const region = nearestRegions(dirs, g),
-    parts = Array.from({ length: K }, () => []);
-  for (let t = 0; t < g.n; t++) parts[owner[region[t]]].push(t);
-  return parts;
-}
-// each region's colour, a solid's cut (its faces' or its corners' directions) shared out among K, by the solid alone (whatever its
-// tiling), once a solid: each part contiguous, its regions each sharing as many edges with it (two regions share one where
-// their middles are the nearest); none, null. A part at a time from the first free region, the regions touching most of it
-// first, then the nearest; back where a part is not so or the regions left cannot share out (each run of them so many parts);
-// none found soon, none
-const wildOwnersMemo = remember('wildOwnersMemo', {});
-function wildOwners(base, dirs, K) {
-  const key = `${base}|${dirs.length}|${K}`;
-  if (key in wildOwnersMemo) return wildOwnersMemo[key];
-  const n = dirs.length,
-    m = n / K,
-    near = (r, q) => dot3(dirs[r], dirs[q]),
-    edge = Math.max(...dirs.flatMap((_, r) => dirs.slice(r + 1).map((_, j) => near(r, r + 1 + j)))),
-    touch = dirs.map((_, r) => dirs.flatMap((_, q) => (q !== r && near(r, q) > edge - 1e-6 ? [q] : []))),
-    owner = new Int32Array(n).fill(-1),
-    inPart = (r, i) => touch[r].filter((q) => owner[q] === i).length;
-  let steps = 0;
-  const sharesOut = () => {
-    const seen = new Uint8Array(n);
-    for (let r = 0; r < n; r++) {
-      if (owner[r] >= 0 || seen[r]) continue;
-      const queue = [r];
-      seen[r] = 1;
-      for (let k = 0; k < queue.length; k++)
-        for (const q of touch[queue[k]])
-          if (owner[q] < 0 && !seen[q]) {
-            seen[q] = 1;
-            queue.push(q);
-          }
-      if (queue.length % m) return false;
-    }
-    return true;
-  };
-  const fill = (i) => {
-    if (i === K) return true;
-    const start = owner.indexOf(-1),
-      part = [start];
-    owner[start] = i;
-    const grow = () => {
-      if (++steps > 2e5) return false; // (none found soon: none, its count greyed)
-      if (part.length === m)
-        return part.every((r) => inPart(r, i) === inPart(part[0], i)) && sharesOut() && fill(i + 1);
-      const options = [...new Set(part.flatMap((r) => touch[r]))]
-        .filter((r) => owner[r] < 0)
-        .sort((a, b) => inPart(b, i) - inPart(a, i) || near(b, start) - near(a, start) || a - b);
-      for (const r of options) {
-        owner[r] = i;
-        part.push(r);
-        if (grow()) return true;
-        part.pop();
-        owner[r] = -1;
-      }
-      return false;
-    };
-    if (grow()) return true;
-    owner[start] = -1;
-    return false;
-  };
-  return (wildOwnersMemo[key] = fill(0) ? owner : null);
 }
 // the zone's start (its icons, plane.icons; its seed, plane.seed) laid as any start: its symmetry too (see startColours)
 function layZone() {
@@ -45183,7 +45121,7 @@ const START_TABS = [
     'wild',
     'zoneAll',
     'Wild',
-    "Each colour a soup in its part: the regular solid's faces (the dodecahedron's corners for 5) shared out in runs touching one another, as many each",
+    "Each colour a soup in its part: the regular solid's faces shared out, each part's touching one another, each sharing as many edges with them",
   ],
   ['patterns', 'glider', 'Patterns', "The rule's patterns, each colour's picked, laid at its spot"],
   ['draw', 'pencil', 'Draw', 'Cells set by hand, or patterns laid with the brushes, at gen 0'],

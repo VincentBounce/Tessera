@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1142';
+const VERSION = '0.5.1143';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9127,9 +9127,9 @@ function numberRows(bases = shownBases()) {
   });
   return rows.includes(null) ? null : rows;
 }
-// whether a number is written in base b from its exact value (see ratioOf, ratioDigits): whole, never cut, no digits
+// whether a number is written in base b from its exact value (see ratioOf, ratioFraction): whole, never cut, no digits
 // computed for it
-const exactIn = (F, b) => !!ratioOf(F) && !!ratioDigits(b, ratioOf(F));
+const exactIn = (F, b) => !!ratioOf(F) && !!ratioFraction(b, ratioOf(F));
 // the bases the numbers show in: their own (the walk's, Bases' Base), 10 when Base 10 is on, or Bases' All every one
 const shownBases = () =>
   VARIANTS[walk.variant].bases && numberBase === 'all'
@@ -45722,29 +45722,36 @@ const toggleNumber = () => {
   else showNumber();
 }; // (a base's bubble too: see cardBubble; Bases' its figure, never closed)
 for (const b of numberChips()) b.addEventListener('click', toggleNumber);
-// A fraction's digits in base b, exact, its period in brackets: = 0.(005291), and when it repeats, its period written 3
-// times (≈ 0.005291005291005291…, to read it, see showNumber); null when it does not end or repeat within the digits in use
-// (the walk's digits, or the cells a start lays: see digitsNeeded)
-function ratioDigits(b, ratio = digitsComputed.ratio, max = digitsNeeded()) {
-  const [p0, q] = ratio,
-    p = p0 < 0n ? -p0 : p0,
-    B = BigInt(b),
+// A fraction's digits in base b after the point (ds) and where their period starts (at; undefined: they end), within
+// max digits (the walk's digits, or the cells a start lays: see digitsNeeded); null when it neither ends nor repeats there
+function ratioFraction(b, [p0, q], max = digitsNeeded()) {
+  const B = BigInt(b),
     seen = new Map(),
     ds = [];
-  let rem = p % q;
+  let rem = (p0 < 0n ? -p0 : p0) % q;
   while (rem && !seen.has(rem) && ds.length < max) {
     seen.set(rem, ds.length);
     rem *= B;
     ds.push(Number(rem / q));
     rem %= q;
   }
-  const at = seen.get(rem),
+  if (rem && !seen.has(rem)) return null;
+  return { ds, at: seen.get(rem) };
+}
+// A fraction's digits in base b, exact, its period in brackets: = 0.(005291), and when it repeats, its period written 3
+// times (≈ 0.005291005291005291…, to read it, see showNumber); null when it does not end or repeat (see ratioFraction)
+function ratioDigits(b, ratio) {
+  const fraction = ratioFraction(b, ratio);
+  if (!fraction) return null;
+  const { ds, at } = fraction,
+    [p0, q] = ratio,
+    p = p0 < 0n ? -p0 : p0,
     write = (v) => v.map((d) => DIGIT_SYMBOLS[d]).join(''),
     int = `${p0 < 0n ? '−' : ''}${p < q && ds.length ? '' : digitString(p / q, b)}`; // (a 0 before the point implicit: .001)
-  if (rem && at === undefined) return null;
   return {
-    exact: `= ${int}${ds.length ? `.${rem ? `${write(ds.slice(0, at))}(${write(ds.slice(at))})` : write(ds)}` : ''}`,
-    repeated: rem ? `≈ ${int}.${write([...ds.slice(0, at), ...[0, 1, 2].flatMap(() => ds.slice(at))])}…` : '',
+    exact: `= ${int}${ds.length ? `.${at !== undefined ? `${write(ds.slice(0, at))}(${write(ds.slice(at))})` : write(ds)}` : ''}`,
+    repeated:
+      at !== undefined ? `≈ ${int}.${write([...ds.slice(0, at), ...[0, 1, 2].flatMap(() => ds.slice(at))])}…` : '',
   };
 }
 function showNumber() {

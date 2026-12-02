@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1150';
+const VERSION = '0.5.1151';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -37947,7 +37947,11 @@ const evenSpeed = (v) => {
   const R = screenHz();
   return v < R ? R / Math.max(1, Math.round(R / v)) : R * Math.round(v / R);
 };
-const stepsPerSecond = () => evenSpeed(speed);
+// S's play (a 2D walk's): from still to the end of the walk in RAMP_SECONDS, its speed growing evenly, v = a·t, a = 2N/T² for
+// its N steps left; its start and a (null: a play at the speed asked, see play)
+const RAMP_SECONDS = 10;
+let rampPlay = null;
+const stepsPerSecond = () => (rampPlay ? (rampPlay.a * (performance.now() - rampPlay.from)) / 1000 : evenSpeed(speed));
 // a speed asked, v, in words as played at the screen's rhythm: ≈ when not as asked, 4 digits at most (as the length asked's,
 // compactCount), to a tenth under 10
 const speedWords = (v) => {
@@ -38180,6 +38184,7 @@ const motionChanged = () => {
 function play(on) {
   const was = playing;
   playing = on && walk.n > 0 && !atEnd();
+  if (!playing) rampPlay = null; // (S's play ends with the play)
   if (playing !== was) motionChanged();
   if (playing) reverse(false);
   renderPlayer();
@@ -45101,6 +45106,16 @@ const KEYS = [
   ['r', 'R', ['#restart']],
   ['e', 'E', ['#end', '#barNum .gen-link', '#jump10k']],
   ['f', 'F', ['#autoFitTile'], recentre],
+  [
+    's',
+    'S',
+    [],
+    () => {
+      if (!walk.n || walk.life || walk.surface || walk.is3d) return; // (a 2D walk's)
+      if (!playing) $('play').click(); // (at the end: from the start again, see play)
+      if (playing) rampPlay = { from: performance.now(), a: (2 * (runEnd() - stepShown)) / RAMP_SECONDS ** 2 };
+    },
+  ], // (its end in RAMP_SECONDS, faster and faster: see rampPlay)
   ['d', 'D', ['#debugSwitch'], () => debugSwitch.click()], // (the debug panel, its switch in Credits › Actions: never shown there)
   [
     'Escape',

@@ -1318,7 +1318,7 @@
             walkNumberA: 'pi',
             maxSteps: 3000,
             teams: K,
-            battleRule: linkWord(BATTLE_RULES[br][1]),
+            battleWays: BATTLE_RULES[br][2].replaceAll(' ', '.'), // (a rule by its four ways, as a link writes it since v0.5.1038)
             ...Object.fromEntries(
               [...'BCDEFGHIJKL'.slice(0, K - 1)].map((c, j) => [`walkNumber${c}`, `sqrt(${j + 2})`]),
             ),
@@ -1365,7 +1365,7 @@
         !(
           walk.battle?.player?.K === K &&
           $('variant').value === w &&
-          linkWritten()?.battleRule === linkWord(BATTLE_RULES[snake][1])
+          linkWritten()?.battleWays === BATTLE_RULES[snake][2].replaceAll(' ', '.')
         );
         t++
       )

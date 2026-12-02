@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1134';
+const VERSION = '0.5.1135';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9275,7 +9275,7 @@ const NAV = {
   antHexCells: ['Ant', '2D', 'Hexagons', 'Ant', 'cells'],
   antCairoCells: ['Ant', '2D', 'Cairo', 'Ant', 'cells'],
 };
-// The grids of Life's said here, each once: its key, its menu's space and shape, its icon, its fields (see lifeGrid); the
+// The grids said here, each once: its key, its menu's space and shape, its icon, its fields (see declareGrid); the
 // others made from their families' declarations below (the tilings and their folds, the solids, the rosettes)
 // Boy's surface's grids, each a solid's whose centre turns it onto itself (see boyMesh), one line each: its tiling (its
 // variants' word), its solid, its tab's picture and name, its Life's icon, its solid's tiles, its walks' first size (its
@@ -9287,7 +9287,7 @@ const BOY_GRIDS = [
   ['Kites', 'icosaKite', 'kites', 'Kites', 'icosahedron', "an icosahedron's kites (each triangle cut in 3)"],
 ];
 const BOY_BASES = Object.fromEntries(BOY_GRIDS.map(([tiling, base]) => [`boy${tiling}`, base])); // (its surfaces' solids)
-const LIFE_GRIDS = [
+const GRIDS = [
   [
     'lifeKites',
     '2D',
@@ -9856,7 +9856,7 @@ const LIFE_GRIDS = [
 ];
 // A grid, said once: Explore's variant, the grid's source, its place in the menu, its icon; Life's, w, from it (base 2: a cell
 // alive or dead), the other modes' later (see ON_LIFE_GRIDS)
-function lifeGrid(w, space, shape, icon, fields) {
+function declareGrid(w, space, shape, icon, fields) {
   const e = `explore${w.slice(4)}`;
   VARIANTS[e] = { base: 2, life: true, ...fields, explore: true };
   NAV[e] = ['Explore', space, shape, 'Colours', ''];
@@ -9865,8 +9865,8 @@ function lifeGrid(w, space, shape, icon, fields) {
   NAV[w] = ['Life', space, shape, 'Life', ''];
   if (icon) VARIANT_ICONS[e] = VARIANT_ICONS[w] = icon;
 }
-for (const [w, space, shape, icon, fields] of LIFE_GRIDS) lifeGrid(w, space, shape, icon, fields);
-// a grid as declared (see lifeGrid): the first whose fields and menu place pass test; the other modes' grids inherit from it
+for (const [w, space, shape, icon, fields] of GRIDS) declareGrid(w, space, shape, icon, fields);
+// a grid as declared (see declareGrid): the first whose fields and menu place pass test; the other modes' grids inherit from it
 function declaredGrid(test) {
   return Object.keys(NAV).find((v) => NAV[v][0] === 'Explore' && test(VARIANTS[v], NAV[v]));
 }
@@ -9927,17 +9927,23 @@ const tilingVariant = (kind) =>
 for (const [k, name] of Object.entries(TETRAKIS_SOLIDS)) {
   // the solids of squares as tetrakis triangles (see tetrakisOf): Life, as theirs
   const base = Object.keys(VARIANTS).find((w) => VARIANTS[w].life && VARIANTS[w].surface === k);
-  lifeGrid(variantName('Life', name, 'Tetrakis'), 'Surfaces', name, VARIANT_ICONS[base], {
+  declareGrid(variantName('Life', name, 'Tetrakis'), 'Surfaces', name, VARIANT_ICONS[base], {
     surface: `${k}Tetrakis`,
     where: `${VARIANTS[base].where}, its squares cut in 4 (tetrakis)`,
   });
 }
 for (const [k, { a, name }] of Object.entries(HEX_SOLIDS)) {
   // the solids of hexagons (see hexSolidMesh): Life, as their kites'
-  lifeGrid(variantName('Life', name, 'Hexagons'), 'Surfaces', name, VARIANT_ICONS[variantName('Life', name, 'Kites')], {
-    surface: `${k}Hex`,
-    where: `${a} of hexagons (folded over its edges; and ${HEX_SOLIDS[k].others})`,
-  });
+  declareGrid(
+    variantName('Life', name, 'Hexagons'),
+    'Surfaces',
+    name,
+    VARIANT_ICONS[variantName('Life', name, 'Kites')],
+    {
+      surface: `${k}Hex`,
+      where: `${a} of hexagons (folded over its edges; and ${HEX_SOLIDS[k].others})`,
+    },
+  );
 }
 // the hull solids' Life (see HULL_SOLIDS): a variant each, said by its declaration
 for (const [k, S] of Object.entries(HULL_SOLIDS)) {
@@ -9946,7 +9952,7 @@ for (const [k, S] of Object.entries(HULL_SOLIDS)) {
     [k, S.cuts && S.cells, S.where],
     ...(S.cuts ?? []).map((c) => [`${k}${HULL_CUTS[c].name}`, HULL_CUTS[c].name, `${S.where}, ${HULL_CUTS[c].words}`]),
   ]) {
-    lifeGrid(variantName('Life', S.name, tiling), 'Surfaces', S.name, hullIcon(k), {
+    declareGrid(variantName('Life', S.name, tiling), 'Surfaces', S.name, hullIcon(k), {
       surface,
       where,
     });
@@ -9957,7 +9963,7 @@ for (const [k, S] of Object.entries(HULL_SOLIDS)) {
 for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
   const base = declaredGrid((m) => m.surface === k),
     name = NAV[base][2];
-  lifeGrid(variantName('Life', name, 'Pinwheel'), 'Surfaces', name, VARIANT_ICONS[base], {
+  declareGrid(variantName('Life', name, 'Pinwheel'), 'Surfaces', name, VARIANT_ICONS[base], {
     surface: `${k}Pinwheel`,
     where: `the pinwheel's right triangles on ${name === 'Cube' ? 'a cube' : `a ${name.toLowerCase()}`}: ${PINWHEEL_FOLDS.includes(k) ? 'its sheet' : 'each face two'} rectangles of two, cut in 5 again and again, turned every way`,
   });
@@ -10038,11 +10044,15 @@ const EDGE_TURNS = { tri: [60, -60], square: [90, 0, -90], hex: [120, 60, 0, -60
 for (const [w, m] of Object.entries(VARIANTS))
   if (NAV[w]?.[0] === 'Walk' && NAV[w][3] === 'Turtle' && !!m.surface && m.edges) m.turns = EDGE_TURNS[m.net];
 for (const [kind, t] of Object.entries(TILINGS)) {
-  lifeGrid(variantName('Life', t.name), '2D', t.name, `tiling-${kind}`, { lattice: kind, plane: kind, where: t.where });
+  declareGrid(variantName('Life', t.name), '2D', t.name, `tiling-${kind}`, {
+    lattice: kind,
+    plane: kind,
+    where: t.where,
+  });
   for (const [fold, F] of Object.entries(FOLDS))
     if (F.has(kind)) {
       // folded (see FOLDS)
-      lifeGrid(variantName('Life', F.name, t.name), 'Surfaces', F.name, fold, {
+      declareGrid(variantName('Life', F.name, t.name), 'Surfaces', F.name, fold, {
         surface: F.of(kind),
         where: `${F.a} of ${t.where.replace(/^a grid of /, '')}${F.tail}`,
       });
@@ -10052,7 +10062,7 @@ for (const [k, [n, F]] of Object.entries(conedOf((k, n, F) => [k, [n, F]]))) {
   // the coned rosettes (see CONED), each with its option
   const w = variantName('Life', `${F.name} ${n}`),
     where = `a patch of the ${F.how} ${n}-fold rosette (${F.tile}, in rows round its middle, never repeating)`;
-  lifeGrid(w, '2D', `${F.name} ${n}`, k, { lattice: k, plane: k, where });
+  declareGrid(w, '2D', `${F.name} ${n}`, k, { lattice: k, plane: k, where });
 }
 // a family whose grid is another's but at its middle (rules: that grid's mark): that grid's rules its own too, their tiling
 // marked with its marks (see RULES); those counting neighbours only (no letters: a letter tells where a neighbour is round a ring of 6)
@@ -10082,7 +10092,7 @@ const MODE_TABS = [
   ['Life', 'glider', 'Cells born and dying by their neighbours, generation after generation'],
   ['Walk', 'compass', "A path, each step the number's next digit"],
   ['Ant', 'ant', "A creature on the cells, turned by each cell's colour, by its rule or by the digits"],
-  ['Explore', 'search', "Life's grids to look at, each cell coloured by its neighbours, its sides or its distance"],
+  ['Explore', 'search', 'The grids to look at, each cell coloured by its neighbours, its sides or its distance'],
   ['Rewind', 'reversible', 'Rules on blocks of cells that play backwards as well: nothing is ever lost'],
   ['Replicators', 'replicator', "Langton's loops: a pattern that makes copies of itself, by a table of transitions"],
   [
@@ -15170,7 +15180,7 @@ for (const k of Object.keys(ROSETTE_SPHERES)) {
   const name = NAV[tilingVariant(k)][2],
     w = variantName('Life', 'Rosettes', name),
     F = FAMILIES.at(-1);
-  lifeGrid(w, 'Surfaces', 'Rosettes', k, {
+  declareGrid(w, 'Surfaces', 'Rosettes', k, {
     surface: `${k}Sphere`,
     where: `a sphere of two ${name} rosettes, the south's teeth in the north's notches`,
   });
@@ -15185,8 +15195,8 @@ for (const k of Object.keys(ROSETTE_SPHERES)) {
 }
 // the menu's order, once every variant made (the surfaces' ants and the rosette spheres too): in each shape's rules: Turtle, then Pivot
 // Cairo right after Squares, Hexagons before Triangles (right after Kites where they are), Tetrakis after Hexagons, the Klein bottle after the Möbius strip, the
-// The modes made on Life's grids, each by a rule of what the grid is (see GRIDS.md, step 2), never a list: Explore on every
-// one, its cells coloured once (see exploreLevels); Rewind on a sheet's tiling with blocks (BLOCKS_OF: their kind, so many
+// The modes made on the grids (Explore's, see declareGrid) beside Life, each by a rule of what the grid is (see GRIDS.md, step
+// 2), never a list: Rewind on a sheet's tiling with blocks (BLOCKS_OF: their kind, so many
 // cells a block, see meshBlocks; on the plane too, its blocks Margolus's), 3 squares round it (see ringColours), its start on
 // the middle one; Replicators, Langton's
 // loops (see parseLoops), on squares the same way round (no Möbius strip nor Klein bottle: their squares flipped; nor the

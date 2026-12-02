@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1171';
+const VERSION = '0.5.1172';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -8757,6 +8757,7 @@ function renderNumberPicker(active) {
     ...NUMBER_GROUPS.map((group) => {
       const box = document.createElement('div'),
         grid = document.createElement('div');
+      box.className = 'tool-block'; // (its cards and what picks with them, Another draw, Mersenne's menu: one block)
       box.hidden = !shown.includes(group);
       grid.className = 'number-grid';
       grid.setAttribute('role', 'listbox');

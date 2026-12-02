@@ -1307,12 +1307,6 @@ button.active .bubble.active {
   grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
   gap: var(--short-gap);
 }
-#numberList > div {
-  margin-bottom: var(--long-gap);
-} /* a group of cards, then the next block */
-#numberList > div > :not(:last-child) {
-  margin-bottom: var(--short-gap);
-} /* within it, its cards and what picks with them (Another draw, Mersenne's and the primorials' menus): one block */
 .number-grid button {
   padding: 6px 2px;
   font-size: var(--text-size);

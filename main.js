@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1155';
+const VERSION = '0.5.1156';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -37951,6 +37951,9 @@ const evenSpeed = (v) => {
 // − 1 of its N steps left at t, v = ln(N + 1)/T · (N + 1)^(t/T); its start and N (null: a play at the speed asked, see play)
 const RAMP_SECONDS = 10;
 let rampPlay = null;
+// S's zoom: the plane's rectangle on screen going from the one shown as S is pressed to the walk's whole frame in RAMP_SECONDS,
+// each corner in a straight line (the one shown inside the frame: never cut into); its start and both rectangles (null: none)
+let rampZoom = null;
 const stepsPerSecond = () =>
   rampPlay
     ? (Math.log(rampPlay.N + 1) / RAMP_SECONDS) *
@@ -38398,6 +38401,17 @@ function viewFor(b) {
   ); // (the view's gap each side, as the player's)
   return { scale, cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2 };
 }
+// the view on screen as setView takes it: its zoom and the plane's point at its middle
+const viewNow = () => ({
+  scale: view.scale,
+  cx: (viewMiddleX() - view.ox) / view.scale,
+  cy: (viewMiddleY() - view.oy) / view.scale,
+});
+// the plane's rectangle a view { scale, cx, cy } shows (the view's part of the screen, see viewRect)
+const rectOf = ({ scale, cx, cy }) => {
+  const { w, h } = viewRect();
+  return { minX: cx - w / 2 / scale, maxX: cx + w / 2 / scale, minY: cy - h / 2 / scale, maxY: cy + h / 2 / scale };
+};
 function setView(v) {
   view.scale = v.scale;
   view.ox = viewMiddleX() - v.cx * v.scale;
@@ -38418,8 +38432,7 @@ let viewGoal = null;
 function easeView(dt) {
   if (!viewGoal) return;
   const k = 1 - Math.exp(-dt / 0.15);
-  const cx = (viewMiddleX() - view.ox) / view.scale,
-    cy = (viewMiddleY() - view.oy) / view.scale;
+  const { cx, cy } = viewNow();
   const scale = view.scale * (viewGoal.scale / view.scale) ** k;
   const next = { scale, cx: cx + (viewGoal.cx - cx) * k, cy: cy + (viewGoal.cy - cy) * k };
   const arrived =
@@ -38456,6 +38469,7 @@ function resize() {
 
 function userMovedView() {
   viewGoal = null;
+  rampZoom = null;
   $('autoFit').checked = false;
   needsFull = true;
 }
@@ -43148,20 +43162,21 @@ const hexParity = (u) => {
   const q = Math.floor(u / 3);
   return u - 3 * q === 1 ? (q + 1) & 1 : q & 1;
 };
+// a 2D walk's box, its points from its start to step last
+function walkBox(last) {
+  const { xs, ys } = walk,
+    b = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  for (let i = 0; i <= last; i++) {
+    if (xs[i] < b.minX) b.minX = xs[i];
+    if (xs[i] > b.maxX) b.maxX = xs[i];
+    if (ys[i] < b.minY) b.minY = ys[i];
+    if (ys[i] > b.maxY) b.maxY = ys[i];
+  }
+  return b;
+}
 function computeFill() {
   const G = FILL_GRIDS[walk.lattice],
-    { xs, ys } = walk,
-    last = walk.n;
-  let minX = Infinity,
-    maxX = -Infinity,
-    minY = Infinity,
-    maxY = -Infinity;
-  for (let i = 0; i <= last; i++) {
-    if (xs[i] < minX) minX = xs[i];
-    if (xs[i] > maxX) maxX = xs[i];
-    if (ys[i] < minY) minY = ys[i];
-    if (ys[i] > maxY) maxY = ys[i];
-  }
+    { minX, maxX, minY, maxY } = walkBox(walk.n);
   // the grid over the box and a margin of 2 (u0 a multiple of 6, v0 even: the packings rely on it)
   const u0 = 6 * Math.floor((G.u(minX - 2) - 6) / 6),
     v0 = 2 * Math.floor((G.v(minY - 2) - 2) / 2);
@@ -44238,6 +44253,17 @@ function tick(now = performance.now()) {
     viewGoal = viewFor(bounds);
   }
   easeView(dt);
+  if (rampZoom) {
+    const k = Math.min(1, (now - rampZoom.from) / 1000 / RAMP_SECONDS),
+      [A, B] = rampZoom.rects,
+      at = (side) => A[side] + (B[side] - A[side]) * k;
+    setView({
+      scale: viewRect().w / (at('maxX') - at('minX')),
+      cx: (at('minX') + at('maxX')) / 2,
+      cy: (at('minY') + at('maxY')) / 2,
+    });
+    if (k === 1) rampZoom = null;
+  }
   if (walk.n && !walk.surface && !walk.plane) showZoom(); // (a walk: its fit grows with it)
   // a Game of Life on its way to a generation asked (a seek: back, from its start again, see advanceTo), not playing: its
   // picture as it was till there, never its start or a generation on the way
@@ -45089,7 +45115,18 @@ const KEYS = [
     () => {
       if (!walk.n || walk.life || walk.surface || walk.is3d) return; // (a 2D walk's)
       if (!playing) $('play').click(); // (at the end: from the start again, see play)
-      if (playing) rampPlay = { from: performance.now(), N: runEnd() - stepShown };
+      if (!playing) return;
+      rampPlay = { from: performance.now(), N: runEnd() - stepShown };
+      userMovedView(); // (Auto-fit off: the zoom S's)
+      const shown = rectOf(viewNow()),
+        box = walkBox(runEnd()),
+        all = {
+          minX: Math.min(box.minX, shown.minX),
+          maxX: Math.max(box.maxX, shown.maxX),
+          minY: Math.min(box.minY, shown.minY),
+          maxY: Math.max(box.maxY, shown.maxY),
+        };
+      rampZoom = { from: rampPlay.from, rects: [shown, rectOf(viewFor(all))] };
     },
   ], // (its end in RAMP_SECONDS, its steps multiplied by the same each second: see rampPlay)
   ['d', 'D', ['#debugSwitch'], () => debugSwitch.click()], // (the debug panel, its switch in Credits › Actions: never shown there)

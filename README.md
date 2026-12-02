@@ -280,6 +280,25 @@ A cellular automaton on the plane (squares, triangles, hexagons, Cairo pentagons
   - **Draw:** cells drawn by hand, or the rule's patterns.
   - **Digits:** the number's digits, one per cell, in base C.
 - The start is kept in the link, so a found pattern can be shared.
+- **Colours on the solids:** the counts of teams each solid takes, by its Teams parts (a part may cut a face) and by whole
+  faces (a picture, a pattern on a face of its own: Punk, Icon, Patterns), each colour's part made by the solid's own
+  symmetries, all parts alike (✅ offered, — impossible: no symmetry makes such parts):
+
+  | Solid | Duel | Trio | Quartet | Quintet | Sextet | Septet |
+  |---|---|---|---|---|---|---|
+  | **Teams' parts** | | | | | | |
+  | Tetrahedron, Cube, Octahedron, Stella octangula | ✅ | ✅ | ✅ | — | ✅ | — |
+  | Dodecahedron sphere, Icosahedron sphere | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+  | Rhombic dodecahedron | ✅ | ✅ | ✅ | — | ✅ | — |
+  | Rhombic triacontahedron | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+  | **Whole faces** | | | | | | |
+  | Rhombic dodecahedron (Trio: its belts of 4 round each axis) | — | ✅ | — | — | ✅ | — |
+  | Rhombic triacontahedron (by its symmetries: 15 or 30 only) | ✅ | — | ✅ | — | — | — |
+  | **Irregular polyhedra (parts and whole faces alike)** | | | | | | |
+  | Square pyramid | ✅ | — | ✅ | ✅ | — | — |
+  | Cuboctahedron | ✅ | ✅ | ✅ | — | ✅ | — |
+  | Square orthobicupola | ✅ | — | ✅ | — | — | — |
+  | Rhombicuboctahedron | ✅ | ✅ | ✅ | — | ✅ | — |
 
 #### Tilings left out
 

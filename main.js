@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1148';
+const VERSION = '0.5.1149';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -37947,7 +37947,10 @@ const evenSpeed = (v) => {
   const R = screenHz();
   return v < R ? R / Math.max(1, Math.round(R / v)) : R * Math.round(v / R);
 };
-const stepsPerSecond = () => evenSpeed(speed);
+// S's play (a 2D walk's): the speed asked at the zoom it started at, then as many steps a second as keep its line as fast on
+// the screen at any zoom, by hand or Auto-fit's; its zoom then (null: a play at the speed asked, see play)
+let zoomPlayScale = null;
+const stepsPerSecond = () => evenSpeed(zoomPlayScale ? (speed * zoomPlayScale) / view.scale : speed);
 // a speed asked, v, in words as played at the screen's rhythm: ≈ when not as asked, 4 digits at most (as the length asked's,
 // compactCount), to a tenth under 10
 const speedWords = (v) => {
@@ -38180,6 +38183,7 @@ const motionChanged = () => {
 function play(on) {
   const was = playing;
   playing = on && walk.n > 0 && !atEnd();
+  if (!playing) zoomPlayScale = null; // (S's play ends with the play)
   if (playing !== was) motionChanged();
   if (playing) reverse(false);
   renderPlayer();
@@ -45101,6 +45105,16 @@ const KEYS = [
   ['r', 'R', ['#restart']],
   ['e', 'E', ['#end', '#barNum .gen-link', '#jump10k']],
   ['f', 'F', ['#autoFitTile'], recentre],
+  [
+    's',
+    'S',
+    [],
+    () => {
+      if (!walk.n || walk.life || walk.surface || walk.is3d) return; // (a 2D walk's)
+      if (!playing) $('play').click(); // (at the end: from the start again, see play)
+      if (playing) zoomPlayScale = view.scale;
+    },
+  ], // (played as fast on the screen at any zoom: see zoomPlayScale)
   ['d', 'D', ['#debugSwitch'], () => debugSwitch.click()], // (the debug panel, its switch in Credits › Actions: never shown there)
   [
     'Escape',

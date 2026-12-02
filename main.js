@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1144';
+const VERSION = '0.5.1145';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -8915,15 +8915,7 @@ function digitString(x, base) {
     const low = k >> 1;
     return write(y / power(low), k - low) + write(y % power(low), low);
   };
-  return write(x, digitCount(x, base));
-}
-// how many digits a non-negative integer has in base b (0 one): its bits' count, one or two too many at most, brought down
-// by the base's powers
-function digitCount(x, base) {
-  const B = BigInt(base);
-  let k = Math.ceil(x.toString(2).length / Math.log2(base)) + 1;
-  while (k > 1 && x < B ** BigInt(k - 1)) k--;
-  return k;
+  return write(x, Math.ceil(x.toString(2).length / Math.log2(base)) + 1).replace(/^0+(?=.)/, '');
 }
 
 // Sieve of Eratosthenes: composite[k] = 1 for every composite k ≤ limit (and for 0 and 1)
@@ -9135,9 +9127,9 @@ function numberRows(bases = shownBases()) {
   });
   return rows.includes(null) ? null : rows;
 }
-// whether a number is written in base b from its exact value (see ratioOf, ratioFraction): whole, never cut, no digits
+// whether a number is written in base b from its exact value (see ratioOf, ratioDigits): whole, never cut, no digits
 // computed for it
-const exactIn = (F, b) => !!ratioOf(F) && !!ratioFraction(b, ratioOf(F));
+const exactIn = (F, b) => !!ratioOf(F) && !!ratioDigits(b, ratioOf(F));
 // the bases the numbers show in: their own (the walk's, Bases' Base), 10 when Base 10 is on, or Bases' All every one
 const shownBases = () =>
   VARIANTS[walk.variant].bases && numberBase === 'all'
@@ -45730,43 +45722,29 @@ const toggleNumber = () => {
   else showNumber();
 }; // (a base's bubble too: see cardBubble; Bases' its figure, never closed)
 for (const b of numberChips()) b.addEventListener('click', toggleNumber);
-// A fraction's digits in base b after the point (ds) and where their period starts (at; undefined: they end), within
-// max digits (the walk's digits, or the cells a start lays: see digitsNeeded); null when it neither ends nor repeats there
-function ratioFraction(b, [p0, q], max = digitsNeeded()) {
-  const B = BigInt(b),
+// A fraction's digits in base b, exact, its period in brackets: = 0.(005291), and when it repeats, its period written 3
+// times (≈ 0.005291005291005291…, to read it, see showNumber); null when it does not end or repeat within the digits in use
+// (the walk's digits, or the cells a start lays: see digitsNeeded)
+function ratioDigits(b, ratio = digitsComputed.ratio, max = digitsNeeded()) {
+  const [p0, q] = ratio,
+    p = p0 < 0n ? -p0 : p0,
+    B = BigInt(b),
     seen = new Map(),
     ds = [];
-  let rem = (p0 < 0n ? -p0 : p0) % q;
+  let rem = p % q;
   while (rem && !seen.has(rem) && ds.length < max) {
     seen.set(rem, ds.length);
     rem *= B;
     ds.push(Number(rem / q));
     rem %= q;
   }
-  if (rem && !seen.has(rem)) return null;
-  return { ds, at: seen.get(rem) };
-}
-// A fraction's digits in base b, exact, its period in brackets: = 0.(005291), and when it repeats, its period written 3
-// times (≈ 0.005291005291005291…, to read it, see showNumber); null when it does not end or repeat (see ratioFraction);
-// its integer part's first digits only past shown (x / bᵏ⁻ⁿ: the rest never written), its count of digits said
-function ratioDigits(b, ratio, shown = Infinity) {
-  const fraction = ratioFraction(b, ratio);
-  if (!fraction) return null;
-  const { ds, at } = fraction,
-    [p0, q] = ratio,
-    p = p0 < 0n ? -p0 : p0,
+  const at = seen.get(rem),
     write = (v) => v.map((d) => DIGIT_SYMBOLS[d]).join(''),
-    whole = p / q,
-    count = p < q && ds.length ? 0 : digitCount(whole, b), // (a 0 before the point implicit: .001)
-    first = count > shown ? whole / BigInt(b) ** BigInt(count - shown) : whole,
-    int = `${p0 < 0n ? '−' : ''}${count ? digitString(first, b) : ''}`;
+    int = `${p0 < 0n ? '−' : ''}${p < q && ds.length ? '' : digitString(p / q, b)}`; // (a 0 before the point implicit: .001)
+  if (rem && at === undefined) return null;
   return {
-    count: count + ds.length,
-    exact: `= ${int}${ds.length ? `.${at !== undefined ? `${write(ds.slice(0, at))}(${write(ds.slice(at))})` : write(ds)}` : ''}`,
-    repeated:
-      at !== undefined && count <= shown // (its period read after its whole integer part)
-        ? `≈ ${int}.${write([...ds.slice(0, at), ...[0, 1, 2].flatMap(() => ds.slice(at))])}…`
-        : '',
+    exact: `= ${int}${ds.length ? `.${rem ? `${write(ds.slice(0, at))}(${write(ds.slice(at))})` : write(ds)}` : ''}`,
+    repeated: rem ? `≈ ${int}.${write([...ds.slice(0, at), ...[0, 1, 2].flatMap(() => ds.slice(at))])}…` : '',
   };
 }
 function showNumber() {
@@ -45781,7 +45759,7 @@ function showNumber() {
   // each number (see numberRows): its title, in its walker's colour in a battle, and how many of its digits; then its
   // digits (cut: …), a battle's on one line, in base b (10 when switched on); an exact number's its value instead (= .75,
   // = .(101)), all of it, and when it repeats its period written 3 times under it, in grey: to read it, never copied
-  const exact = rows.map((r) => r.ratio && ratioDigits(r.b, r.ratio, r.n));
+  const exact = rows.map((r) => r.ratio && ratioDigits(r.b, r.ratio));
   // its count, a link to the digits stepper (it sets how many are shown)
   const counted = (words) =>
     `<a class="gen-link" href="#" data-stepper title="Their count from the digits asked: a click shows its stepper, at the top right">${words}</a>`;
@@ -45792,7 +45770,8 @@ function showNumber() {
     ];
   };
   // an exact number's value, its first r.n digits as the others' (the stepper's), cut after them (…), its count said
-  const exactShown = (r, { exact: words, count: all }) => {
+  const exactShown = (r, { exact: words }) => {
+    const all = words.replace(/[=.() ]/g, '').length;
     if (all <= r.n) return [words, counted(`exact, its ${formatNumber(all)} digits`)];
     let end = 0;
     for (let seen = 0; seen < r.n; end++) if (!'=.() '.includes(words[end])) seen++; // (past its n-th digit)
@@ -45803,10 +45782,7 @@ function showNumber() {
   const shown = rows.map((r, j) => (exact[j] ? exactShown(r, exact[j]) : inBase(r, one ? ONE_LINE_DIGITS : undefined))),
     copied = () =>
       rows
-        .map(
-          (r, j) =>
-            `${r.name} ${baseWords(r.b)} ${exact[j] ? ratioDigits(r.b, r.ratio).exact : (one ? inBase(r) : shown[j])[0]}`,
-        )
+        .map((r, j) => `${r.name} ${baseWords(r.b)} ${exact[j] ? exact[j].exact : (one ? inBase(r) : shown[j])[0]}`)
         .join('\n\n'); // (whole; a battle's: a blank line between)
   // (one line each: each number's Wikipedia page once, over them all)
   const pages = one ? [...new Set(rows.map((r) => wikiLink(r.formula)).filter(Boolean))] : [];

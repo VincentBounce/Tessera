@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1133';
+const VERSION = '0.5.1134';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9854,16 +9854,21 @@ const LIFE_GRIDS = [
     { surface: `boy${tiling}`, where: `Boy's surface (the projective plane): ${of}, each glued to its opposite` },
   ]),
 ];
-// A grid of Life's, said once: its variant (base 2: a cell alive or dead), its place in the menu, its icon
+// A grid, said once: Explore's variant, the grid's source, its place in the menu, its icon; Life's, w, from it (base 2: a cell
+// alive or dead), the other modes' later (see ON_LIFE_GRIDS)
 function lifeGrid(w, space, shape, icon, fields) {
-  VARIANTS[w] = { base: 2, life: true, ...fields };
+  const e = `explore${w.slice(4)}`;
+  VARIANTS[e] = { base: 2, life: true, ...fields, explore: true };
+  NAV[e] = ['Explore', space, shape, 'Colours', ''];
+  const { explore, ...life } = VARIANTS[e];
+  VARIANTS[w] = life;
   NAV[w] = ['Life', space, shape, 'Life', ''];
-  if (icon) VARIANT_ICONS[w] = icon;
+  if (icon) VARIANT_ICONS[e] = VARIANT_ICONS[w] = icon;
 }
 for (const [w, space, shape, icon, fields] of LIFE_GRIDS) lifeGrid(w, space, shape, icon, fields);
 // a grid as declared (see lifeGrid): the first whose fields and menu place pass test; the other modes' grids inherit from it
 function declaredGrid(test) {
-  return Object.keys(NAV).find((v) => NAV[v][0] === 'Life' && test(VARIANTS[v], NAV[v]));
+  return Object.keys(NAV).find((v) => NAV[v][0] === 'Explore' && test(VARIANTS[v], NAV[v]));
 }
 // the tilings' Life on the plane (see TILINGS): their variants, after the hats
 const linkWord = (name) =>
@@ -10428,7 +10433,7 @@ const FAMILIES = [
     tab: 0,
     variants: [
       Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === k),
-      [Object.keys(VARIANTS).find((w) => VARIANTS[w].surface === `${k}Tetrakis`)],
+      Object.keys(VARIANTS).filter((w) => VARIANTS[w].surface === `${k}Tetrakis`),
     ],
     tabs: [
       [0, false, 'tilesSq', 'Squares', 'Squares'],
@@ -10512,7 +10517,7 @@ for (const Fo of Object.values(FOLDS))
 // the pinwheel's surfaces (see pinwheelSolidMesh, pinwheelSheet): a tab after their surface's own in its Life menu, the
 // torus's turned too (by 45°, see TURNED)
 for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
-  const w = declaredGrid((m) => m.surface === `${k}Pinwheel`),
+  const ws = Object.keys(VARIANTS).filter((v) => VARIANTS[v].surface === `${k}Pinwheel`), // (Explore's and Life's)
     F = FAMILIES.find((F) => F.variants.flat().includes(declaredGrid((m) => m.surface === k)));
   F.tabs.push([
     F.variants.length,
@@ -10529,7 +10534,7 @@ for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
       'Pinwheel',
       'Pinwheel, turned by 45° (its rectangles across the sheet)',
     ]);
-  addTiling(F, [w]);
+  addTiling(F, ws);
 }
 // a variant's sides there (Grid, Cells): its kind's and its rule's, on its tiling only (Cairo pentagons: no grid; on a surface's
 // hexagons, no worm: the grid its triangles' only)
@@ -15198,7 +15203,6 @@ const BLOCKS_OF = {
 };
 const NOT_YET = ['rewindMobiusStripHex', 'rewindMobiusStripCairo', 'rewindKleinBottleHex', 'rewindKleinBottleCairo'];
 const ON_LIFE_GRIDS = [
-  ['Explore', 'Colours', () => true, () => ({ explore: true })],
   [
     'Rewind',
     'Blocks',
@@ -15223,7 +15227,8 @@ const ON_LIFE_GRIDS = [
   ],
 ];
 for (const [life, n] of Object.entries(NAV))
-  if (n[0] === 'Life')
+  if (n[0] === 'Life') {
+    if (!familyPlace(`explore${life.slice(4)}`)) joinTiling(`explore${life.slice(4)}`, life); // (Explore's grid in its tiling's tab, beside Life's, where its family is said by Life's)
     for (const [mode, rule, goes, fields] of ON_LIFE_GRIDS) {
       const w = `${menuWord(mode)}${life.slice(4)}`;
       if (!goes(life, n) || NOT_YET.includes(w)) continue;
@@ -15232,6 +15237,7 @@ for (const [life, n] of Object.entries(NAV))
       NAV[w] = [mode, n[1], n[2], rule, ''];
       joinTiling(w, life); // (in its tiling's tab, beside Life's)
     }
+  }
 // Explore on the infinite plane: its grids, the cells' walks' (their lattice), a ground alone (see drawTilesGround)
 for (const [w, n] of Object.entries(NAV))
   if (n[0] === 'Walk' && n[1] === '2D' && n[3] === 'Turtle' && n[4] === 'cells') {

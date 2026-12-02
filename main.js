@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1177';
+const VERSION = '0.5.1178';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -5854,6 +5854,7 @@ const LINK_DEFAULTS = {
   exploreRule: (s) => exploreRuleOf(setupVariant(s)), // (the colouring that fits its grid: Distance on the shapes ringed round, else Tiles)
   explorePalette: () => linkWord(EXPLORE_PALETTES[0][0]),
   exploreColours: 0,
+  exploreFrom: 0,
   playRule: (s) => (VARIANTS[setupVariant(s)]?.net ? firstWalkRule(VARIANTS[setupVariant(s)]) : undefined), // (a walk's: its first)
 };
 
@@ -23559,7 +23560,7 @@ const EXPLORE_PALETTES = [
   ['Ocean', ['#3283E4', '#2D80E2', '#2A7DE1', '#2678DB'], "Earth's sea blues, barely apart"],
   ['Deep ocean', ['#2569BF', '#2266BB', '#1F63B8', '#1C5FB2'], "Earth's sea blues in the dark, barely apart"],
 ]; // (name, colours, words)
-const exploreLook = { rule: 'tiles', palette: 0, colours: LINK_DEFAULTS.exploreColours, isolated: 0 }, // (colours: so many of its rule's, 0 all of them, see exploreLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link)
+const exploreLook = { rule: 'tiles', palette: 0, colours: LINK_DEFAULTS.exploreColours, isolated: 0, from: 0 }, // (colours: so many of its rule's, 0 all of them, see exploreLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link)
   explorePalette = () => EXPLORE_PALETTES[exploreLook.palette][1];
 // a graph's colouring, no two neighbours alike (eachNeighbour(a, put): each of node a's), DSatur's (Brélaz 1979): the node
 // most bound first (the most colours among its neighbours), its first colour free (1, 2…); its order and its colours. As
@@ -23754,7 +23755,7 @@ function groundColours() {
     P = walk.plane,
     n = P ? P.n : g.n, // (its cells, then the plane's walls)
     of = walk.life ?? P ?? g,
-    key = `${look.rule}|${palette}|${look.colours}|${isolated}`;
+    key = [...Object.values(look), palette, isolated].join('|'); // (the whole look: none of its fields left out)
   if (groundMemo.of !== of || groundMemo.key !== key) {
     // (the plane's walls coloured with its cells, as tiles of its grid: each brick in the gold of its colour, see WALL_GOLDS)
     const M = P && planeMesh(P.kind, P.W, P.torus, P.row, true),
@@ -23820,7 +23821,7 @@ function exploreLevels(nbr, n, { faces, kinds, apart, alternated, halves, lunes 
   }
   if (rule === 'distance') {
     const steps = new Int32Array(n).fill(-1),
-      queue = [...distanceFrom()]; // (its first cells, all at step 0; found only here, Distance's)
+      queue = [...distanceFrom(look)]; // (its first cells, all at step 0; found only here, Distance's)
     for (const t of queue) steps[t] = 0;
     for (let i = 0; i < queue.length; i++)
       for (let q = nbr.start[queue[i]]; q < nbr.start[queue[i] + 1]; q++)
@@ -23898,6 +23899,24 @@ function renderExplore() {
   );
   greyInput($('exploreColoursGauge').firstChild, $('exploreColoursGauge').closest('.pill-row'), ({ exploreRule }) =>
     exploreRule === 'hemispheres' ? 'Its 2 colours: its north and its south.' : '',
+  );
+  // (Distance's first cells: its faces' centres or its corners, on a solid only)
+  pillRow(
+    $('exploreFrom'),
+    'From',
+    'Where Distance counts its steps from',
+    [
+      ['Centres', "The faces' centres"],
+      ['Corners', "The solid's corners"],
+    ],
+    exploreLook.from,
+    0,
+    (k) => {
+      exploreLook.from = k;
+      compute();
+    },
+    ({ w, exploreRule }) =>
+      exploreRule === 'distance' && SOLIDS.includes(surfaceOf(VARIANTS[w])) ? '' : 'Only for Distance, on a solid.',
   );
   // (a colour alone, the others white: All, then a to e, each greyed where the grid shown has it not)
   pillRow(
@@ -37060,17 +37079,18 @@ function middleCells(i = 0, K = 1) {
   middleMemo.set(key, cells);
   return cells;
 }
-// Explore's Distance's first cells: on a solid, its faces' centres all (see solidFaceCentres); a globe's, its north cap; Boy's
-// surface's, the cell in front; else
-// the grid's middle
-const distanceFrom = () =>
+// Explore's Distance's first cells: on a solid, its faces' centres all (see solidFaceCentres), or its corners (look.from 1: its
+// From's Corners); a globe's, its north cap; Boy's surface's, the cell in front; else the grid's middle
+const distanceFrom = (look) =>
   walk.plane || !SOLIDS.includes(surfaceOf(VARIANTS[walk.variant]))
     ? walk.surface?.globe && !walk.plane
       ? [walk.surface.n - 1] // (a globe: its north cap, its rings its parallels)
       : frameless(walk.surface) && !walk.plane
         ? [0] // (Boy's surface: no frame, no middle, see patternPlace; tile 0, in front: see frontSpot)
         : middleCells()
-    : solidFaceCentres(walk.surface, solidCorners(walk.surface)).flatMap((d) => centreCells(d));
+    : (look.from ? solidCorners(walk.surface) : solidFaceCentres(walk.surface, solidCorners(walk.surface))).flatMap(
+        (d) => centreCells(d),
+      );
 // The cells at the middle (one colour's: see middleCells); on a solid, the open cells nearest a direction d (a colour's spot)
 function centreCells(d) {
   if (!d) return middleCells();
@@ -37336,6 +37356,7 @@ function getSetup() {
   if (variant.explore) s.exploreRule = exploreLook.rule;
   if (variant.explore) s.explorePalette = linkWord(EXPLORE_PALETTES[exploreLook.palette][0]); // (by its name: abyss)
   if (variant.explore) s.exploreColours = exploreLook.colours;
+  if (variant.explore) s.exploreFrom = exploreLook.from; // (Distance's From: 0 its faces' centres, 1 its corners)
   if (championCode) s.popFound = championCode;
   if (walk.variant === w && stepShown !== (lifeTime() ? 0 : firstShown())) s.step = stepShown; // (the step or generation shown, when not the one it opens at)
   lazyField(s, 'version', () =>
@@ -37385,6 +37406,7 @@ function applySetup(s) {
   battleSeed = Number(s.battleDraw) || 1;
   exploreLook.rule = readSetting(s, 'exploreRule', (r) => EXPLORE_RULES.some(([key]) => key === r));
   exploreLook.colours = Number(readSetting(s, 'exploreColours', (c) => Number.isInteger(Number(c)) && Number(c) >= 0));
+  exploreLook.from = Number(readSetting(s, 'exploreFrom', (f) => ['0', '1'].includes(String(f))));
   exploreLook.palette = Math.max(
     0,
     EXPLORE_PALETTES.findIndex(([name]) => linkWord(name) === readSetting(s, 'explorePalette')),

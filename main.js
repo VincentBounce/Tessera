@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1135';
+const VERSION = '0.5.1136';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -45493,8 +45493,8 @@ function shareView(b) {
 $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // (the header's, left of the length)
 // Surprise me!: a random Life half the time, else on a 3D solid's grid a walk along its edges, Solo or a battle, or an ant, a
 // third each; opened as a link is (see applySetup), Display's settings never but Auto-rotate, on in 3D: a number of the pool (see drawAnyNumber), a size
-// within SURPRISE_CELLS (neither huge nor too small to see), a Life's teams among those its shape allows, its start a soup
-// or its digits; then played
+// within SURPRISE_CELLS (neither huge nor too small to see), a Life's teams among those its shape allows, its start a soup;
+// then played
 const SURPRISE_CELLS = [5000, 40000];
 async function surprise() {
   const fits = (n) => n >= SURPRISE_CELLS[0] && n <= SURPRISE_CELLS[1],
@@ -45526,12 +45526,7 @@ async function surprise() {
           : 1
         : randomOf(TEAM_COUNTS.filter((k) => !lifeTeamsWhyNot(k, w, size, lifeRuleAt(lifeRuleAsked(), w)))); // (its shape's rule)
     if (size === undefined || !teams) continue; // (none fits: another variant)
-    const start = walking
-      ? {}
-      : randomOf([
-          { popStart: 'random', popDraw: `30.${1 + Math.floor(Math.random() * 999)}` },
-          { popStart: 'digits' },
-        ]);
+    const start = walking ? {} : { popStart: 'random', popDraw: `30.${1 + Math.floor(Math.random() * 999)}` }; // (Life: a soup, Wild)
     applySetup({
       ...variantWords(w),
       [walking ? 'walkNumberA' : 'popNumber']: number,

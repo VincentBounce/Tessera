@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1145';
+const VERSION = '0.5.1146';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11898,10 +11898,9 @@ function fractionPeriod(most = 2_000_000n, periods = 1) {
  * the walk repeats with that period; from the earliest step it holds, and shifted by drift (0: a loop
  * drawn over itself). A loop walked LOOP_ROUNDS times, a drift as far as what it drew before is wide
  * (driftRounds): cap. */
-function walkRepeat() {
-  const P = fractionPeriod(),
-    most = 2_000_000;
-  if (!P || P.s0 + P.L > most) return null;
+function walkRepeat(most) {
+  const P = fractionPeriod();
+  if (!P || P.s0 + P.L > most) return null; // (a repeat starting past the walk's last step: never walked)
   const { s0, L, digit } = P,
     tries = Math.min(24, Math.floor((most - s0) / L)),
     n = s0 + tries * L;
@@ -12040,7 +12039,7 @@ function buildWalkOf() {
   // cells, nor a spiral's, whose path the digits do not steer (its sides grow: it never repeats)
   let loop =
     digitsComputed.ratio && !ant && !isWorm && !rows && !VARIANTS[digitsComputed.variant].skipZeros
-      ? walkRepeat()
+      ? walkRepeat(len)
       : null; // (a worm: its digits only at its new corners)
   let steps = loop ? Math.min(len, loop.cap) : len,
     m = 0,

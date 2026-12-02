@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1174';
+const VERSION = '0.5.1175';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28478,7 +28478,9 @@ const PATTERNS_NONE = [
 function renderPatternMenus() {
   const choices = patternChoices(true),
     names = [...new Set(rulePatterns(patternKind()).map((p) => p[3]))];
-  $('startPatterns').replaceChildren(
+  const menus = document.createElement('div');
+  menus.className = 'tool-block'; // (the menus one block, the draws under it: as Digits' cards and ⚄ All, ⚄ Digits)
+  menus.append(
     ...choices.map((list, i) => {
       const menu = document.createElement('select');
       if (!list.length) {
@@ -28499,9 +28501,58 @@ function renderPatternMenus() {
         plane.picks[i] = menu.value;
         compute();
       });
-      return menu;
+      // its way round: the pattern's choices (turned, mirrored: see laidChoices), the one laid its number, a click the next
+      const ways = [...list.keys()].filter((c) => list[c].name === menu.value),
+        k = Math.max(0, ways.indexOf(choiceOfWord(list, plane.picks?.[i] ?? ''))),
+        way = document.createElement('button'),
+        row = document.createElement('div');
+      way.type = 'button';
+      way.textContent = k + 1;
+      way.title = "The pattern's way round, one of those that fit: a click, the next";
+      setTile(way, { greyed: ways.length > 1 ? '' : 'It fits one way only here' });
+      way.addEventListener('click', () => {
+        plane.picks[i] = choiceWord(list, ways[(k + 1) % ways.length]);
+        compute();
+      });
+      row.className = 'menu-row';
+      row.append(menu, way);
+      return row;
     }),
   );
+  $('startPatterns').replaceChildren(menus, patternDraws(choices));
+}
+// Start's Patterns' draws, as Digits' ⚄ All and ⚄ Digits: each colour's pattern at random among those that fit, of the types
+// that grow at first (Spreaders: Draw's tabs from Guns to Replicators) or of all; greyed where a colour has none
+const SPREADER_TYPES = ['Gun', 'Puffer', 'Infinite_growth', 'Methuselah', 'Replicator'];
+function patternDraws(choices) {
+  const typeOf = new Map(rulePatterns(patternKind()).map((p) => [p[3], p[6]])),
+    draws = document.createElement('div');
+  draws.className = 'nav-shapes';
+  const draw = (text, title, kept) => {
+    const among = choices.map((list) => [...list.keys()].filter((c) => kept(typeOf.get(list[c].name)))),
+      b = tile({ row: true, pic: icon('dice'), text, title });
+    setTile(b, {
+      greyed: !among.every((a) => a.length)
+        ? "Not one for each colour: see its menu's patterns"
+        : among.every((a, i) => a.length === 1 && a[0] === choiceOfWord(choices[i], plane.picks?.[i] ?? '')) // (a choice: a pattern turned one way, see choiceWord)
+          ? 'Nothing else to draw: each colour has this one only, turned this way'
+          : '',
+    });
+    b.addEventListener('click', () => {
+      plane.picks = among.map((a, i) => choiceWord(choices[i], a[Math.floor(Math.random() * a.length)]));
+      compute();
+    });
+    return b;
+  };
+  draws.append(
+    draw(
+      'Spreaders',
+      'Each colour a pattern that grows at first: a gun, a puffer, an infinite growth, a methuselah, a replicator',
+      (type) => SPREADER_TYPES.includes(type),
+    ),
+    draw('All', 'Each colour a pattern of the rule, any that fits', () => true),
+  );
+  return draws;
 }
 // Draw: the brushes on a grid (the plane's, or a surface's cells': see PLANE_OF_MARK; none, a surface of cells no plane grid
 // has: its cell only, no pattern): the rule's patterns, the colours and the eraser, the turns (greyed for a cell); a note where

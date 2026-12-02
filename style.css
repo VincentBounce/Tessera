@@ -948,6 +948,18 @@ h4 {
     flex: 1;
   }
 } /* groups of tabs side by side across a grid of tiles, a row of their own, each its share (see tabRow) */
+.menu-row {
+  display: flex;
+  gap: var(--short-gap);
+  & > select {
+    flex: 1;
+    margin: 0;
+  }
+  & > button {
+    flex: none;
+    width: var(--button-height);
+  }
+} /* a menu and its button side by side, the short gap between them (Patterns: a colour's pattern, then its way round) */
 :not(.nav-shapes, .tab-row) > .tile-group {
   margin-bottom: var(--long-gap);
 } /* (in a section's flow, not a grid of tiles nor a row of groups: spaced as a wide button) */

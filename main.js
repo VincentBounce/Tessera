@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1156';
+const VERSION = '0.5.1157';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -43176,7 +43176,9 @@ function walkBox(last) {
 }
 function computeFill() {
   const G = FILL_GRIDS[walk.lattice],
-    { minX, maxX, minY, maxY } = walkBox(walk.n);
+    { xs, ys } = walk,
+    last = walk.n,
+    { minX, maxX, minY, maxY } = walkBox(last);
   // the grid over the box and a margin of 2 (u0 a multiple of 6, v0 even: the packings rely on it)
   const u0 = 6 * Math.floor((G.u(minX - 2) - 6) / 6),
     v0 = 2 * Math.floor((G.v(minY - 2) - 2) / 2);

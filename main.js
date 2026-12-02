@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1173';
+const VERSION = '0.5.1174';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -8778,15 +8778,18 @@ function renderNumberPicker(active) {
           return b;
         }),
       );
-      // a drawn card's wide button under its group, the card picked (Random prime): another draw at each click
-      const draws = (ids.includes(active) && PRESETS[active].draw ? [active] : []).map((id) => {
-        const b = document.createElement('button');
-        b.className = 'wide';
-        b.innerHTML = `${icon('dice')} ${PRESETS[id].name}`;
-        b.title = 'Another draw'; // (an action: the card picked shows lit, never this button)
-        b.addEventListener('click', () => pick(id));
-        return b;
-      });
+      // a drawn card's wide button under its group (Random prime), a draw at each click: in the place of a picked card's menu
+      // (Mersenne's, the primorials'), the group's height the same
+      const draws = ids
+        .filter((id) => PRESETS[id].draw && !['mersenne', 'primorial'].includes(active))
+        .map((id) => {
+          const b = document.createElement('button');
+          b.className = 'wide';
+          b.innerHTML = `${icon('dice')} ${PRESETS[id].name}`;
+          b.title = 'Another draw'; // (an action: the card picked shows lit, never this button)
+          b.addEventListener('click', () => pick(id));
+          return b;
+        });
       box.append(grid, ...draws);
       if (group === 'Random and primes') {
         numberTip($('mersenneP'), 'mersenne'); // (a prime's menu: its card's tooltip)

@@ -1355,12 +1355,6 @@ button.active .bubble.active {
   margin: 0 0 var(--long-gap);
   font-size: var(--label-text-size);
 } /* a status line (a hunt's): a block as any, its gap under it */
-.fill-note {
-  color: var(--muted-text-color);
-  font-size: var(--label-text-size);
-  margin-left: auto;
-} /* under Area, when it cannot fill */
-
 .activity {
   display: block;
   width: 100%;

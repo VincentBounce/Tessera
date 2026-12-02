@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1146';
+const VERSION = '0.5.1147';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6392,7 +6392,6 @@ function updateDisplayMenu() {
   $('centeredRow').hidden = !spin;
   $('centeredName').textContent = centersPattern() ? 'Centered pattern' : 'Default view'; // (as the hint says it)
   $('fillAreasRow').hidden = !shows('fill', tabVariant()); // (an ant's greyed: it closes none, see areaWhyNot)
-  $('fillTooBig').hidden = !(areaFill?.tooBig && areaOn());
   renderAreaModes();
   $('fillLayer').style.opacity = areaPale() ? 0.35 : 1;
   renderTrailButton();
@@ -11983,7 +11982,6 @@ function buildWalkOf() {
     updateHint();
     return renderBuilt();
   }
-  $('fillTooBig').hidden = true;
   layers.fill.clearRect(0, 0, canvasWidth, canvasHeight);
   const { head, frac } = digitsInUse();
   let seq = new Uint8Array(head.length + frac.length);
@@ -43026,7 +43024,7 @@ function visitCells() {
 // which it is enclosed; the animation then paints each region when it forms, on a layer of its own
 // under the path. A vertex is painted as the polygon of the tile centres around it: those polygons
 // tile the plane, so the fill follows the path exactly.
-let areaFill = null; // Area's: { at, cx, cy, tpl, templates, count, tooBig } for the current walk (see computeFill)
+let areaFill = null; // Area's: { at, cx, cy, tpl, templates, count } for the current walk (see computeFill)
 // Area goes with the colours where the path has one colour per step (not Visits, not By digit)
 const fillAreasApply = (w) => !areaWhyNot(w);
 // Area greyed at a variant: on cells (its cells its own colours, a battle's its lands: along the lines only), a walk closing none
@@ -43048,7 +43046,7 @@ const areaWhyNot = (w, teams = walkTeams, p = battleRule, look = $('colourMode')
 const areaOn = () => $('area').value !== 'empty' && !!walk.variant && fillAreasApply(walk.variant); // (the walk shown's: while the next is made, the tab's variant is already the next one's)
 const areaPale = () => areaOn() && $('area').value === 'pale' && shows('translucent', walk.variant);
 const fillOn = () => areaOn() && walk.n && !walk.is3d && !!FILL_GRIDS[walk.lattice];
-// the fill, computed once per walk; beside the toggle, a word when the walk is too big to fill
+// the fill, computed once per walk
 function fillNow() {
   if (!areaFill) {
     areaFill = computeFill();
@@ -43068,8 +43066,7 @@ function fillNow() {
  *    region was enclosed from the step after its crossing, and it is stamped with it.
  * 4. A vertex's step: the stamp of its region, or of the first stamped region it was merged into.
  * Returns { at: steps (sorted), cx, cy: each enclosed vertex, tpl: its polygon's template, templates:
- * [[dx, dy], …] per kind of polygon (the tile centres around a vertex), count, tooBig }. */
-const FILL_MAX_VERTICES = 12_000_000; // beyond, the walk is too big to fill
+ * [[dx, dy], …] per kind of polygon (the tile centres around a vertex), count }. */
 const TRI_RADIUS = 1 / Math.sqrt(3); // (the radius of a triangle with side 1: the side of a hexagon 1 across its flats)
 const ring = (r, a0, k) =>
   Array.from({ length: k }, (_, q) => [
@@ -43183,7 +43180,6 @@ function computeFill() {
     NI = G.i(uMax, vMax, u0) + 2,
     NJ = G.j(uMax, vMax, v0) + 2,
     N = NI * NJ;
-  if (N > FILL_MAX_VERTICES) return { at: new Int32Array(0), tooBig: true, count: 0 };
   const idOf = (u, v) => {
     const i = G.i(u, v, u0),
       j = G.j(u, v, v0);
@@ -43320,7 +43316,7 @@ function computeFill() {
     cy[k] = G.y(vAt(id));
     tpl[k] = G.tpl(u);
   }
-  return { at, cx, cy, tpl, templates: G.templates, tooBig: false, count: total };
+  return { at, cx, cy, tpl, templates: G.templates, count: total };
 }
 
 function drawOverlay() {

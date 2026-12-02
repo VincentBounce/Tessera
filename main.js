@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1137';
+const VERSION = '0.5.1138';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9891,8 +9891,8 @@ const LINK_SHAPES = {
 const menuWord = (name) => LINK_SHAPES[name] ?? linkWord(name);
 // A variant's key: its link's words in one, in turn (see variantWords): its tab, its shape, its tiling, a walk's kind, its side
 // (lifeTorusHex, walkMobiusStripHexTurtleEdges); made from the menu's names wherever a variant is made, never written by parts
-const variantName = (kind, shape, tiling = null, rule = null, side = '') =>
-  [kind, shape, tiling, kind === 'Walk' ? rule : null, side]
+const variantName = (kind, shape, tiling = null, rule = null, side = '', space = null) =>
+  [kind, space, shape, tiling, kind === 'Walk' ? rule : null, side]
     .filter(Boolean)
     .map((name, i) => (i ? menuWord(name).replace(/^./, (c) => c.toUpperCase()) : menuWord(name)))
     .join('');
@@ -15251,7 +15251,7 @@ for (const [life, n] of Object.entries(NAV))
 // Explore on the infinite plane: its grids, the cells' walks' (their lattice), a ground alone (see drawTilesGround)
 for (const [w, n] of Object.entries(NAV))
   if (n[0] === 'Walk' && n[1] === '2D' && n[3] === 'Turtle' && n[4] === 'cells') {
-    const e = `explore${w.slice(4, -11)}Infinite`;
+    const e = variantName('Explore', n[2], null, null, '', SPACES[n[1]][0]); // (its space in its key, as in its link: see variantWords)
     VARIANTS[e] = {
       lattice: VARIANTS[w].lattice,
       explore: true,
@@ -37183,10 +37183,10 @@ const variantWords = (w) => {
   if (variantWordsMemo[w]) return variantWordsMemo[w];
   const [kind, space, shape, rule, side] = NAV[w],
     fam = familyOf(w),
-    twoSpaces = Object.values(NAV).some((n) => n[0] === kind && n[2] === shape && n[1] !== space); // (its shape in another space of its mode: Explore's Squares, 2D boxed and 2D infinite)
+    first = Object.values(NAV).find((n) => n[0] === kind && n[2] === shape); // (its shape first said in another space of its mode: Explore's Squares in 2D infinite, after 2D boxed's)
   return (variantWordsMemo[w] = {
     mode: menuWord(kind),
-    ...(twoSpaces ? { space: menuWord(SPACES[space][0]) } : {}), // (by its name shown: 2dInfinite)
+    ...(first[1] !== space ? { space: menuWord(SPACES[space][0]) } : {}), // (by its name shown: 2dInfinite)
     ...(shape ? { shape: menuWord(shape) } : {}),
     ...(fam ? { tiling: menuWord(tilingNameOf(w)) } : {}),
     ...(kind === 'Walk' ? { walkKind: menuWord(rule) } : {}),

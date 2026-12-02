@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1162';
+const VERSION = '0.5.1163';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17579,6 +17579,11 @@ function boyMesh(base, f) {
     flatVerts: new Float64Array(flat),
     baseTiles: Int32Array.from(baseTiles),
     cellFaces: g.cellFaces && typedOf(Int32Array, baseTiles, (t) => g.cellFaces[t]), // (its solid's faces: Tiles face by face, see pieceByPiece)
+    // its tiles' headings its solid's, by construction (their corners kept as listed, see setHeadings): a pattern laid as there
+    e0: typedOf(Int8Array, baseTiles, (t) => g.e0[t]),
+    hand: typedOf(Int8Array, baseTiles, (t) => g.hand[t]),
+    headingCells:
+      g.headingCells && Int32Array.from(baseTiles.flatMap((t) => [g.headingCells[2 * t], g.headingCells[2 * t + 1]])),
   }));
 }
 

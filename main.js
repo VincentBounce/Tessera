@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1176';
+const VERSION = '0.5.1177';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -14296,22 +14296,6 @@ function hullColourings(surface) {
           qs.filter((q) => zeros(q) === z),
         );
   }
-  // then, for a count of colours with none yet, a kind's faces by the planes through the middle they lie on, a plane a colour,
-  // each face on one (the rhombic dodecahedron's Trio: its belts of 4 round x, y and z); fair as any (see add)
-  for (const [kind, qs] of kinds)
-    for (let a = 0; a < HULL_PLANES.length; a++)
-      for (let b = a + 1; b < HULL_PLANES.length; b++)
-        for (let c = b + 1; c <= HULL_PLANES.length; c++) {
-          const ps = c === HULL_PLANES.length ? [a, b] : [a, b, c],
-            on = (q, k) => Math.abs(dot3(HULL_PLANES[k], mids[q])) < 1e-9,
-            groups = ps.map((k) => qs.filter((q) => on(q, k)));
-          if (
-            !out[ps.length] &&
-            qs.every((q) => ps.filter((k) => on(q, k)).length === 1) &&
-            groups.every((gr) => gr.length === groups[0].length)
-          )
-            add(kind, groups);
-        }
   add(
     'all',
     faces.map((_, q) => [q]),
@@ -35084,12 +35068,14 @@ function patternPlace(i, K) {
   }
   const { squareFaces } = g.uncut ?? g; // (a cut's: its solid's)
   if (squareFaces) {
-    const d = unit(frontSpot());
+    const spot = K === 1 ? frontSpot() : patchSpots(surface, K)[i]; // (one colour: the cell in front's; K: its spot, as the hexagons')
+    if (!spot) return null; // (no spots alike: no place, see fairSpots)
+    const d = unit(spot);
     return {
       on: 'square',
       f: squareFaces.reduce((b, fc, k) => (dot3(fc.n, d) > dot3(squareFaces[b].n, d) + 1e-9 ? k : b), 0),
     };
-  } // (one colour: the square of the cell in front)
+  }
   if (g.hexagons) {
     // (the face most its way, its middle: a stella's tip, a face of it; one colour, the front's)
     const base = FACE_BASE[surface] ?? surface,

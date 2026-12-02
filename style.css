@@ -959,7 +959,11 @@ h4 {
     flex: none;
     width: var(--button-height);
   }
-} /* a menu and its button side by side, the short gap between them (Patterns: a colour's pattern, then its way round) */
+  & > :not(:disabled) {
+    color: inherit;
+  }
+} /* a menu and its button side by side, the short gap between them, both in the row's colour (Patterns: a colour's pattern,
+     then its way round, in that colour) */
 :not(.nav-shapes, .tab-row) > .tile-group {
   margin-bottom: var(--long-gap);
 } /* (in a section's flow, not a grid of tiles nor a row of groups: spaced as a wide button) */

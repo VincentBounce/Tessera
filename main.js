@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1159';
+const VERSION = '0.5.1160';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -37949,7 +37949,7 @@ const evenSpeed = (v) => {
 };
 // S's play (a 2D walk's): to the end of the walk in RAMP_SECONDS, its steps walked multiplied by the same each second, (N + 1)^(t/T)
 // − 1 of its N steps left at t, v = ln(N + 1)/T · (N + 1)^(t/T); its start and N (null: a play at the speed asked, see play)
-const RAMP_SECONDS = 10;
+const RAMP_SECONDS = 15;
 let rampPlay = null;
 const stepsPerSecond = () =>
   rampPlay

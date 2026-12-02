@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1167';
+const VERSION = '0.5.1168';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28462,6 +28462,8 @@ function showStartPanel() {
     $(`start${capitalised(start)}`).hidden = plane.start !== start;
   if (plane.start === 'patterns' && walk.life) renderPatternMenus(); // (its picks the grid built's: drawn again once built)
 }
+const PATTERNS_UNKNOWN =
+  'No pattern is known yet for this rule on this grid: pick another rule, or lay your own with Draw';
 // Start's Patterns: a menu a colour, the rule's patterns, those laid whole at its spot to pick (see patternChoices), the others
 // greyed; a pick laid at once, as Text's words (see laidPicks)
 function renderPatternMenus() {
@@ -28470,6 +28472,12 @@ function renderPatternMenus() {
   $('startPatterns').replaceChildren(
     ...choices.map((list, i) => {
       const menu = document.createElement('select');
+      if (!names.length) {
+        menu.add(new Option('No known pattern'));
+        menu.disabled = true;
+        menu.dataset.greyed = PATTERNS_UNKNOWN;
+        return menu;
+      } // (a rule with none known on this grid: its words, see tipOf)
       for (const name of names) {
         const option = new Option(wikiWords(name), name);
         option.disabled = list.firstOf(name) === undefined;

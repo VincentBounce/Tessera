@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1166';
+const VERSION = '0.5.1167';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23441,7 +23441,7 @@ function symmetricStart(seed) {
   const sym = startSymmetry();
   if (sym === 'none') return;
   const K = lifeParts(),
-    own = K > 1 && (plane.start === 'random' || plane.start === 'text') ? new Uint8Array(seed.length) : null;
+    own = K > 1 && ['random', 'text', 'patterns'].includes(plane.start) ? new Uint8Array(seed.length) : null;
   if (own)
     huntParts(0, K).forEach((part, i) => {
       for (const t of part) own[t] = i + 1;
@@ -23474,6 +23474,11 @@ function startParts(seed) {
     });
     return;
   } // (Text: its word as a picture, each colour's, see iconLay)
+  if (plane.start === 'patterns') {
+    seed.fill(0);
+    laidPicks(patternChoices(true), seed); // (each at its colour's spot, as Hunt's Patterns)
+    return;
+  }
   if (plane.start !== 'random') return;
   // the zone picked, if it does not fit here: a smaller radius, else the soup (also for the link's start)
   const fits = huntFits(),
@@ -28304,7 +28309,7 @@ function planeFromSetup(s) {
 // a link's start (pop=), the plane's or a surface's: a soup or a zone's, from its seed; Draw (p=, the plane's), the digits, a text
 function startFromSetup(s) {
   const [kind, a, b] = String(popOf(s) ?? 'random').split('.');
-  if (kind === 'random' || zoneOfWord(kind)) {
+  if (kind !== 'patterns' && (kind === 'random' || zoneOfWord(kind))) {
     plane.start = 'random';
     plane.density = Math.min(70, Math.max(5, Number(a) || 30)); // (as the hunt draws them, see DENSITY)
     hunt.zone = zoneOfWord(kind) ?? 'full'; // (pop=seed4.30.7: Seed's patches of radius 4, from that seed)
@@ -28317,8 +28322,9 @@ function startFromSetup(s) {
         .map((name) => iconIndex(name)); // (pop=icon24.star.heart: each colour's)
     if (hunt.zone === 'numbers') plane.number = NUMBER_DRAWN.test(a) ? a : '1/7'; // (pop=formula.16/9, formula.sqrt(7))
     plane.picks = patternsZone(hunt.zone) ? String(popOf(s)).split('.').slice(1) : null; // (pop=patterns.Glider.R-pentomino:2: each colour's)
-  } else plane.start = ['draw', 'text', ...ELEMENTARY_STARTS].includes(kind) ? kind : 'random';
+  } else plane.start = ['draw', 'text', 'patterns', ...ELEMENTARY_STARTS].includes(kind) ? kind : 'random';
   if (kind === 'text') plane.text = String(popOf(s)).slice(5) || APP_TITLE;
+  if (kind === 'patterns') plane.picks = String(popOf(s)).split('.').slice(1); // (pop=patterns.Glider.R-pentomino:2: each colour's)
   plane.font = readSetting(s, 'popFont', (f) => TEXT_FONTS[f]); // (Text's font, tf=)
   population =
     plane.start === 'draw' ? drawnFromEngine(populationOf(s.popCells), Number(readSetting(s, 'teams'))) : population; // (its teams', as written, see getSetup)
@@ -28333,20 +28339,24 @@ const DRAW_WHERE = 'On a reversible surface, a block rule has no patterns to sho
 // why a Life's start (its tab, see START_TABS) cannot be at variant v: Draw on a surface (its rule's patterns:
 // none for blocks); Text where no picture fits (its room known on the grid built only: another variant's or other colours' not judged, not claimed)
 const startWhyNot = (start, v) =>
-  start === 'draw'
-    ? !VARIANTS[v].plane && VARIANTS[v].margolus
-      ? DRAW_WHERE
-      : ''
-    : start === 'text'
-      ? v !== tabVariant()
-        ? TEXT_WHERE
-        : !walk.life ||
-            digitsComputed?.variant !== v ||
-            lifeParts() !== setupParts(setupNow()) || // (the grid built not yet the setup's: its colours picked a moment ago)
-            setFits(iconMax(textSet()), textSet())
-          ? ''
-          : TEXT_WHERE
-      : '';
+  start === 'patterns'
+    ? v === walk.variant && huntFits().patterns // (as Hunt's Patterns: on the grid built, see zoneFits)
+      ? ''
+      : zoneGreyed('patterns')
+    : start === 'draw'
+      ? !VARIANTS[v].plane && VARIANTS[v].margolus
+        ? DRAW_WHERE
+        : ''
+      : start === 'text'
+        ? v !== tabVariant()
+          ? TEXT_WHERE
+          : !walk.life ||
+              digitsComputed?.variant !== v ||
+              lifeParts() !== setupParts(setupNow()) || // (the grid built not yet the setup's: its colours picked a moment ago)
+              setFits(iconMax(textSet()), textSet())
+            ? ''
+            : TEXT_WHERE
+        : '';
 const TEXT_WHERE = 'No picture can be laid here, as with Emoji (the grid too small, or a solid with no face for it).';
 // the Life grids an RLE file lays as rows of cells (Save RLE, Paste RLE, Import RLE): the plane's (its cells as its grid numbers
 // them, see lifeRle), a sheet's of squares straight, its rows the sheet's (a torus's, a Möbius strip's, a Klein bottle's, a
@@ -28377,7 +28387,11 @@ function renderPlaneRow() {
     if (s === 'random') b.innerHTML = `${icon(blocks ? 'dice' : 'search')}<span>${blocks ? 'Random' : 'Hunt'}</span>`; // (blocks: no hunt, its zones' starts)
     b.dataset.choice = `start:${s}`; // (its choice's key, see choicesAt)
     if (s === 'draw' || s === 'text')
-      setTile(b, { on, whyNot: ({ w: v }) => startWhyNot(s, v), judgedAt: s === 'text' ? tabVariant() : null }); // (Text's room: on the grid built only)  // (a picture's room known on the grid built only: another variant's not judged, not claimed)  // (its grid's, once built)
+      setTile(b, {
+        on,
+        whyNot: ({ w: v }) => startWhyNot(s, v),
+        judgedAt: s === 'text' ? tabVariant() : s === 'patterns' ? walk.variant : null,
+      }); // (Text's room: on the grid built only)  // (a picture's room known on the grid built only: another variant's not judged, not claimed)  // (its grid's, once built)
     else setTile(b, { on });
   }
   $('startTextInput').value = plane.text; // (its words, on any grid)
@@ -28385,9 +28399,7 @@ function renderPlaneRow() {
   $('startTextInput').style.setProperty('--text-start-font', TEXT_FONTS[plane.font][1]); // (at rest, in its font, see style.css)
   for (const b of $('textFonts').querySelectorAll('button')) setTile(b, { on: b.dataset.font === plane.font });
   if (!kind) {
-    $('startDraw').hidden = plane.start !== 'draw';
-    $('startText').hidden = plane.start !== 'text';
-    $('startDigits').hidden = plane.start !== 'digits';
+    showStartPanel();
     if (plane.start !== 'draw') return;
     renderBrushes(PLANE_OF_MARK[lifeMark(VARIANTS[tabVariant()])]); // (a surface: its cells' grid, a tile clicked, see pickedTile)
     return;
@@ -28441,10 +28453,37 @@ function renderPlaneRow() {
     on: spaceTimeOn(),
     whyNot: ({ w }) => (spaceTimeApplies(w) ? '' : 'Only on squares, and not on Rewind.'),
   });
-  $('startDraw').hidden = plane.start !== 'draw';
-  $('startText').hidden = plane.start !== 'text';
-  $('startDigits').hidden = plane.start !== 'digits';
+  showStartPanel();
   renderBrushes(kind);
+}
+// the start's own panel, its tab's: Patterns', Draw's, Text's, Digits'
+function showStartPanel() {
+  for (const start of ['patterns', 'draw', 'text', 'digits'])
+    $(`start${capitalised(start)}`).hidden = plane.start !== start;
+  if (plane.start === 'patterns' && walk.life) renderPatternMenus(); // (its picks the grid built's: drawn again once built)
+}
+// Start's Patterns: a menu a colour, the rule's patterns, those laid whole at its spot to pick (see patternChoices), the others
+// greyed; a pick laid at once, as Text's words (see laidPicks)
+function renderPatternMenus() {
+  const choices = patternChoices(true),
+    names = [...new Set(rulePatterns(patternKind()).map((p) => p[3]))];
+  $('startPatterns').replaceChildren(
+    ...choices.map((list, i) => {
+      const menu = document.createElement('select');
+      for (const name of names) {
+        const option = new Option(wikiWords(name), name);
+        option.disabled = list.firstOf(name) === undefined;
+        menu.add(option);
+      }
+      menu.value = plane.picks?.[i]?.split(':')[0] ?? '';
+      if (choices.length > 1) menu.style.color = readableColour(teamColour(i)); // (its colour's, as a battle's title)
+      menu.addEventListener('change', () => {
+        plane.picks[i] = menu.value;
+        compute();
+      });
+      return menu;
+    }),
+  );
 }
 // Draw: the brushes on a grid (the plane's, or a surface's cells': see PLANE_OF_MARK; none, a surface of cells no plane grid
 // has: its cell only, no pattern): the rule's patterns, the colours and the eraser, the turns (greyed for a cell); a note where
@@ -34737,18 +34776,8 @@ function zoneSeed() {
   const { cells, copies, choices } = huntPlan(),
     seed = new Uint8Array(walk.life.seed.length),
     d = plane.density / 100;
-  if (choices) {
-    // (Patterns, Anywhere: each colour's pattern its pick, the link's, else drawn now and kept: the link's from then)
-    const picks = choices.map((list, i) => {
-      const c = plane.picks?.[i] === undefined ? -1 : choiceOfWord(list, plane.picks[i]);
-      return c >= 0 ? c : drawChoice(list, Math.random);
-    });
-    plane.picks = picks.map((c, i) => (c >= 0 ? choiceWord(choices[i], c) : ''));
-    picks.forEach((c, i) => {
-      const f = choices[i][c] ?? [];
-      for (let q = 0; q < f.length; q += 2) seed[f[q]] = f[q + 1];
-    });
-  } else {
+  if (choices) laidPicks(choices, seed);
+  else {
     const colours = [...new Set(cells.map((c) => c[1]))];
     soupInParts(
       colours.map((k) => cells.filter((c) => c[1] === k).map(([t]) => t)),
@@ -34758,6 +34787,19 @@ function zoneSeed() {
     for (const [t, first, k] of copies) if (seed[first]) seed[t] = k;
   }
   return seed;
+}
+// each colour's pattern laid on seed, its pick (plane.picks: the link's, a menu's, else drawn now and kept: the link's from
+// then), from its choices (Start's Patterns, Hunt's Patterns and Anywhere)
+function laidPicks(choices, seed) {
+  const picks = choices.map((list, i) => {
+    const c = plane.picks?.[i] === undefined ? -1 : choiceOfWord(list, plane.picks[i]);
+    return c >= 0 ? c : drawChoice(list, Math.random);
+  });
+  plane.picks = picks.map((c, i) => (c >= 0 ? choiceWord(choices[i], c) : ''));
+  picks.forEach((c, i) => {
+    const f = choices[i][c] ?? [];
+    for (let q = 0; q < f.length; q += 2) seed[f[q]] = f[q + 1];
+  });
 }
 // a soup in parts, every fighter alike: each part's cells alive as many, the density of the least part (one at least), drawn
 // from random in each (see shuffled)
@@ -36745,6 +36787,9 @@ function patternChoices(centred = false) {
     choicesMemo[centred] = { id, g: walk.surface, choices: laidChoices(centred).map(namedChoices) };
   return choicesMemo[centred].choices;
 }
+// the rule's patterns on a grid of kind (your own rule: all the grid's)
+const rulePatterns = (kind, rule = walk.life.ruleText) =>
+  LIFE_PATTERNS.filter((q) => patternOn(q, kind) && (!ruleCard(rule, tabVariant()) || q[2].includes(rule)));
 function laidChoices(centred, any = false) {
   // any: the first one of each colour only (whether there are some)
   const L = walk.life,
@@ -36783,7 +36828,7 @@ function laidChoices(centred, any = false) {
     fits = ([a, b]) => (centred ? b <= short - 2 : a <= short && b <= long);
   const shapes = [],
     seen = new Set();
-  for (const p of LIFE_PATTERNS.filter((q) => patternOn(q, kind) && (mine || q[2].includes(rule)))) {
+  for (const p of rulePatterns(kind)) {
     for (let t = 0; t < gridTurns(kind); t++)
       for (const f of [false, true]) {
         const cells = orientPattern(kind, p[4], t, f),
@@ -37119,9 +37164,11 @@ const zoneWord = () =>
   lifeStart?.zone && HUNT_ZONES[lifeStart.zone] && lifeStart.zone !== 'full' ? wordOfZone(lifeStart.zone) : 'random';
 // a zone's start in a link: its word, its density and seed (pop=bloom.30.7); an Icon zone's, its icons' names (pop=icon24.star.heart;
 // a Punk zone's, their numbers: pop=punk24.7804)
+// a start's patterns in a link, each colour's: its word, then their names (pop=patterns.Glider.R-pentomino:2)
+const picksPop = (word) => `${word}.${plane.picks.join('.')}`;
 const zonePop = () =>
   patternsZone(hunt.zone) && plane.picks
-    ? `${wordOfZone(hunt.zone)}.${plane.picks.join('.')}` // (Patterns, Anywhere: its patterns, a hunt's too)
+    ? picksPop(wordOfZone(hunt.zone)) // (Patterns, Anywhere: its patterns, a hunt's too)
     : isIcon(lifeStart?.zone ?? '')
       ? `${zoneWord()}.${plane.icons.map((i) => iconSet(lifeStart.zone).name(i)).join('.')}` // (the icons laid, see iconCells: never the game's colours counted, another variant's while one is built)
       : lifeStart?.zone === 'numbers'
@@ -37201,7 +37248,15 @@ function getSetup() {
   if (life && !variant.loops)
     Object.assign(
       s,
-      popWords(plane.start === 'random' ? zonePop() : plane.start === 'text' ? `text.${plane.text}` : plane.start),
+      popWords(
+        plane.start === 'random'
+          ? zonePop()
+          : plane.start === 'text'
+            ? `text.${plane.text}`
+            : plane.start === 'patterns' && plane.picks
+              ? picksPop('patterns')
+              : plane.start,
+      ),
     ); // its start (a surface's no Draw)
   if (life && !variant.loops && plane.start === 'text') s.popFont = plane.font; // (its font)
   if (variant.net) s.playRule = walkRuleOf(variant); // (a walk's rule, its first too)
@@ -44904,6 +44959,7 @@ const START_TABS = [
     'Hunt',
     'A soup to start, its cells drawn by chance, or a search among soups (its goal below); in a reversible rule, zones drawn by chance',
   ],
+  ['patterns', 'glider', 'Patterns', "The rule's patterns, each colour's picked, laid at its spot"],
   ['draw', 'pencil', 'Draw', 'Cells set by hand, or patterns laid with the brushes, at gen 0'],
   ['text', 'letter', 'Text', 'Words typed, laid as cells in the font picked'],
   [

@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1166">
+  <link rel="stylesheet" href="style.css?v=0.5.1167">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -126,6 +126,7 @@
             <div id="textButtons" class="nav-shapes"></div>  <!-- Cancel, OK: greyed while the words are those drawn (see syncTextButtons) -->
             <div id="textFonts" class="nav-shapes"></div>  <!-- its font (see TEXT_FONTS) -->
           </div>
+          <div id="startPatterns" class="start-panel" hidden></div>  <!-- Patterns: a menu a colour, its pattern (see renderPatternMenus) -->
           <div id="startDraw" class="start-panel">  <!-- Draw: a brush (a cell, or a pattern turned as chosen), in a colour or the eraser -->
             <div class="tool-block">
               <button id="drawView" class="wide" data-icon="eye" data-toggle type="button" title="To look: a click draws nothing, the brush picked kept (on away from gen 0: Play, a step, End; a brush picked draws again, at gen 0)">View (Escape)</button>
@@ -359,11 +360,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1166"></script>
-  <script src="punkgen.js?v=0.5.1166"></script>
-  <script src="loops.js?v=0.5.1166"></script>
-  <script src="emoji.js?v=0.5.1166"></script>
-  <script src="debug.js?v=0.5.1166"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1166"></script>
+  <script src="pixelarticons.js?v=0.5.1167"></script>
+  <script src="punkgen.js?v=0.5.1167"></script>
+  <script src="loops.js?v=0.5.1167"></script>
+  <script src="emoji.js?v=0.5.1167"></script>
+  <script src="debug.js?v=0.5.1167"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1167"></script>
 </body>
 </html>

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1132';
+const VERSION = '0.5.1133';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -5851,7 +5851,7 @@ const LINK_DEFAULTS = {
   gridOutline: 'hex',
   popStacked: 0,
   popFont: 'sans',
-  exploreRule: (s) => groundLook(setupVariant(s)).rule, // (as Display's ground there: Distance on the shapes ringed round, else Tiles)
+  exploreRule: (s) => exploreRuleOf(setupVariant(s)), // (the colouring that fits its grid: Distance on the shapes ringed round, else Tiles)
   explorePalette: () => linkWord(EXPLORE_PALETTES[0][0]),
   exploreColours: 0,
   playRule: (s) => (VARIANTS[setupVariant(s)]?.net ? firstWalkRule(VARIANTS[setupVariant(s)]) : undefined), // (a walk's: its first)
@@ -23641,7 +23641,7 @@ function cellsApart(g) {
   return g.cellFaces ? (t, u) => g.cellFaces[t] !== g.cellFaces[u] : null; // (a rosette sphere's: its halves, see rosetteSphereMesh)
 }
 const planeColouring = (kind, W, torus = planeTorus(kind)) => {
-  // (torus: the menu's for a grid built, the grid shown's own as built for its ground, see groundLook's)
+  // (torus: the menu's for a grid built, the grid shown's own as built for its ground, see groundColours)
   const { n, xy } = planeGrid(kind, W),
     walls = planeWallPlaces(kind, W, torus);
   return {
@@ -23668,13 +23668,12 @@ const tilesPalette = () => {
 };
 const tilesOn = () =>
   !!tilesPalette() && shows('tiles', tabVariant()) && !(thumbnailWanted && !walk.plane && !walk.surface); // (a thumbnail of a walk or a creature on the infinite plane: its path alone, no ground, as no grid's lines)
-// Display › Grid's ground outside Explore (Mist, Blush…): Distance's rings in 2 colours on the spheres whose rings go round
+// Explore's colouring that fits a grid, its first (a link's default): Distance's rings on the spheres whose rings go round
 // them (rosettes, the globe, the icosahedron's and the dodecahedron's: bands), the cube's pits and bumps (round each), Menger's
 // sponge (the same squares alternating; Distance a breadth-first pass, where Tiles' DSatur, for each next cell, walks past
 // every one already taken out of its Sets: 7 s on its 336,384 cells) and the 2D circles, but those
-// whose Tiles the user keeps (Hexa 3k, Flower 4k, Hats, Spectre, Pinwheel and its triangle); else Tiles; never Explore's own
-// rule (its look: see exploreLevels)
-const DISTANCE_GROUNDS = [
+// whose Tiles the user keeps (Hexa 3k, Flower 4k, Hats, Spectre, Pinwheel and its triangle); else Tiles
+const DISTANCE_GRIDS = [
     'rosettes',
     'globe',
     'icosahedron',
@@ -23684,19 +23683,20 @@ const DISTANCE_GROUNDS = [
     'cubeMengerSponge',
   ],
   TILES_CIRCLES = ['hats', 'spectre', 'pinwheel', 'pinwheelTriangle'];
-const groundLook = (w) => {
+const exploreRuleOf = (w) => {
   const { shape = '', tiling = shape } = variantWords(w), // (Bases none, see variantWords; a ball of rosettes its tiling's)
     [, family, n] = tiling.match(/^(hexa|flower)(\d+)$/) ?? [], // (a rosette by its family and its turns, flat or on a ball)
     tiles = family
       ? n % { hexa: 3, flower: 4 }[family] === 0
       : NAV[w][1] === '2D circles'
         ? TILES_CIRCLES.includes(shape)
-        : !DISTANCE_GROUNDS.includes(shape);
-  return tiles ? { rule: 'tiles' } : { rule: 'distance', colours: 2 };
+        : !DISTANCE_GRIDS.includes(shape);
+  return tiles ? 'tiles' : 'distance';
 };
 let groundMemo = {};
 // A grid's ground, the way it is coloured: Explore's, its colours as picked, opaque, a colour isolated alone; under a walk or a
-// Life, Display › Grid's (none off Tiles), pale
+// Life, Display › Grid's (none off Tiles), pale, Explore's colouring that fits the grid (Distance's in 2 colours), never its
+// own picked
 const groundStyle = (w) =>
   VARIANTS[w]?.explore
     ? {
@@ -23705,7 +23705,12 @@ const groundStyle = (w) =>
         isolated: walk.exploreLook.isolated,
         alpha: 1,
       } // (its look as it was built with: the menu's the next grid's meanwhile)
-    : { look: groundLook(w), palette: tilesOn() && tilesPalette(), isolated: 0, alpha: GROUND_ALPHA };
+    : {
+        look: { rule: exploreRuleOf(w), colours: exploreRuleOf(w) === 'distance' ? 2 : 0 },
+        palette: tilesOn() && tilesPalette(),
+        isolated: 0,
+        alpha: GROUND_ALPHA,
+      };
 function groundColours() {
   if (!(walk.plane || walk.surface)) return null;
   const { look, palette, isolated, alpha } = groundStyle(walk.variant);
@@ -23744,7 +23749,7 @@ function groundColours() {
 // plane coloured alone (DSatur, its pattern whole), its cells' neighbours across a fold not counted: two cells alike may meet
 // there (apart: see cellsApart)
 const pieceByPiece = (n, bySide, apart) => dsatur(n, (t, put) => bySide(t, (u) => !apart(t, u) && put(u))).colour;
-// (look: its rule and Distance's colours, Explore's as picked, Display › Grid's its own: see groundLook)
+// (look: its rule and Distance's colours, Explore's as picked, Display › Grid's its own: see groundStyle)
 function exploreLevels(nbr, n, { faces, kinds, apart, alternated, halves, lunes }, palette, look) {
   const side = sideOf(nbr),
     P = palette.length,
@@ -39364,7 +39369,7 @@ const gridLineAlpha = () =>
         (GRID_LINES[Number($('gridFinish').value)]?.[2] ??
           (walk.variant &&
           (NAV[walk.variant][1] === '2D circles' || NAV[walk.variant][2] === 'Rosettes') &&
-          groundLook(walk.variant).rule === 'distance'
+          exploreRuleOf(walk.variant) === 'distance'
             ? GRID_LINES[1][2]
             : 0)),
   gridLinesShown = () => gridLineAlpha() > 0;

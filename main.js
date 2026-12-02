@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1147';
+const VERSION = '0.5.1148';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6203,7 +6203,7 @@ const DISPLAY_DEFAULTS = {
       Explore: 'mono',
     },
   ], // (Cells: a walk's Rainbow, Life's States, Elementary's Age: the simplest)
-  area: ['area', ['tab'], (variant, w) => (NAV[w][1] === '2D' ? 'pale' : 'plain')], // (Pale in 2D, Plain in 3D; where it is greyed, none: see areaWhyNot)
+  area: ['area', ['tab', 'bigWalk'], (variant, w) => (NAV[w][1] === '2D' ? (bigWalk() ? 'empty' : 'pale') : 'plain')], // (Pale in 2D, Empty from a million steps, Plain in 3D; where it is greyed, none: see areaWhyNot)
   path: ['showPath', ['tab'], false], // (Area: Empty, a walk's Light in 2D, Plain in 3D; on cells the cells alone)
   centered: ['centered', ['tab'], true],
   autoRotate: ['autoRotate', ['tab'], false],
@@ -6258,8 +6258,11 @@ const DISPLAY_DEFAULTS = {
 // or 3D), its variant (and each link opened: a fresh view of it), its net (along the edges or on cells), the page's theme, a
 // battle or Solo, Explore's colouring
 let viewsOpened = 0;
+// a walk of a million steps or more: its areas not filled by default (their fill heavy, see computeFill)
+const bigWalk = () => lengthAsked() >= 1_000_000;
 const SCOPE_PARTS = {
   tab: (w) => `${NAV[w]?.[0]}|${variantGroup(w)}`,
+  bigWalk,
   variant: (w) => `${w}|${viewsOpened}`,
   net: (w) => NAV[w]?.[4] ?? '',
   theme: () => themeName(),

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1179';
+const VERSION = '0.5.1180';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -34952,31 +34952,39 @@ function wildFill(g, base, K) {
   const corners = solidCorners(g),
     dirs = [solidFaceCentres(g, corners), ...(WILD_CORNERS.includes(base) ? [corners] : [])]
       .map((cut) => cut.map(unit))
-      .find((cut) => cut.length % K === 0);
-  if (!dirs) return null;
+      .find((cut) => cut.length % K === 0),
+    owner = dirs && wildOwners(base, dirs, K);
+  if (!owner) return null;
   const region = nearestRegions(dirs, g),
-    touch = dirs.map(() => new Map()), // (each region's neighbours, by the cells' sides they share)
-    k = g.sides;
-  for (let t = 0; t < g.n; t++)
-    for (let e = 0; e < k; e++) {
-      const u = g.nbr[k * t + e];
-      if (u >= 0 && region[u] !== region[t])
-        touch[region[t]].set(region[u], (touch[region[t]].get(region[u]) ?? 0) + 1);
-    }
-  // (a part at a time from the first free region, the regions sharing the most cells' sides with it first, then the nearest;
-  // back where the regions left cannot share out in runs touching: each run of them as many as a part times some count)
-  const m = dirs.length / K,
-    owner = new Int32Array(dirs.length).fill(-1),
-    near = (r, to) => dot3(dirs[r], dirs[to]);
+    parts = Array.from({ length: K }, () => []);
+  for (let t = 0; t < g.n; t++) parts[owner[region[t]]].push(t);
+  return parts;
+}
+// each region's colour, a solid's cut (its faces' or its corners' directions) shared out among K, by the solid alone (whatever its
+// tiling), once a solid: each part contiguous, its regions each sharing as many edges with it (two regions share one where
+// their middles are the nearest); none, null. A part at a time from the first free region, the regions touching most of it
+// first, then the nearest; back where a part is not so or the regions left cannot share out (each run of them so many parts);
+// none found soon, none
+const wildOwnersMemo = remember('wildOwnersMemo', {});
+function wildOwners(base, dirs, K) {
+  const key = `${base}|${dirs.length}|${K}`;
+  if (key in wildOwnersMemo) return wildOwnersMemo[key];
+  const n = dirs.length,
+    m = n / K,
+    near = (r, q) => dot3(dirs[r], dirs[q]),
+    edge = Math.max(...dirs.flatMap((_, r) => dirs.slice(r + 1).map((_, j) => near(r, r + 1 + j)))),
+    touch = dirs.map((_, r) => dirs.flatMap((_, q) => (q !== r && near(r, q) > edge - 1e-6 ? [q] : []))),
+    owner = new Int32Array(n).fill(-1),
+    inPart = (r, i) => touch[r].filter((q) => owner[q] === i).length;
   let steps = 0;
   const sharesOut = () => {
-    const seen = new Uint8Array(dirs.length);
-    for (let r = 0; r < dirs.length; r++) {
+    const seen = new Uint8Array(n);
+    for (let r = 0; r < n; r++) {
       if (owner[r] >= 0 || seen[r]) continue;
       const queue = [r];
       seen[r] = 1;
       for (let k = 0; k < queue.length; k++)
-        for (const q of touch[queue[k]].keys())
+        for (const q of touch[queue[k]])
           if (owner[q] < 0 && !seen[q]) {
             seen[q] = 1;
             queue.push(q);
@@ -34991,12 +34999,12 @@ function wildFill(g, base, K) {
       part = [start];
     owner[start] = i;
     const grow = () => {
-      if (++steps > 1e6) return false; // (none found soon: none taken)
-      if (part.length === m) return sharesOut() && fill(i + 1);
-      const touching = (r) => part.reduce((sides, q) => sides + (touch[r].get(q) ?? 0), 0), // (the cells' sides it shares with its part: the most first, a part as round as can be)
-        options = [...new Set(part.flatMap((r) => [...touch[r].keys()]))]
-          .filter((r) => owner[r] < 0)
-          .sort((a, b) => touching(b) - touching(a) || near(b, start) - near(a, start) || a - b);
+      if (++steps > 2e5) return false; // (none found soon: none, its count greyed)
+      if (part.length === m)
+        return part.every((r) => inPart(r, i) === inPart(part[0], i)) && sharesOut() && fill(i + 1);
+      const options = [...new Set(part.flatMap((r) => touch[r]))]
+        .filter((r) => owner[r] < 0)
+        .sort((a, b) => inPart(b, i) - inPart(a, i) || near(b, start) - near(a, start) || a - b);
       for (const r of options) {
         owner[r] = i;
         part.push(r);
@@ -35010,10 +35018,7 @@ function wildFill(g, base, K) {
     owner[start] = -1;
     return false;
   };
-  if (!fill(0)) return null;
-  const parts = Array.from({ length: K }, () => []);
-  for (let t = 0; t < g.n; t++) parts[owner[region[t]]].push(t);
-  return parts;
+  return (wildOwnersMemo[key] = fill(0) ? owner : null);
 }
 // the zone's start (its icons, plane.icons; its seed, plane.seed) laid as any start: its symmetry too (see startColours)
 function layZone() {

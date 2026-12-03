@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1198';
+const VERSION = '0.5.1199';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -5847,6 +5847,7 @@ const LINK_DEFAULTS = {
   torusCut: 0,
   startPlace: 0,
   popNewcomer: 0,
+  popWildCut: 0,
   gridWalls: 0,
   gridOutline: 'hex',
   popStacked: 0,
@@ -28406,7 +28407,7 @@ const startWhyNot = (start, v) =>
               ? ''
               : TEXT_WHERE
           : '';
-const WILD_WHERE = "Only where its parts are written: a solid's faces or points, a surface's parts";
+const WILD_WHERE = "Only where its parts are written: a solid's faces or points, a surface's or a plane's parts";
 const TEXT_WHERE = 'No picture can be laid here, as with Emoji (the grid too small, or a solid with no face for it).';
 // the Life grids an RLE file lays as rows of cells (Save RLE, Paste RLE, Import RLE): the plane's (its cells as its grid numbers
 // them, see lifeRle), a sheet's of squares straight, its rows the sheet's (a torus's, a Möbius strip's, a Klein bottle's, a
@@ -28515,6 +28516,9 @@ function showStartPanel() {
     const none = walk.life && wildParts(lifeParts()) ? '' : WILD_WHERE; // (its parts the grid built's)
     setTile($('wildAll'), { on: plane.density === 100, greyed: none });
     setTile($('wildDraw'), { greyed: none });
+    $('startWild').lastChild.replaceWith(
+      tabRow(choiceTabs('wildCut', WILD_CUTS, wildCut, (k) => (wildCut = k), wildCutWhyNot)),
+    );
   }
 }
 // a colour's menu with nothing to pick: its words, and why (none known for the rule on the grid; none fits its part)
@@ -29846,6 +29850,16 @@ const DUEL_CUTS = [
     "The two colours side by side: a sphere's two lunes, pole to pole, a walled figure's left and right, the pyramid's halves through its tip",
   ],
 ];
+// Start's Wild's own Duel on a rectangle, walled or a torus (see wildParts), never Hunt's (DUEL_CUTS, gone with its tab)
+const WILD_CUTS = [
+  ['Up / Down', "The two colours one over the other: a walled rectangle's or a torus's top and bottom halves"],
+  ['Left / Right', "The two colours side by side: a walled rectangle's or a torus's left and right halves"],
+];
+let wildCut = LINK_DEFAULTS.popWildCut;
+const wildCutWhyNot = () =>
+  walk.plane && walk.life && lifeParts() === 2 && ['blocks', 'lattice'].includes(figureOf(2))
+    ? ''
+    : 'Only in a Duel on a rectangle, walled or a torus';
 const duelAcross = () => lifeTeams === 2 && duelCut === 1 && duelCutsOf(tabVariant()); // (Left / Right picked, in a Duel, where it cuts both ways)
 // what each colour's parts and spots hang on besides the grid and its colours, as picked (a Duel's cut, Apart, Wild's Face): one
 // key for every memo of them (planeSlices, patternChoices, middleCells, iconChoices), never one by hand each (iconChoices' had
@@ -29858,7 +29872,7 @@ const PIECES = [
   ['Together', "Each colour's part in one piece"],
   ['Apart', "Each colour's part in pieces as far from one another as can be: a solid's faces, a torus's blocks"],
 ];
-const piecesApart = () => teamsApart === 1 && piecesOf(tabVariant());
+const piecesApart = () => plane.start !== 'wild' && teamsApart === 1 && piecesOf(tabVariant()); // (Start's Wild's parts its own)
 // a torus of the plane's teams, one choice of three (TORUS_CUTS, the link's torusCut: its place), shown among Teams' zones
 // (see ZONE_SHAPES): the grid cut along its sides in rows by columns, where its blocks take both (the first, the default);
 // its blocks a lattice's, the farthest apart (see torusLattice); or bands
@@ -29909,7 +29923,7 @@ const duelCutsOf = (w) => {
   );
 };
 // a plane's colour blocks, cols × rows (see TEAM_GRID): a Duel's up and down, one over the other, unless Left / Right
-const teamGrid = (K) => (K === 2 && !duelAcross() ? [1, 2] : TEAM_GRID[K]);
+const teamGrid = (K, across = duelAcross()) => (K === 2 && !across ? [1, 2] : TEAM_GRID[K]);
 const teamsMixed = (zone = hunt.zone) => teamsMix && lifeTeams > 1 && mixable(zone);
 // Newcomer, a switch: the teams below's start (Trio's: Duel's, laid as Duel lays them), the last colour none at first, born only
 // of a tie between the others (the colour missing, see colourMissing); where a start lays teams (a soup's zones, Text); at
@@ -33544,6 +33558,7 @@ const PART_CHOICES = {
 };
 // out of the menu's graph (see OFF_GRAPH): each tab asks every solid's colourings its search crosses, measured on their
 // meshes, 0.4 to 2.6 s a first hover (2026-11-21); their words say what they wait for
+OFF_GRAPH.add('wildCut:0').add('wildCut:1'); // (Start's Wild's Duel, judged on the grid built)
 for (const field of ['duelCut', 'teamsApart', 'startPlace'])
   PART_CHOICES[field].list.forEach((_, k) => OFF_GRAPH.add(`${field}:${k}`));
 const partChoiceTabs = (field) => {
@@ -34241,7 +34256,15 @@ const rosetteParts = (g, K, halves = rosetteHalved(g, K)) =>
 // place a start on every figure (see partPlaces), its figure's row read, never a branch by figure in the starts
 const FIGURE_PARTS = {
   // a flat torus: its lattice's blocks (see torusLattice)
-  lattice: { fits: () => true, parts: (K) => planeFrame().lattice(K).part }, // (its blocks of its side, see widthForColours)
+  // (Start's Wild's, asked false: a walled rectangle's blocks, as Quarters cuts them, its Duel by WILD_CUTS)
+  lattice: {
+    fits: (K, { g }, asked = true) => asked || !wallSlices(K, { kind: g.kind, torus: false }),
+    parts: (K, opposite, asked = true) =>
+      (asked
+        ? planeFrame().lattice(K)
+        : torusLattice(walk.plane, K, false, K === 2 && wildCut === 0 ? 'stack' : 'quarters')
+      ).part,
+  }, // (its blocks of its side, see widthForColours)
   // a grid made of its pieces (the pinwheel's triangle: its first cut's 5, see PINWHEEL_TRIANGLE), a colour each: its cells
   // laid piece after piece (each piece's tiles together, the cut's order kept, see tilePatch), so many each
   pieces: {
@@ -34259,8 +34282,8 @@ const FIGURE_PARTS = {
   // a walled rectangle: its blocks, cols × rows (see teamGrid)
   blocks: {
     fits: (K, { variant }) => wallFits(K, variant.plane),
-    parts: (K) => {
-      const [cols, rows] = teamGrid(K),
+    parts: (K, opposite, asked = true) => {
+      const [cols, rows] = teamGrid(K, asked ? duelAcross() : wildCut === 1),
         F = planeFrame();
       return typedOf(Int32Array, walk.life.seed.length, (t) => F.block(t, cols, rows));
     },
@@ -34315,12 +34338,12 @@ const FIGURE_PARTS = {
   // Boy's surface: its solid's colours that its centre keeps (Opposite's: a colour's two opposite pieces, one tile here), each
   // tile its own on the solid; no patch (no frame)
   projective: {
-    fits: (K, { variant }, asked = true) => oppositeAllowed(BOY_BASES[variant.surface], K, asked && piecesApart()),
+    fits: (K, { variant }) => oppositeAllowed(BOY_BASES[variant.surface], K),
     centre: (i, K) => [partMiddle(i, K)], // (no frame: its part's cell nearest its middle)
-    parts: (K, opposite, asked = true) => {
+    parts: (K) => {
       const g = walk.surface,
         base = BOY_BASES[VARIANTS[walk.variant].surface],
-        own = spotColours(colouring(base, K, true, asked && piecesApart()), SURFACES[base].mesh(g.size));
+        own = spotColours(colouring(base, K, true), SURFACES[base].mesh(g.size));
       return g.baseTiles.map((t) => own[t]);
     },
   },
@@ -34451,7 +34474,7 @@ const figureOf = (K, { variant, g } = shownFigure()) =>
             ? 'rosette'
             : g?.projective
               ? 'projective'
-              : hullColours(variant.surface, K)
+              : hullSolidOf(variant.surface) && K > 1 && hullColourings(hullSolidOf(variant.surface))[K]?.length
                 ? 'hull'
                 : 'solid';
 // each colour's part (r = 0: its cells, by its figure's row, see FIGURE_PARTS; else a patch of radius r round its centre; one
@@ -34967,21 +34990,22 @@ const WILD_PARTS = {
 WILD_PARTS.frame = WILD_PARTS.menger; // (the frame the sponge's: its points, its walls inside alike)
 // the figures' rows Start's Wild takes (FIGURE_PARTS: the surfaces', 2D circles' slices and pieces), their choices not
 // asked (asked false: never Up / Down's halves nor Apart's pieces)
-const WILD_ROWS = ['globe', 'rosette', 'sheet', 'strip', 'projective', 'slices', 'pieces'];
+const WILD_ROWS = ['globe', 'rosette', 'sheet', 'strip', 'projective', 'slices', 'pieces', 'blocks', 'lattice'];
 // the parts of K colours on the grid shown, once a grid; null where none. A shape's own share-out, else its base's (FACE_BASE:
 // the sponge's, the cube's; every rosette sphere's, rosette), else its figure's row (WILD_ROWS: a globe's or a rosette
 // sphere's lunes, a torus's or a Klein bottle's blocks or runs, a Möbius strip's stretches, Boy's its solid's colours, a
-// disc's slices); a string, each cell its face's colour (cellFaces), or a list of points by their signs (a corner '+++', a
-// face's middle '+00', an edge's '++0'; a colour's several apart by a space), each cell its nearest point's colour
-// (spotColours: as near two colours, no one's)
+// disc's slices, a rectangle's blocks); a string, each cell its face's colour (cellFaces), or a list of points by their
+// signs (a corner '+++', a face's middle '+00', an edge's '++0'; a colour's several apart by a space), each cell its
+// nearest point's colour (spotColours: as near two colours, no one's)
 function wildParts(K) {
   const { g } = shownFigure(),
     surface = VARIANTS[walk.variant].surface,
     parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface] ?? (g?.rosette && 'rosette')]?.[K],
     row = g && WILD_ROWS.includes(figureOf(K)) && FIGURE_PARTS[figureOf(K)];
   if (!g || K < 2 || !(parts || row?.fits(K, shownFigure(), false))) return null;
-  const known = (g.wildParts ??= {});
-  if (!(K in known)) {
+  const known = (g.wildParts ??= {}),
+    key = `${K}|${wildCut}`; // (a rectangle's Duel by its cut)
+  if (!(key in known)) {
     const points = Array.isArray(parts) && parts.flatMap((entry, i) => entry.split(' ').map((p) => [p, i])),
       colours = points
         ? spotColours(
@@ -34994,10 +35018,10 @@ function wildParts(K) {
         : parts
           ? null
           : row.parts(K, false, false);
-    known[K] = Array.from({ length: K }, () => []);
-    for (let t = 0; t < g.n; t++) known[K][colours ? colours[t] : parts[g.cellFaces[t]]]?.push(t); // ('.' or -1, no one's)
+    known[key] = Array.from({ length: K }, () => []);
+    for (let t = 0; t < g.n; t++) known[key][colours ? colours[t] : parts[g.cellFaces[t]]]?.push(t); // ('.' or -1, no one's)
   }
-  return known[K];
+  return known[key];
 }
 // the zone's start (its icons, plane.icons; its seed, plane.seed) laid as any start: its symmetry too (see startColours)
 function layZone() {
@@ -37430,6 +37454,7 @@ function getSetup() {
   }
   if (life && lifeTeams > 1) s.popMixed = teamsMix ? 1 : 0;
   if (life) for (const [field, c] of Object.entries(PART_CHOICES)) if (c.now() >= 0) s[field] = c.now(); // (its place in its tabs, the first 0; none, -1: no place, off a solid)
+  if (life && plane.start === 'wild') s.popWildCut = wildCut; // (Start's Wild's Duel)
   if (life && lifeTeams > 1) s.popNewcomer = newcomerOn() ? 1 : 0; // (Newcomer)  // (Mixed, kept where its zone greys it: the other zones' fits by it, see huntFits)
   if (variant.plane) {
     // the grid's side, dead edges (e=1), its start ("random.30.7", "draw" with p=, "digits")
@@ -37552,6 +37577,7 @@ function applySetup(s) {
     torusCut = Number(readSetting(s, 'torusCut', (c) => TORUS_CUTS[Number(c)]));
     startPlace = Number(readSetting(s, 'startPlace', (p) => START_PLACES[Number(p)]));
     newcomer = Number(readSetting(s, 'popNewcomer')) === 1;
+    wildCut = Number(readSetting(s, 'popWildCut')) === 1 ? 1 : 0;
     if (s.playRule) {
       ruleFittedTo = w;
       $('lifeRule').value = ruleBody(s.playRule);
@@ -45609,7 +45635,7 @@ $('numberDraws').append(
   }),
 );
 // Start's Wild: ⚄ Draw, another soup (its density as Hunt draws one, a new seed); All, each part whole (its check)
-$('startWild').append(Object.assign(document.createElement('div'), { className: 'nav-shapes' }));
+$('startWild').append(Object.assign(document.createElement('div'), { className: 'nav-shapes' }), tabRow()); // (its tiles; its Duel's cut, see showStartPanel)
 $('startWild').firstChild.append(
   tile({
     id: 'wildDraw',

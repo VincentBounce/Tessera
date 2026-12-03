@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1203';
+const VERSION = '0.5.1204';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -34543,7 +34543,11 @@ const patchesApart = (parts) =>
 // as it is clicked, see pickZone; never shrunk as a grid goes by, its tile judged the same however the grid was reached)
 const seedFits = () => patchesApart(huntParts(1, lifeParts(), undefined, teamsMixed('seed')));
 const zoneParts = (zone, K) =>
-  zone === 'full' && soupOnFaces() ? faceParts(K) : huntParts(zoneRadius(zone), K, undefined, teamsMixed(zone)); // (Opposite's parts as its soups', see huntParts)
+  zone === 'wild'
+    ? (wildParts(K) ?? [])
+    : zone === 'full' && soupOnFaces()
+      ? faceParts(K)
+      : huntParts(zoneRadius(zone), K, undefined, teamsMixed(zone)); // (Opposite's parts as its soups', see huntParts)
 // The zone: each colour's part (see huntParts). Through a solid's centre (Doubled) it defines the start: the
 // zone and all its copies, of which only the first of each cell's copies is chosen, the others copied
 // from it (in colours, a copy takes the colour of the part it falls in). Returns the cells chosen [cell,
@@ -34648,11 +34652,12 @@ function huntPlan(zone = startZone()) {
 }
 // the zone a start lays its random cells by (see huntPlan): Hunt's picked, else its own tab's (Seed, Icons' picture)
 const startZone = () => (plane.start === 'random' ? hunt.zone : plane.start === 'icons' ? plane.icon : plane.start);
+const HUNTED_STARTS = ['random', 'seed', 'icons', 'wild', 'patterns']; // (the starts drawn at random: the hunt's, see huntPlan)
 const huntOn = () =>
   !!walk.life &&
   playsLife(tabVariant()) && // (a rule played: Explore's cells coloured once, no hunt)
   !walk.life.loops &&
-  plane.start === 'random' &&
+  HUNTED_STARTS.includes(plane.start) &&
   TEAM_COUNTS.includes(walk.life.colours); // (a Life variant's: not a walk's while the run before it still plays)
 // the zones that fit the grid: a radius whose patches would overlap, or patterns with none here, greyed
 function huntFits() {
@@ -34732,7 +34737,7 @@ function renderBack() {
 let lifeGames = 0;
 const lifeHuntKey = () =>
   walk.life // (no game, a walk: none)
-    ? `${(walk.life.huntId ??= ++lifeGames)}|${hunt.goal}|${hunt.zone}`
+    ? `${(walk.life.huntId ??= ++lifeGames)}|${hunt.goal}|${startZone()}`
     : '';
 const HUNT_FRESH = () => ({ top: [], scores: [], status: '' }); // (its results, none yet, nor their starts' scores)
 // Seed's radius, a notched slider under the zones, Seed's alone (see SEED_RADII): dragged, its patches' width under it, let
@@ -34757,9 +34762,9 @@ function renderSeed() {
 function renderHunt() {
   huntAt(hunt, lifeHuntKey(), HUNT_FRESH, stopHunt);
   renderBack();
-  $('huntZones').hidden = !huntOn();
-  $('huntRow').hidden = $('huntZones').hidden || !!walk.life.margolus; // (blocks: their zones' starts only, no hunt of their own)
-  if ($('huntZones').hidden) return; // (the zones drawn wherever they show, Rewind's too: its hunt hidden only)
+  $('huntZones').hidden = !huntOn() || plane.start !== 'random';
+  $('huntRow').hidden = !huntOn() || !!walk.life.margolus; // (blocks: their zones' starts only, no hunt of their own)
+  if (!huntOn()) return; // (the zones drawn wherever they show, Rewind's too: its hunt hidden only)
 
   const K = lifeParts(),
     { perColour, all } = huntPlan(),
@@ -34805,7 +34810,7 @@ function renderHunt() {
   const L = walk.life,
     life = !L.margolus,
     d = plane.density,
-    z = hunt.zone,
+    z = startZone(),
     N = iconSize(z),
     r = zoneRadius(z),
     names = plane.icons.slice(0, K).map(iconSet(z).label).join(', ');
@@ -34836,7 +34841,7 @@ function renderHunt() {
         ? 'anywhere'
         : z === 'numbers'
           ? 'numbers'
-          : z === 'full'
+          : z === 'full' || z === 'wild'
             ? 'soups'
             : 'starts';
   const hunts =
@@ -34848,7 +34853,7 @@ function renderHunt() {
   setTile($('huntBtn'), {
     whyNot: busy
       ? null
-      : ({ zone = hunt.zone }) => (zone === 'custom' ? 'A start from a link: pick a zone to hunt in first.' : ''),
+      : ({ zone = startZone() }) => (zone === 'custom' ? 'A start from a link: pick a zone to hunt in first.' : ''),
   }); // (by the setup's zone: a click on it lights the zones that allow it, see enablersFor; running, Stop, never greyed)
   $('huntBtn').title = `${hunts}\n${zone}`;
   $('huntBtn').dataset.limits =
@@ -34886,7 +34891,7 @@ function renderHunt() {
           ],
           full: [['Gens', gens], ['Alive', (r) => `${Math.floor((100 * r.endAlive) / n)} %`], from],
         }[hunt.goal] ?? [['Gens', gens], ['Ends', ends], from]);
-  if (hunt.zone === 'numbers') columns.push(['Number', (r) => r.number.replace(/^sqrt\((\d+)\)$/, '√$1')]); // (Formula's)
+  if (startZone() === 'numbers') columns.push(['Number', (r) => r.number.replace(/^sqrt\((\d+)\)$/, '√$1')]); // (Formula's)
   const lights = hunt.top.map((r) => rareLight(scoreRarity(r.score, hunt.scores), hunt.scores.length, 'starts tried'));
   // built again only when the best, the one picked or a light change, not at each count: a click lands on what was pressed
   const listKey = `${hunt.top.map((r) => r.id).join()}|${hunt.picked}|${columns.map(([t]) => t)}|${lights.map((l) => l[0])}`;
@@ -34904,7 +34909,7 @@ function renderHunt() {
 function playHuntResult(r) {
   if (hunt.run) stopHunt(); // a result played: the hunt stops there
   hunt.picked = r.id;
-  if (isIcon(hunt.zone) && r.pick) {
+  if (isIcon(startZone()) && r.pick) {
     plane.icons = [...r.pick];
     layZone();
     renderHunt();
@@ -37289,8 +37294,8 @@ function setLifeSeed(seed, how) {
   const L = walk.life;
   if (how) forgetDrawing(); // another start: no Undo (the Start's own again, an edit's: its history kept, as the plane's)
   L.seed.set(seed);
-  const picked = seed.pick && patternsZone(hunt.zone); // (a hunt's Patterns or Anywhere start: its patterns, its link's)
-  if (picked) plane.picks = seed.pick.map((c, i) => choiceWord(patternChoices(hunt.zone === 'patterns')[i], c));
+  const picked = seed.pick && patternsZone(startZone()); // (a hunt's Patterns or Anywhere start: its patterns, its link's)
+  if (picked) plane.picks = seed.pick.map((c, i) => choiceWord(patternChoices(startZone() === 'patterns')[i], c));
   countSeed(L);
   championCode = how && !how.zone && !picked ? encodeCells(L.seed, L.colours + 1) : null; // a hunt's, a battle's, a saved start, in its shortest form (a zone's or the grid's own, its patterns too: its pop says it, see getSetup)
   lifeStart = how;

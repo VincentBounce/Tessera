@@ -369,3 +369,12 @@ faces of that graph. Todd's algorithm II's candidates for the pentagon's corner 
 pentagon or a triangle, V − E + F = 2), Penrose's (thick and thin rhombi both: not the icosahedron's 20 triangles nor the
 rhombic triacontahedron's 30 thick rhombi), once each (a pentagon's content, turned or mirrored, one tiling: see
 faceContent, read before any graph is built): 11 up to radius 6, from 1.62 (60 thick, 30 thin) to 5.63 (1,110 rhombi).
+
+<p align="center"><br>* * *</p>
+
+## Spiral prototype (spiral/)
+A separate page (`spiral/index.html`, `spiral.js`), not part of main.js: the integers on Vogel's sunflower spiral, n at
+radius √n turned by the golden angle each step, on a 2D canvas (10,000, 100,000 or 1,000,000 points; under a pixel, each
+point a pixel of the picture: a path of a million discs draws nothing). Show: Prime (n lit if prime, Eratosthenes'
+sieve), Random (n lit with probability 1 / ln n, Cramér's model, seeded: New draw) or Winding (every n lit: the golden
+angle's arms alone, to compare with). Wheel zooms, drag moves; the link keeps show, points and seed.

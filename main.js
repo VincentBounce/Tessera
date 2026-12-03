@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1187';
+const VERSION = '0.5.1188';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -34946,7 +34946,12 @@ const WILD_PARTS = {
   stella: { 2: '00001111', 4: '00112233' },
   rhombicTriaconta: { 2: '000000000111111111001101010101' }, // (drawn by hand, 2026-12-03)
   cubocta: { 2: '....0101010101', 3: '01221010.01.22', 6: '012345........' }, // (by hand, 2026-12-03; 2: two opposite squares and the triangles in turn, its belt's 4 squares no one's; 3: two opposite squares and two triangles each, two triangles no one's; 6: a square each, the triangles no one's)
-  rhombi: { 3: '11100010102222222210101010' }, // (by hand, 2026-12-03: a belt of 8 squares, the two others 5 squares and 4 triangles each)
+  rhombi: {
+    2: '10000011110010110100001111',
+    3: '11100010102222222210101010',
+    4: '.30.3022110.2...3103321021',
+    6: '5..4......0.2...31........',
+  }, // (by hand, 2026-12-03; 2: 9 squares and 4 triangles each; 3: a belt of 8 squares, the two others 5 squares and 4 triangles each; 4: 3 squares and 2 triangles each, the top, the bottom and the belt's 4 diagonal squares no one's; 6: a square on an axis each, the others no one's)
   pyramid: { 2: '01111', 4: '.0123', 5: '01234' }, // (2: its square, its 4 triangles; 4: its triangles, its square no one's; 5: a face each; by hand, 2026-12-03)
 };
 // the parts of K colours on the grid shown (each its cells, by its face's colour), once a grid; null where none

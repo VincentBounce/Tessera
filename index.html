@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1202">
+  <link rel="stylesheet" href="style.css?v=0.5.1203">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -129,6 +129,7 @@
             <div id="textButtons" class="nav-shapes"></div>  <!-- Cancel, OK: greyed while the words are those drawn (see syncTextButtons) -->
             <div id="textFonts" class="nav-shapes"></div>  <!-- its font (see TEXT_FONTS) -->
           </div>
+          <div id="startIcons" class="start-panel" hidden></div>  <!-- Icons: its pictures (Icon 24, Icon max, Punk 24, Punk max), ⚄ Draw -->
           <div id="startSeed" class="start-panel" hidden>  <!-- Seed: ⚄ Draw, its patches' radius -->
             <div id="seedField" class="notch-field" title="Seed's patches: their radius round each colour's spot, a notch each">  <!-- Seed's radius: a notched slider, its patches' width at its right (see renderSeed) -->
               <span id="seedGauge" class="size-gauge"></span><span id="seedLabel" class="notch-words"></span>
@@ -362,11 +363,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1202"></script>
-  <script src="punkgen.js?v=0.5.1202"></script>
-  <script src="loops.js?v=0.5.1202"></script>
-  <script src="emoji.js?v=0.5.1202"></script>
-  <script src="debug.js?v=0.5.1202"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1202"></script>
+  <script src="pixelarticons.js?v=0.5.1203"></script>
+  <script src="punkgen.js?v=0.5.1203"></script>
+  <script src="loops.js?v=0.5.1203"></script>
+  <script src="emoji.js?v=0.5.1203"></script>
+  <script src="debug.js?v=0.5.1203"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1203"></script>
 </body>
 </html>

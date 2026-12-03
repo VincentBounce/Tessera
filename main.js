@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1202';
+const VERSION = '0.5.1203';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23426,7 +23426,7 @@ function lifeReseed() {
 // colour's, Trio's second, in view (see huntParts), Wild and Digits all over
 const lifeParts = () =>
   walk.life?.margolus && walk.surface?.torus
-    ? plane.start === 'random' && /24$/.test(hunt.zone)
+    ? /24$/.test(startZone())
       ? 3
       : 1
     : !playsLife(walk.variant) || walk.life.loops
@@ -23451,7 +23451,10 @@ function symmetricStart(seed) {
   const sym = startSymmetry();
   if (sym === 'none') return;
   const K = lifeParts(),
-    own = K > 1 && ['random', 'seed', 'text', 'patterns'].includes(plane.start) ? new Uint8Array(seed.length) : null;
+    own =
+      K > 1 && ['random', 'seed', 'icons', 'text', 'patterns'].includes(plane.start)
+        ? new Uint8Array(seed.length)
+        : null;
   if (own)
     huntParts(0, K).forEach((part, i) => {
       for (const t of part) own[t] = i + 1;
@@ -23499,8 +23502,8 @@ function startParts(seed) {
     laidPicks(patternChoices(true), seed); // (each at its colour's spot, as Hunt's Patterns)
     return;
   }
-  if (plane.start === 'seed') {
-    if (!huntFits().seed) seedThatFits(plane.seedRadius); // (the widest radius up to the one picked that fits)
+  if (plane.start === 'seed' || plane.start === 'icons') {
+    if (plane.start === 'seed' && !huntFits().seed) seedThatFits(plane.seedRadius); // (the widest radius up to the one picked that fits)
     seed.set(zoneSeed());
     return;
   }
@@ -24120,6 +24123,7 @@ const plane = {
   shape: LINK_DEFAULTS.gridOutline,
   text: APP_TITLE,
   font: LINK_DEFAULTS.popFont,
+  icon: 'icon24',
   icons: [0],
   picks: null,
   start: 'random',
@@ -24127,7 +24131,7 @@ const plane = {
   seed: 1 + Math.floor(Math.random() * 999999999),
   number: '1/7',
   seedRadius: 2,
-}; // (seedRadius: Seed's patches' radius, see SEED_RADII; number: Formula's, see numberSeed; picks: Patterns' and Anywhere's patterns, a colour each, as a link writes them, see choiceWord)  // a soup of its own each visit (a link keeps its seed)
+}; // (icon: Icons' picture, see ICON_ZONES; seedRadius: Seed's patches' radius, see SEED_RADII; number: Formula's, see numberSeed; picks: Patterns' and Anywhere's patterns, a colour each, as a link writes them, see choiceWord)  // a soup of its own each visit (a link keeps its seed)
 // Draw's brush: a cell or a pattern (squares only), turned by quarter turns and mirrored, in a colour
 // (0: the eraser)
 // view: View on, a click draws nothing, its brush kept (see drawsHere); at first off, Paint in hand
@@ -28363,6 +28367,13 @@ function startFromSetup(s) {
     plane.start = 'seed';
     plane.seedRadius = Number(kind.slice(4)); // (pop=seed4.30.7: patches of radius 4, from that seed)
     [plane.density, plane.seed] = [Math.min(70, Math.max(5, Number(a) || 30)), Number(b) || 1];
+  } else if (ICON_ZONES.includes(zoneOfWord(kind))) {
+    plane.start = 'icons';
+    plane.icon = zoneOfWord(kind);
+    plane.icons = String(popOf(s))
+      .split('.')
+      .slice(1)
+      .map((name) => iconSet(plane.icon).index(name)); // (pop=icon24.star.heart: each colour's)
   } else if (!['patterns', 'wild'].includes(kind) && (kind === 'random' || zoneOfWord(kind))) {
     plane.start = 'random';
     plane.density = Math.min(70, Math.max(5, Number(a) || 30)); // (as the hunt draws them, see DENSITY)
@@ -28517,10 +28528,16 @@ function renderPlaneRow() {
 }
 // the start's own panel, its tab's: Patterns', Draw's, Text's, Digits'
 function showStartPanel() {
-  for (const start of ['seed', 'wild', 'patterns', 'draw', 'text', 'digits'])
+  for (const start of ['icons', 'seed', 'wild', 'patterns', 'draw', 'text', 'digits'])
     $(`start${capitalised(start)}`).hidden = plane.start !== start;
   if (plane.start === 'patterns' && walk.life) renderPatternMenus(); // (its picks the grid built's: drawn again once built)
   if (plane.start === 'seed') renderSeed();
+  if (plane.start === 'icons' && walk.life)
+    $('startIcons')
+      .querySelectorAll('.tile-group button')
+      .forEach((b, i) =>
+        setTile(b, { on: ICON_ZONES[i] === plane.icon, greyed: huntFits()[ICON_ZONES[i]] ? '' : zoneGreyed('icon24') }),
+      ); // (a picture that cannot fit here greyed, as Hunt's)
   if (plane.start === 'wild') {
     const none = walk.life && wildParts(lifeParts()) ? '' : WILD_WHERE; // (its parts the grid built's)
     setTile($('wildAll'), { on: plane.density === 100, greyed: none });
@@ -34629,8 +34646,8 @@ function huntPlan(zone = startZone()) {
     space = [2, cells.length]; // (its starts: each cell dead or alive)
   return { cells, copies, perColour: Math.round(cellsIn.size / K), all: count <= 20000 ? count : 0, space };
 }
-// the zone a start lays its random cells by (see huntPlan): Hunt's picked, else its own tab's (Seed)
-const startZone = () => (plane.start === 'random' ? hunt.zone : plane.start);
+// the zone a start lays its random cells by (see huntPlan): Hunt's picked, else its own tab's (Seed, Icons' picture)
+const startZone = () => (plane.start === 'random' ? hunt.zone : plane.start === 'icons' ? plane.icon : plane.start);
 const huntOn = () =>
   !!walk.life &&
   playsLife(tabVariant()) && // (a rule played: Explore's cells coloured once, no hunt)
@@ -37384,11 +37401,12 @@ const zoneWord = () =>
 // a Punk zone's, their numbers: pop=punk24.7804)
 // a start's patterns in a link, each colour's: its word, then their names (pop=patterns.Glider.R-pentomino:2)
 const picksPop = (word) => `${word}.${plane.picks.join('.')}`;
+const iconsPop = (zone) => `${wordOfZone(zone)}.${plane.icons.map((i) => iconSet(zone).name(i)).join('.')}`;
 const zonePop = () =>
   patternsZone(hunt.zone) && plane.picks
     ? picksPop(wordOfZone(hunt.zone)) // (Patterns, Anywhere: its patterns, a hunt's too)
     : isIcon(lifeStart?.zone ?? '')
-      ? `${zoneWord()}.${plane.icons.map((i) => iconSet(lifeStart.zone).name(i)).join('.')}` // (the icons laid, see iconCells: never the game's colours counted, another variant's while one is built)
+      ? iconsPop(lifeStart.zone) // (the icons laid, see iconCells: never the game's colours counted, another variant's while one is built)
       : lifeStart?.zone === 'numbers'
         ? `${zoneWord()}.${plane.number}`
         : `${zoneWord()}.${plane.density}.${plane.seed}`; // (Formula: its number, formula.16/9)
@@ -37472,11 +37490,13 @@ function getSetup() {
           ? zonePop()
           : plane.start === 'text'
             ? `text.${plane.text}`
-            : plane.start === 'patterns' && plane.picks
-              ? picksPop('patterns')
-              : plane.start === 'wild' || plane.start === 'seed'
-                ? `${plane.start === 'seed' ? wordOfZone('seed') : 'wild'}.${plane.density}.${plane.seed}`
-                : plane.start,
+            : plane.start === 'icons'
+              ? iconsPop(plane.icon)
+              : plane.start === 'patterns' && plane.picks
+                ? picksPop('patterns')
+                : plane.start === 'wild' || plane.start === 'seed'
+                  ? `${plane.start === 'seed' ? wordOfZone('seed') : 'wild'}.${plane.density}.${plane.seed}`
+                  : plane.start,
       ),
     ); // its start (a surface's no Draw)
   if (life && !variant.loops && plane.start === 'text') s.popFont = plane.font; // (its font)
@@ -45189,6 +45209,7 @@ const START_TABS = [
     'Wild',
     "Each colour a soup in its part: the regular solid's faces shared out, each part's touching one another, each sharing as many edges with them",
   ],
+  ['icons', 'smiley', 'Icons', 'Each colour a picture, an icon or a punk, in the middle of its part'],
   ['seed', 'zone2', 'Seed', "Each colour's patch of random cells round its spot, as wide as its radius"],
   ['patterns', 'glider', 'Patterns', "The rule's patterns, each colour's picked, laid at its spot"],
   ['draw', 'pencil', 'Draw', 'Cells set by hand, or patterns laid with the brushes, at gen 0'],
@@ -45423,10 +45444,10 @@ $('huntGoals').replaceChildren(
   ),
 );
 $('animBar').addEventListener('mouseenter', () => requestAnimationFrame(drawActivity)); // the card opened: its curve  // turned on: it plays at once
-// the zones, one choice among them: tiles in a grid
-$('huntZones').replaceChildren(
-  ...Object.entries(HUNT_ZONES).map(([zone, [pic, name]]) => {
-    const b = tile({
+// a zone's tile, its picture, name and words (Hunt's zones, Start's Icons)
+function zoneTile(zone) {
+  const [pic, name] = HUNT_ZONES[zone],
+    b = tile({
       pic: pic
         ? icon(pic)
         : zone === 'emoji'
@@ -45442,28 +45463,34 @@ $('huntZones').replaceChildren(
               ),
       text: name,
     }); // Patterns: a glider (centred: in a frame); Icon: a face, as big as its size
-    b.dataset.zone = zone;
-    if (zone === 'full') b.dataset.default = 'yes'; // (see hunt)
-    b.title =
-      zone === 'custom'
-        ? 'A start found by a hunt, from a link'
-        : `${
-            zone === 'patterns'
-              ? "The rule's patterns, one for each colour at its spot, turned or mirrored"
-              : zone === 'anywhere'
-                ? "The rule's patterns, as Patterns, one for each colour anywhere in its part, turned or mirrored (on a disc, only pivoted round its middle: no move keeps a disc)"
-                : zone === 'numbers'
-                  ? 'A number at random, its binary digits laid a digit a cell, 1 alive (in colours, each colour alive in its part, as Wild; Mixed, a colour at random): half the time a fraction p/q (q from 2 to 999, p under it), else a root √n (n from 2 to 9,999, no square). The hunt tries each once, in a mixed order, its results each with its number'
-                  : zone === 'emoji'
-                    ? "An emoji at random, of Unicode's 1,923 (Emoji 18.0), as wide as fits, its outline and dark marks alive, in the middle of each colour's part"
-                    : isIcon(zone) && zone.startsWith('punk')
-                      ? `A punk at random, ${zone.endsWith('Max') ? 'as wide as fits, its width and height whole, cut off in its corners only (on squares 96, 72, 48 or 24 cells, elsewhere to the cell)' : '24 cells wide'}, one of ${formatNumber(PUNK_COUNT)} drawn from the CryptoPunks sprites (CC0, openpunkart): its layers' line drawings alive (each sprite's outline, dark marks and contrasts), in the middle of each colour's part`
-                      : isIcon(zone)
-                        ? `An icon at random, ${zone.endsWith('Max') ? 'as wide as fits, its width and height whole, cut off in its corners only (on squares 96, 72, 48 or 24 cells, elsewhere to the cell)' : '24 cells wide'}, one of the 1,036 of Pixelarticons (MIT), its pixels alive, in the middle of each colour's part`
-                        : zoneRadius(zone)
-                          ? `Random starts within ${zoneRadius(zone)} step${zoneRadius(zone) > 1 ? 's' : ''} of each spot (radius ${zoneRadius(zone)})`
-                          : 'The whole grid, random soups (a colour with two parts: side by side)'
-          } · Clicked again: another start`; // (picked: a click draws another, see renderHunt)
+  b.dataset.zone = zone;
+  if (zone === 'full') b.dataset.default = 'yes'; // (see hunt)
+  b.title =
+    zone === 'custom'
+      ? 'A start found by a hunt, from a link'
+      : `${
+          zone === 'patterns'
+            ? "The rule's patterns, one for each colour at its spot, turned or mirrored"
+            : zone === 'anywhere'
+              ? "The rule's patterns, as Patterns, one for each colour anywhere in its part, turned or mirrored (on a disc, only pivoted round its middle: no move keeps a disc)"
+              : zone === 'numbers'
+                ? 'A number at random, its binary digits laid a digit a cell, 1 alive (in colours, each colour alive in its part, as Wild; Mixed, a colour at random): half the time a fraction p/q (q from 2 to 999, p under it), else a root √n (n from 2 to 9,999, no square). The hunt tries each once, in a mixed order, its results each with its number'
+                : zone === 'emoji'
+                  ? "An emoji at random, of Unicode's 1,923 (Emoji 18.0), as wide as fits, its outline and dark marks alive, in the middle of each colour's part"
+                  : isIcon(zone) && zone.startsWith('punk')
+                    ? `A punk at random, ${zone.endsWith('Max') ? 'as wide as fits, its width and height whole, cut off in its corners only (on squares 96, 72, 48 or 24 cells, elsewhere to the cell)' : '24 cells wide'}, one of ${formatNumber(PUNK_COUNT)} drawn from the CryptoPunks sprites (CC0, openpunkart): its layers' line drawings alive (each sprite's outline, dark marks and contrasts), in the middle of each colour's part`
+                    : isIcon(zone)
+                      ? `An icon at random, ${zone.endsWith('Max') ? 'as wide as fits, its width and height whole, cut off in its corners only (on squares 96, 72, 48 or 24 cells, elsewhere to the cell)' : '24 cells wide'}, one of the 1,036 of Pixelarticons (MIT), its pixels alive, in the middle of each colour's part`
+                      : zoneRadius(zone)
+                        ? `Random starts within ${zoneRadius(zone)} step${zoneRadius(zone) > 1 ? 's' : ''} of each spot (radius ${zoneRadius(zone)})`
+                        : 'The whole grid, random soups (a colour with two parts: side by side)'
+        } · Clicked again: another start`; // (picked: a click draws another, see renderHunt)
+  return b;
+}
+// the zones, one choice among them: tiles in a grid
+$('huntZones').replaceChildren(
+  ...Object.keys(HUNT_ZONES).map((zone) => {
+    const b = zoneTile(zone);
     if (zone === 'custom') {
       b.hidden = true;
       return b;
@@ -45472,6 +45499,38 @@ $('huntZones').replaceChildren(
     return b;
   }),
 );
+// Start's Icons: its pictures, one choice among them (Icon 24, Icon max, Punk 24, Punk max), and ⚄ Draw, others at random
+const ICON_ZONES = ['icon24', 'iconMax', 'punk24', 'punkMax'];
+$('startIcons').append(
+  Object.assign(document.createElement('div'), { className: 'nav-shapes' }),
+  Object.assign(document.createElement('div'), { className: 'nav-shapes' }),
+);
+$('startIcons').firstChild.append(
+  tileGroup(
+    ICON_ZONES.map((zone) => {
+      const b = zoneTile(zone);
+      b.addEventListener('click', () => {
+        plane.icon = zone;
+        plane.icons = []; // (drawn at random as laid, see iconCells)
+        compute();
+      });
+      return b;
+    }),
+  ),
+);
+$('startIcons').lastChild.append(
+  tile({
+    id: 'iconsDraw',
+    row: true,
+    pic: icon('dice'),
+    text: 'Draw',
+    title: 'Other pictures, one a colour, at random',
+  }),
+);
+$('iconsDraw').addEventListener('click', () => {
+  plane.icons = [];
+  compute();
+});
 // Emoji: an emoji at random, one this browser draws (in colours: a missing one is a box of one colour)
 let drawsMemo = null;
 function emojiDrawn(e) {

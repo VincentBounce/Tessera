@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1201';
+const VERSION = '0.5.1202';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23451,7 +23451,7 @@ function symmetricStart(seed) {
   const sym = startSymmetry();
   if (sym === 'none') return;
   const K = lifeParts(),
-    own = K > 1 && ['random', 'text', 'patterns'].includes(plane.start) ? new Uint8Array(seed.length) : null;
+    own = K > 1 && ['random', 'seed', 'text', 'patterns'].includes(plane.start) ? new Uint8Array(seed.length) : null;
   if (own)
     huntParts(0, K).forEach((part, i) => {
       for (const t of part) own[t] = i + 1;
@@ -23497,6 +23497,11 @@ function startParts(seed) {
   if (plane.start === 'patterns') {
     seed.fill(0);
     laidPicks(patternChoices(true), seed); // (each at its colour's spot, as Hunt's Patterns)
+    return;
+  }
+  if (plane.start === 'seed') {
+    if (!huntFits().seed) seedThatFits(plane.seedRadius); // (the widest radius up to the one picked that fits)
+    seed.set(zoneSeed());
     return;
   }
   if (plane.start !== 'random') return;
@@ -28354,11 +28359,14 @@ function planeFromSetup(s) {
 // a link's start (pop=), the plane's or a surface's: a soup or a zone's, from its seed; Draw (p=, the plane's), the digits, a text
 function startFromSetup(s) {
   const [kind, a, b] = String(popOf(s) ?? 'random').split('.');
-  if (!['patterns', 'wild'].includes(kind) && (kind === 'random' || zoneOfWord(kind))) {
+  if (zoneOfWord(kind) === 'seed') {
+    plane.start = 'seed';
+    plane.seedRadius = Number(kind.slice(4)); // (pop=seed4.30.7: patches of radius 4, from that seed)
+    [plane.density, plane.seed] = [Math.min(70, Math.max(5, Number(a) || 30)), Number(b) || 1];
+  } else if (!['patterns', 'wild'].includes(kind) && (kind === 'random' || zoneOfWord(kind))) {
     plane.start = 'random';
     plane.density = Math.min(70, Math.max(5, Number(a) || 30)); // (as the hunt draws them, see DENSITY)
-    hunt.zone = zoneOfWord(kind) ?? 'full'; // (pop=seed4.30.7: Seed's patches of radius 4, from that seed)
-    if (hunt.zone === 'seed') plane.seedRadius = Number(kind.slice(4));
+    hunt.zone = zoneOfWord(kind) ?? 'full';
     plane.seed = Number(b) || 1;
     if (isIcon(hunt.zone))
       plane.icons = String(popOf(s))
@@ -28509,9 +28517,10 @@ function renderPlaneRow() {
 }
 // the start's own panel, its tab's: Patterns', Draw's, Text's, Digits'
 function showStartPanel() {
-  for (const start of ['wild', 'patterns', 'draw', 'text', 'digits'])
+  for (const start of ['seed', 'wild', 'patterns', 'draw', 'text', 'digits'])
     $(`start${capitalised(start)}`).hidden = plane.start !== start;
   if (plane.start === 'patterns' && walk.life) renderPatternMenus(); // (its picks the grid built's: drawn again once built)
+  if (plane.start === 'seed') renderSeed();
   if (plane.start === 'wild') {
     const none = walk.life && wildParts(lifeParts()) ? '' : WILD_WHERE; // (its parts the grid built's)
     setTile($('wildAll'), { on: plane.density === 100, greyed: none });
@@ -34256,7 +34265,6 @@ const rosetteParts = (g, K, halves = rosetteHalved(g, K)) =>
 // place a start on every figure (see partPlaces), its figure's row read, never a branch by figure in the starts
 const FIGURE_PARTS = {
   // a flat torus: its lattice's blocks (see torusLattice)
-  // (Start's Wild's, asked false: a walled rectangle's blocks, as Quarters cuts them, its Duel by WILD_CUTS)
   lattice: { fits: () => true, parts: (K) => planeFrame().lattice(K).part }, // (its blocks of its side, see widthForColours)
   // a grid made of its pieces (the pinwheel's triangle: its first cut's 5, see PINWHEEL_TRIANGLE), a colour each: its cells
   // laid piece after piece (each piece's tiles together, the cut's order kept, see tilePatch), so many each
@@ -34564,13 +34572,13 @@ function numberSeed(x, own) {
   seed.number = x;
   return seed;
 }
-function huntPlan() {
+function huntPlan(zone = startZone()) {
   const K = lifeParts(),
-    r = zoneRadius(hunt.zone),
-    zone = new Set(),
+    r = zoneRadius(zone),
+    cellsIn = new Set(),
     mine = new Map(); // mine: each cell's colour; K: the start's teams (Newcomer's none, see lifeParts)
-  if (hunt.zone === 'custom') return { cells: [], copies: [], perColour: 0, density: 0, all: 0 };
-  if (hunt.zone === 'numbers') {
+  if (zone === 'custom') return { cells: [], copies: [], perColour: 0, density: 0, all: 0 };
+  if (zone === 'numbers') {
     const own = huntOwn();
     return {
       cells: [],
@@ -34582,11 +34590,9 @@ function huntPlan() {
       space: [DRAWN, 1],
     };
   } // (its starts: p/q, √n, each once)
-  if (patternsZone(hunt.zone) || isIcon(hunt.zone)) {
+  if (patternsZone(zone) || isIcon(zone)) {
     // (patterns, icons: their choices, one a colour)
-    const choices = isIcon(hunt.zone)
-        ? iconChoices(iconSize(hunt.zone), iconSet(hunt.zone))
-        : patternChoices(hunt.zone === 'patterns'),
+    const choices = isIcon(zone) ? iconChoices(iconSize(zone), iconSet(zone)) : patternChoices(zone === 'patterns'),
       count = choices.reduce((m, c) => m * c.length, 1);
     const space = choices.every((c) => c.length === choices[0].length) ? [choices[0].length, K] : [count, 1]; // (its starts: a choice a colour)
     return {
@@ -34599,9 +34605,9 @@ function huntPlan() {
       space,
     };
   }
-  zoneParts(hunt.zone, K).forEach((part, i) => {
+  zoneParts(zone, K).forEach((part, i) => {
     for (const t of part) {
-      zone.add(t);
+      cellsIn.add(t);
       if (!mine.has(t)) mine.set(t, i + 1);
     }
   });
@@ -34609,20 +34615,22 @@ function huntPlan() {
     copies = [];
   const sym = startSymmetry();
   if (sym !== 'none') {
-    for (const t of [...zone]) for (const c of startCopies(t, sym)) zone.add(c);
+    for (const t of [...cellsIn]) for (const c of startCopies(t, sym)) cellsIn.add(c);
     const partOf = new Map(); // a copy outside the patches: its part's colour
     huntParts(0, K).forEach((p, i) => p.forEach((t) => partOf.set(t, i + 1)));
     const colourOf = (t) => mine.get(t) ?? partOf.get(t);
-    for (const t of zone) {
+    for (const t of cellsIn) {
       const first = firstCopy(t, sym);
       if (first === t) cells.push([t, colourOf(t)]);
       else copies.push([t, first, colourOf(t)]);
     }
-  } else for (const t of zone) cells.push([t, mine.get(t)]);
+  } else for (const t of cellsIn) cells.push([t, mine.get(t)]);
   const count = K === 1 && r ? 2 ** cells.length : Infinity,
     space = [2, cells.length]; // (its starts: each cell dead or alive)
-  return { cells, copies, perColour: Math.round(zone.size / K), all: count <= 20000 ? count : 0, space };
+  return { cells, copies, perColour: Math.round(cellsIn.size / K), all: count <= 20000 ? count : 0, space };
 }
+// the zone a start lays its random cells by (see huntPlan): Hunt's picked, else its own tab's (Seed)
+const startZone = () => (plane.start === 'random' ? hunt.zone : plane.start);
 const huntOn = () =>
   !!walk.life &&
   playsLife(tabVariant()) && // (a rule played: Explore's cells coloured once, no hunt)
@@ -34714,8 +34722,6 @@ const HUNT_FRESH = () => ({ top: [], scores: [], status: '' }); // (its results,
 // go, the same start laid again at that radius (its seed and density kept)
 const seedWords = (r) => `Radius ${r} · ⌀ ${2 * r + 1}`;
 function renderSeed() {
-  $('seedField').hidden = hunt.zone !== 'seed';
-  if (hunt.zone !== 'seed') return;
   $('seedLabel').textContent = seedWords(plane.seedRadius);
   sizeGauge(
     $('seedGauge'),
@@ -34726,9 +34732,7 @@ function renderSeed() {
     },
     (k) => {
       plane.seedRadius = k + 1;
-      layZone();
-      renderHunt();
-      syncLink();
+      compute();
     },
     1,
   );
@@ -34762,7 +34766,6 @@ function renderHunt() {
       enabledBy: 'lifeTeams',
     });
   } // (a battle's in teams)
-  renderSeed();
   renderPartTabs();
   const fits = huntFits();
   for (const b of $('huntZones').querySelectorAll(':scope > button')) {
@@ -34908,13 +34911,13 @@ function stopHunt() {
 // a zone picked: one random start in it at once (the whole grid alone: the soup)
 // a random start in the zone (hunt.zone): patterns, one of each colour's; a radius, its patches half
 // alive; null for the whole grid (its soup, see startColours)
-function zoneSeed() {
-  if (isIcon(hunt.zone)) return iconCells(iconSize(hunt.zone), iconSet(hunt.zone));
-  if (hunt.zone === 'numbers') return numberSeed(plane.number, huntOwn()); // (its number: drawn by pickZone, a link's, a result's)
-  if (!zoneRadius(hunt.zone) && !patternsZone(hunt.zone)) return null; // (Found: the link's, once)
+function zoneSeed(zone = startZone()) {
+  if (isIcon(zone)) return iconCells(iconSize(zone), iconSet(zone));
+  if (zone === 'numbers') return numberSeed(plane.number, huntOwn()); // (its number: drawn by pickZone, a link's, a result's)
+  if (!zoneRadius(zone) && !patternsZone(zone)) return null; // (Found: the link's, once)
   const next = seededRandom(plane.seed),
     random = () => next() / 4294967296; // (as dense as plane.density, drawn from plane.seed: a link's pop=bloom.30.7 the same start again)
-  const { cells, copies, choices } = huntPlan(),
+  const { cells, copies, choices } = huntPlan(zone),
     seed = new Uint8Array(walk.life.seed.length),
     d = plane.density / 100;
   if (choices) laidPicks(choices, seed);
@@ -37471,8 +37474,8 @@ function getSetup() {
             ? `text.${plane.text}`
             : plane.start === 'patterns' && plane.picks
               ? picksPop('patterns')
-              : plane.start === 'wild'
-                ? `wild.${plane.density}.${plane.seed}`
+              : plane.start === 'wild' || plane.start === 'seed'
+                ? `${plane.start === 'seed' ? wordOfZone('seed') : 'wild'}.${plane.density}.${plane.seed}`
                 : plane.start,
       ),
     ); // its start (a surface's no Draw)
@@ -45186,6 +45189,7 @@ const START_TABS = [
     'Wild',
     "Each colour a soup in its part: the regular solid's faces shared out, each part's touching one another, each sharing as many edges with them",
   ],
+  ['seed', 'zone2', 'Seed', "Each colour's patch of random cells round its spot, as wide as its radius"],
   ['patterns', 'glider', 'Patterns', "The rule's patterns, each colour's picked, laid at its spot"],
   ['draw', 'pencil', 'Draw', 'Cells set by hand, or patterns laid with the brushes, at gen 0'],
   ['text', 'letter', 'Text', 'Words typed, laid as cells in the font picked'],
@@ -45630,6 +45634,17 @@ $('numberDraws').append(
     title: PRESETS.random.detail,
   }),
 );
+// Start's Seed: ⚄ Draw, another soup in its patches (see drawSoup)
+$('startSeed').prepend(Object.assign(document.createElement('div'), { className: 'nav-shapes' }));
+$('startSeed').firstChild.append(
+  tile({
+    id: 'seedDraw',
+    row: true,
+    pic: icon('dice'),
+    text: 'Draw',
+    title: "Another soup in each colour's patch, as dense as drawn",
+  }),
+);
 // Start's Wild: ⚄ Draw, another soup (its density as Hunt draws one, a new seed); All, each part whole (its check)
 $('startWild').append(Object.assign(document.createElement('div'), { className: 'nav-shapes' }), tabRow()); // (its tiles; its Duel's cut, see showStartPanel)
 $('startWild').firstChild.append(
@@ -45649,11 +45664,14 @@ $('startWild').firstChild.append(
     toggle: true,
   }),
 );
-$('wildDraw').addEventListener('click', () => {
+// another soup: its density as Hunt draws one, a new seed (Seed's, Wild's)
+const drawSoup = () => {
   plane.density = Math.round(100 * density());
   plane.seed = 1 + Math.floor(Math.random() * 999999999);
   compute();
-});
+};
+$('seedDraw').addEventListener('click', drawSoup);
+$('wildDraw').addEventListener('click', drawSoup);
 $('wildAll').addEventListener('click', () => {
   plane.density = plane.density === 100 ? Math.round(100 * density()) : 100; // (off: a soup again, its seed kept)
   compute();

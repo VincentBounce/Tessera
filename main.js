@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1192';
+const VERSION = '0.5.1193';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -34222,10 +34222,9 @@ const rosetteHalved = (g, K) => rosetteHalves(g, K) && !(K === 2 && duelAcross()
 // the axis, a pole's, no one's: a disc's middle when one cell (its turns lay it on itself: on the axis, see g.middles; one
 // of several round it lies in a lune). Alike by construction, before v0.5.415 its lunes dealt as many cells each (Flower
 // 6's 5: 93 and 94 cells, alike in number only)
-const rosetteParts = (g, K) =>
-  ((g.parts ??= {})[`${K}${rosetteHalved(g, K)}`] ??= (() => {
-    const halves = rosetteHalved(g, K),
-      d = halves ? K / 2 : K,
+const rosetteParts = (g, K, halves = rosetteHalved(g, K)) =>
+  ((g.parts ??= {})[`${K}${halves}`] ??= (() => {
+    const d = halves ? K / 2 : K,
       out = new Int32Array(g.n).fill(-1),
       poles = new Set(g.middles.filter((cells) => cells.length === 1).flat());
     for (let t = 0; t < g.n; t++) {
@@ -34963,14 +34962,14 @@ const WILD_PARTS = {
 };
 WILD_PARTS.frame = WILD_PARTS.menger; // (the frame the sponge's: its points, its walls inside alike)
 // the parts of K colours on the grid shown, once a grid; null where none. A shape's own share-out, else its base's (FACE_BASE:
-// the sponge's, the cube's); a string, each cell its face's colour (cellFaces), or a list of points by their signs (a corner
+// the sponge's, the cube's), else a globe's or a rosette sphere's K lunes, pole to pole (never Up / Down's halves); a string, each cell its face's colour (cellFaces), or a list of points by their signs (a corner
 // '+++', a face's middle '+00', an edge's '++0'; a colour's several apart by a space), each cell its nearest point's colour
 // (spotColours: as near two colours, no one's)
 function wildParts(K) {
   const g = walk.surface,
     surface = VARIANTS[walk.variant].surface,
     parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface]]?.[K];
-  if (!g || !parts) return null;
+  if (!g || K < 2 || !(parts || g.globe || (g.rosette && rosetteTurns(g) % K === 0))) return null;
   const known = (g.wildParts ??= {});
   if (!(K in known)) {
     const points = Array.isArray(parts) && parts.flatMap((entry, i) => entry.split(' ').map((p) => [p, i])),
@@ -34982,7 +34981,11 @@ function wildParts(K) {
             },
             g,
           )
-        : null;
+        : parts
+          ? null
+          : g.globe
+            ? typedOf(Int32Array, g.n, (t) => globeLune(g, t, K))
+            : rosetteParts(g, K, false);
     known[K] = Array.from({ length: K }, () => []);
     for (let t = 0; t < g.n; t++) known[K][colours ? colours[t] : parts[g.cellFaces[t]]]?.push(t); // ('.' or -1, no one's)
   }

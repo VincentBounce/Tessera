@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1186';
+const VERSION = '0.5.1187';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -33427,7 +33427,9 @@ const START_PLACES = [
 ];
 let startPlace = LINK_DEFAULTS.startPlace;
 const fillsPart = (start, zone) => start === 'random' && (zone === 'full' || zone === 'numbers'); // (a start over each colour's part)
-const placeIn = (s) => [startPlace, 0, 1, 2, 3].find((k) => !PART_CHOICES.startPlace.whyNot(s, k)) ?? -1,
+// (Start's Wild none: its parts its own, WILD_PARTS, no colouring's spots to place nor copy through the centre)
+const placeIn = (s) =>
+    s.start === 'wild' ? -1 : ([startPlace, 0, 1, 2, 3].find((k) => !PART_CHOICES.startPlace.whyNot(s, k)) ?? -1),
   placeNow = () => placeJudged ?? placeIn(setupNow()), // (a place judged: that one, see fitsAtPlace)
   soupOnFaces = () => hunt.zone === 'full' && [0, 1].includes(placeNow()), // (Wild's soup on each colour's face; none off a solid: -1)
   startOpposite = () => !!walk.surface && placeNow() === 2;
@@ -34944,6 +34946,7 @@ const WILD_PARTS = {
   stella: { 2: '00001111', 4: '00112233' },
   rhombicTriaconta: { 2: '000000000111111111001101010101' }, // (drawn by hand, 2026-12-03)
   cubocta: { 2: '....0101010101', 3: '01221010.01.22', 6: '012345........' }, // (by hand, 2026-12-03; 2: two opposite squares and the triangles in turn, its belt's 4 squares no one's; 3: two opposite squares and two triangles each, two triangles no one's; 6: a square each, the triangles no one's)
+  rhombi: { 3: '11100010102222222210101010' }, // (by hand, 2026-12-03: a belt of 8 squares, the two others 5 squares and 4 triangles each)
   pyramid: { 2: '01111', 4: '.0123', 5: '01234' }, // (2: its square, its 4 triangles; 4: its triangles, its square no one's; 5: a face each; by hand, 2026-12-03)
 };
 // the parts of K colours on the grid shown (each its cells, by its face's colour), once a grid; null where none

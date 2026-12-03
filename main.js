@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1200';
+const VERSION = '0.5.1201';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -34996,7 +34996,7 @@ function wildParts(K) {
     parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface] ?? (g?.rosette && 'rosette')]?.[K],
     figure = figureOf(K) === 'lattice' ? 'blocks' : figureOf(K), // (a torus: its walled rectangle's blocks)
     row = g && WILD_ROWS.includes(figure) && FIGURE_PARTS[figure];
-  if (!g || K < 2 || !(parts || row?.fits(K, shownFigure(), false))) return null;
+  if (!g || K < 1 || (K > 1 && !(parts || row?.fits(K, shownFigure(), false)))) return null; // (Solo: the whole figure)
   const known = (g.wildParts ??= {}),
     key = `${K}|${wildCut}`; // (a rectangle's Duel by its cut)
   if (!(key in known)) {
@@ -35011,7 +35011,9 @@ function wildParts(K) {
           )
         : parts
           ? null
-          : row.parts(K, false, false);
+          : K === 1
+            ? new Uint8Array(g.n)
+            : row.parts(K, false, false);
     known[key] = Array.from({ length: K }, () => []);
     for (let t = 0; t < g.n; t++) known[key][colours ? colours[t] : parts[g.cellFaces[t]]]?.push(t); // ('.' or -1, no one's)
   }

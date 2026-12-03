@@ -209,9 +209,9 @@ While the checks run unattended (a night, a meal), also audit what they cannot s
   rename or a look (`python3 tools/lines.py vA vB` on each), and redo each with the construction already there, at the
   least cost: v0.5.559 moved Clear under Open and Export as a `tile({…})` with its click inside (+9, Prettier's 14 lines)
   where moving its `<button>` line in index.html cost 0. Then hunt the same everywhere, not only in the day's commits:
-  every control built in JS (`tile(`, `card(`, `createElement('button')`) whose text, icon and title never change, that
-  index.html could hold as it is (its listener kept apart in main.js), and every handler inlined into a maker's object
-  that a plain listener would write shorter; each found, moved to its cheapest form, in its own commit, its solde given.
+  every handler inlined into a maker's object that a plain listener would write shorter, moved to it, in its own commit,
+  its solde given. Never a control taken out of its component to save lines (a `tile(` copied into index.html): the
+  standard kept beats the solde (2026-12-03, Start's Wild).
 - **Each time away, texts never read**: every string in main.js, debug.js and the prototypes' scripts that nothing reads
   nor shows (a reason, a note, a date as an object's value or a table's column, where only the keys or the other columns
   are read) moved into a `//` comment beside its entry, in its own commit, its solde given (v0.5.1079: OFF_GRAPH's

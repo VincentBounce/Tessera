@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1182';
+const VERSION = '0.5.1183';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10822,8 +10822,9 @@ const setupKey = (s) => [s.w, ...SETUP_FIELDS.map((f) => s[f])].join('|');
 // The menu's choices at a setup, each a click: its key (its button's data-choice) and the setup it leads to, by the menu's
 // own navigation (navPick, modeLeft, nearestVariant, walksThere): the tabs, spaces, shapes, tilings, sides, walks' kinds, then a
 // Life's colours, a battle's teams and rule; a surface's sizes at the start only (one stepper, see pathsTo). reads: the fields
-// a search asks (see pathsTo), the others' edges not made (their greyed words the costliest: colours', teams'); none, all
-// the setup a click on a variant's button leads to from s: its size its own, its walk's rule and its look as the page would
+// a search asks (see pathsTo): the settings' edges changing them only, neither the others' (their greyed words the
+// costliest: colours', teams') nor the menu's clicks (menuPath's); none, all.
+// The setup a click on a variant's button leads to from s: its size its own, its walk's rule and its look as the page would
 // set them there
 function setupAt(s, v, more = {}) {
   const to = { ...s, w: v, size: null, walkRule: VARIANTS[v].net ? walkRuleAt(s, v) : null, ...more };
@@ -10839,36 +10840,40 @@ function choicesAt(s, reads = null) {
     go = (key, v, words, more = {}) => {
       if (v && v !== w) out.push([key, setupAt(s, v, more), words]);
     };
-  // (a mode with no space, Bases: no edge to it, no control greyed elsewhere that it allows, its Number menu every mode's)
-  for (const [k] of MODE_TABS)
-    if (k !== kind && navValues(1, [k]).some(Boolean)) go(`mode:${k}`, modeLeft[k] ?? navPick(w, 0, k), k);
-  if (space) for (const sp of navValues(1, [kind])) go(`space:${sp}`, navPick(w, 1, sp), SPACES[sp][0]);
-  for (const sh of navValues(2, [kind, space])) go(`shape:${sh}`, navPick(w, 2, sh), shapeLabel(sh));
-  const fam = familyOf(w);
-  if (fam)
-    for (const [f, turned, , name] of fam.F.tabs)
-      if (!turned && f !== fam.m)
-        go(
-          `tiling:${f}`,
-          nearestVariant(
-            w,
-            fam.F.variants[f].filter((v) => NAV[v][0] === kind),
-          ),
-          name,
-        );
-  for (const u of walksThere(w)) go(`side:${NAV[u][4]}`, u, NAV[u][4] === 'edges' ? 'Edges' : 'Cells');
-  // the shape's other rules as the page shows them (see navRules): a walk by a rule there, its rules' cards (each to it with
-  // that rule); else its card
-  if (shape)
-    for (const r of navValues(3, [kind, space, shape]))
-      if (r !== rule) {
-        const here =
-          kind !== 'Ant' && Object.keys(NAV).find((m) => NAV[m].slice(0, 4).join() === [kind, space, shape, r].join());
-        if (here && VARIANTS[here].net) {
-          for (const c of (rulesForMemo[here] ??= rulesFor(here)))
-            if (!c.why) go(`walkRule:${here}|${c.rule}`, here, `${r} ${c.rule}`, { walkRule: c.rule });
-        } else go(`rule:${r}`, navPick(w, 3, r), r);
-      }
+  // (the menu's clicks, each to another variant: none for a search, its own by menuPath, see pathsTo)
+  if (!reads) {
+    // (a mode with no space, Bases: no edge to it, no control greyed elsewhere that it allows, its Number menu every mode's)
+    for (const [k] of MODE_TABS)
+      if (k !== kind && navValues(1, [k]).some(Boolean)) go(`mode:${k}`, modeLeft[k] ?? navPick(w, 0, k), k);
+    if (space) for (const sp of navValues(1, [kind])) go(`space:${sp}`, navPick(w, 1, sp), SPACES[sp][0]);
+    for (const sh of navValues(2, [kind, space])) go(`shape:${sh}`, navPick(w, 2, sh), shapeLabel(sh));
+    const fam = familyOf(w);
+    if (fam)
+      for (const [f, turned, , name] of fam.F.tabs)
+        if (!turned && f !== fam.m)
+          go(
+            `tiling:${f}`,
+            nearestVariant(
+              w,
+              fam.F.variants[f].filter((v) => NAV[v][0] === kind),
+            ),
+            name,
+          );
+    for (const u of walksThere(w)) go(`side:${NAV[u][4]}`, u, NAV[u][4] === 'edges' ? 'Edges' : 'Cells');
+    // the shape's other rules as the page shows them (see navRules): a walk by a rule there, its rules' cards (each to it with
+    // that rule); else its card
+    if (shape)
+      for (const r of navValues(3, [kind, space, shape]))
+        if (r !== rule) {
+          const here =
+            kind !== 'Ant' &&
+            Object.keys(NAV).find((m) => NAV[m].slice(0, 4).join() === [kind, space, shape, r].join());
+          if (here && VARIANTS[here].net) {
+            for (const c of (rulesForMemo[here] ??= rulesFor(here)))
+              if (!c.why) go(`walkRule:${here}|${c.rule}`, here, `${r} ${c.rule}`, { walkRule: c.rule });
+          } else go(`rule:${r}`, navPick(w, 3, r), r);
+        }
+  }
   const set = (key, field, v, why, words) => {
     if (s[field] !== v && !why) out.push([key, { ...s, [field]: v }, words]);
   }; // (a choice greyed there: no click)
@@ -11015,8 +11020,8 @@ function pathsTo(fits, judgedAt = null) {
         .slice(0, 8)
         .map((steps) => ['steps', { ...start, steps }, steps < start.steps ? 'fewer steps' : 'more steps']);
   const settings = (t) =>
-    [...(t.w === w ? [...sizes, ...stepsNear] : []), ...choicesAt(t, reads)].filter(
-      ([, u]) => u.w === t.w && [...reads].some((f) => u[f] !== t[f]),
+    [...(t.w === w ? [...sizes, ...stepsNear] : []), ...choicesAt(t, reads)].filter(([, u]) =>
+      [...reads].some((f) => u[f] !== t[f]),
     );
   // (each sibling button's shortest path, by its key, the first click: its variants as they are first, a setting changed
   // in one only for a button none of them lit)

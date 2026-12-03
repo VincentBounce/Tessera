@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1189';
+const VERSION = '0.5.1190';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -34936,7 +34936,7 @@ const soupInParts = (parts, d, random) => {
 // Start's Wild (its own tab, apart from Hunt's Wild for now): each colour's part whole faces of a regular solid, touching one
 // another, each face sharing as many edges with its part, as many faces each; those that are, found once by a search over each
 // solid's faces (v0.5.1180), or drawn by hand, written here: each face's colour, its faces in their order (cellFaces, the same
-// for its every tiling); none for the others (its tab greyed)
+// for its every tiling), or its points (see wildParts); none for the others (its tab greyed)
 const WILD_PARTS = {
   tetra: { 2: '0101', 4: '0123' },
   cube: { 2: '010101', 3: '010212', 6: '012345' },
@@ -34953,18 +34953,29 @@ const WILD_PARTS = {
     6: '5..4......0.2...31........',
   }, // (by hand, 2026-12-03; 2: a left half and a right one, 9 squares and 4 triangles each, their middle's 4 squares on the axes one's, its 4 others the other's; 3: a belt of 8 squares, the two others 5 squares and 4 triangles each; 4: 3 squares and 2 triangles each, the top, the bottom and the belt's 4 diagonal squares no one's; 6: a square on an axis each, the others no one's)
   bicupola: { 2: '010101010101010101', 4: '0033..221133220011' }, // (by hand, 2026-12-03; 2: its top cupola and its bottom one, 5 squares and 4 triangles each; 4: a quarter each, 2 squares and 2 triangles, its top and bottom squares no one's)
+  menger: {
+    2: ['+00', '-00'],
+    3: ['+--', '-+-', '--+'],
+    4: ['+++', '+--', '-+-', '--+'],
+    6: ['+00', '-00', '0+0', '0-0', '00+', '00-'],
+  }, // (2026-12-03; 2 and 6: by its faces' middles, its tunnels' walls too; 3: three corners round a long diagonal; 4: a corner in two)
   pyramid: { 2: '01111', 4: '.0123', 5: '01234' }, // (2: its square, its 4 triangles; 4: its triangles, its square no one's; 5: a face each; by hand, 2026-12-03)
 };
-// the parts of K colours on the grid shown (each its cells, by its face's colour), once a grid; null where none
+// the parts of K colours on the grid shown, once a grid; null where none. A shape's own share-out, else its base's (FACE_BASE:
+// the sponge's, the cube's); a string, each cell its face's colour (cellFaces), or a list of points by their signs (a corner
+// '+++', a face's middle '+00', an edge's '++0'), each cell its nearest point's colour (spotColours: as near two, no one's)
 function wildParts(K) {
   const g = walk.surface,
     surface = VARIANTS[walk.variant].surface,
-    colours = WILD_PARTS[FACE_BASE[surface] ?? surface]?.[K];
-  if (!g || !colours) return null;
+    parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface]]?.[K];
+  if (!g || !parts) return null;
   const known = (g.wildParts ??= {});
   if (!(K in known)) {
+    const items =
+        Array.isArray(parts) && parts.map((p) => unit([...p].map((sign) => ({ '+': 1, '-': -1 })[sign] ?? 0))),
+      colours = items ? spotColours({ items, colour: items.map((_, i) => i) }, g) : null;
     known[K] = Array.from({ length: K }, () => []);
-    for (let t = 0; t < g.n; t++) known[K][colours[g.cellFaces[t]]]?.push(t); // (its face by construction; '.', no one's)
+    for (let t = 0; t < g.n; t++) known[K][colours ? colours[t] : parts[g.cellFaces[t]]]?.push(t); // ('.' or -1, no one's)
   }
   return known[K];
 }

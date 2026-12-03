@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1191';
+const VERSION = '0.5.1192';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -34955,16 +34955,17 @@ const WILD_PARTS = {
   bicupola: { 2: '010101010101010101', 4: '0033..221133220011' }, // (by hand, 2026-12-03; 2: its top cupola and its bottom one, 5 squares and 4 triangles each; 4: a quarter each, 2 squares and 2 triangles, its top and bottom squares no one's)
   menger: {
     2: ['+00', '-00'],
-    3: ['+--', '-+-', '--+'],
+    3: ['+00 -00', '0+0 0-0', '00+ 00-'],
     4: ['+++', '+--', '-+-', '--+'],
     6: ['+00', '-00', '0+0', '0-0', '00+', '00-'],
-  }, // (2026-12-03; 2 and 6: by its faces' middles, its tunnels' walls too; 3: three corners round a long diagonal; 4: a corner in two)
+  }, // (2026-12-03; 2 and 6: by its faces' middles, its tunnels' walls too; 3: two opposite faces' middles each; 4: a corner in two)
   pyramid: { 2: '01111', 4: '.0123', 5: '01234' }, // (2: its square, its 4 triangles; 4: its triangles, its square no one's; 5: a face each; by hand, 2026-12-03)
 };
 WILD_PARTS.frame = WILD_PARTS.menger; // (the frame the sponge's: its points, its walls inside alike)
 // the parts of K colours on the grid shown, once a grid; null where none. A shape's own share-out, else its base's (FACE_BASE:
 // the sponge's, the cube's); a string, each cell its face's colour (cellFaces), or a list of points by their signs (a corner
-// '+++', a face's middle '+00', an edge's '++0'), each cell its nearest point's colour (spotColours: as near two, no one's)
+// '+++', a face's middle '+00', an edge's '++0'; a colour's several apart by a space), each cell its nearest point's colour
+// (spotColours: as near two colours, no one's)
 function wildParts(K) {
   const g = walk.surface,
     surface = VARIANTS[walk.variant].surface,
@@ -34972,9 +34973,16 @@ function wildParts(K) {
   if (!g || !parts) return null;
   const known = (g.wildParts ??= {});
   if (!(K in known)) {
-    const items =
-        Array.isArray(parts) && parts.map((p) => unit([...p].map((sign) => ({ '+': 1, '-': -1 })[sign] ?? 0))),
-      colours = items ? spotColours({ items, colour: items.map((_, i) => i) }, g) : null;
+    const points = Array.isArray(parts) && parts.flatMap((entry, i) => entry.split(' ').map((p) => [p, i])),
+      colours = points
+        ? spotColours(
+            {
+              items: points.map(([p]) => unit([...p].map((sign) => ({ '+': 1, '-': -1 })[sign] ?? 0))),
+              colour: points.map(([, i]) => i),
+            },
+            g,
+          )
+        : null;
     known[K] = Array.from({ length: K }, () => []);
     for (let t = 0; t < g.n; t++) known[K][colours ? colours[t] : parts[g.cellFaces[t]]]?.push(t); // ('.' or -1, no one's)
   }

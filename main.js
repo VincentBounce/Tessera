@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1194';
+const VERSION = '0.5.1195';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28407,7 +28407,7 @@ const startWhyNot = (start, v) =>
               : TEXT_WHERE
           : '';
 const WILD_WHERE =
-  "Only on a regular solid whose faces share out alike: each colour's touching one another, each sharing as many edges with them";
+  "Only where its parts are written: a solid's faces or points, a globe's or a rosette sphere's lunes, a twisted torus's runs";
 const TEXT_WHERE = 'No picture can be laid here, as with Emoji (the grid too small, or a solid with no face for it).';
 // the Life grids an RLE file lays as rows of cells (Save RLE, Paste RLE, Import RLE): the plane's (its cells as its grid numbers
 // them, see lifeRle), a sheet's of squares straight, its rows the sheet's (a torus's, a Möbius strip's, a Klein bottle's, a
@@ -34964,14 +34964,17 @@ const WILD_PARTS = {
 };
 WILD_PARTS.frame = WILD_PARTS.menger; // (the frame the sponge's: its points, its walls inside alike)
 // the parts of K colours on the grid shown, once a grid; null where none. A shape's own share-out, else its base's (FACE_BASE:
-// the sponge's, the cube's; every rosette sphere's, rosette), else a globe's or a rosette sphere's K lunes, pole to pole (never Up / Down's halves); a string, each cell its face's colour (cellFaces), or a list of points by their signs (a corner
-// '+++', a face's middle '+00', an edge's '++0'; a colour's several apart by a space), each cell its nearest point's colour
-// (spotColours: as near two colours, no one's)
+// the sponge's, the cube's; every rosette sphere's, rosette), else a globe's or a rosette sphere's K lunes, pole to pole
+// (never Up / Down's halves), or a torus's runs along its one face where its shape asks them (faceRunsOn, TORUS_SHAPES); a
+// string, each cell its face's colour (cellFaces), or a list of points by their signs (a corner '+++', a face's middle '+00',
+// an edge's '++0'; a colour's several apart by a space), each cell its nearest point's colour (spotColours: as near two
+// colours, no one's)
 function wildParts(K) {
   const g = walk.surface,
     surface = VARIANTS[walk.variant].surface,
     parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface] ?? (g?.rosette && 'rosette')]?.[K];
-  if (!g || K < 2 || !(parts || g.globe || (g.rosette && rosetteTurns(g) % K === 0))) return null;
+  if (!g || K < 2 || !(parts || g.globe || (g.rosette && rosetteTurns(g) % K === 0) || (g.torus && faceRunsOn(K, g))))
+    return null;
   const known = (g.wildParts ??= {});
   if (!(K in known)) {
     const points = Array.isArray(parts) && parts.flatMap((entry, i) => entry.split(' ').map((p) => [p, i])),
@@ -34987,7 +34990,9 @@ function wildParts(K) {
           ? null
           : g.globe
             ? typedOf(Int32Array, g.n, (t) => globeLune(g, t, K))
-            : rosetteParts(g, K, false);
+            : g.torus
+              ? faceRuns(K, g)
+              : rosetteParts(g, K, false);
     known[K] = Array.from({ length: K }, () => []);
     for (let t = 0; t < g.n; t++) known[K][colours ? colours[t] : parts[g.cellFaces[t]]]?.push(t); // ('.' or -1, no one's)
   }

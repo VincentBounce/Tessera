@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1199';
+const VERSION = '0.5.1200';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -34257,14 +34257,7 @@ const rosetteParts = (g, K, halves = rosetteHalved(g, K)) =>
 const FIGURE_PARTS = {
   // a flat torus: its lattice's blocks (see torusLattice)
   // (Start's Wild's, asked false: a walled rectangle's blocks, as Quarters cuts them, its Duel by WILD_CUTS)
-  lattice: {
-    fits: (K, { g }, asked = true) => asked || !wallSlices(K, { kind: g.kind, torus: false }),
-    parts: (K, opposite, asked = true) =>
-      (asked
-        ? planeFrame().lattice(K)
-        : torusLattice(walk.plane, K, false, K === 2 && wildCut === 0 ? 'stack' : 'quarters')
-      ).part,
-  }, // (its blocks of its side, see widthForColours)
+  lattice: { fits: () => true, parts: (K) => planeFrame().lattice(K).part }, // (its blocks of its side, see widthForColours)
   // a grid made of its pieces (the pinwheel's triangle: its first cut's 5, see PINWHEEL_TRIANGLE), a colour each: its cells
   // laid piece after piece (each piece's tiles together, the cut's order kept, see tilePatch), so many each
   pieces: {
@@ -34990,7 +34983,7 @@ const WILD_PARTS = {
 WILD_PARTS.frame = WILD_PARTS.menger; // (the frame the sponge's: its points, its walls inside alike)
 // the figures' rows Start's Wild takes (FIGURE_PARTS: the surfaces', 2D circles' slices and pieces), their choices not
 // asked (asked false: never Up / Down's halves nor Apart's pieces)
-const WILD_ROWS = ['globe', 'rosette', 'sheet', 'strip', 'projective', 'slices', 'pieces', 'blocks', 'lattice'];
+const WILD_ROWS = ['globe', 'rosette', 'sheet', 'strip', 'projective', 'slices', 'pieces', 'blocks'];
 // the parts of K colours on the grid shown, once a grid; null where none. A shape's own share-out, else its base's (FACE_BASE:
 // the sponge's, the cube's; every rosette sphere's, rosette), else its figure's row (WILD_ROWS: a globe's or a rosette
 // sphere's lunes, a torus's or a Klein bottle's blocks or runs, a Möbius strip's stretches, Boy's its solid's colours, a
@@ -35001,7 +34994,8 @@ function wildParts(K) {
   const { g } = shownFigure(),
     surface = VARIANTS[walk.variant].surface,
     parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface] ?? (g?.rosette && 'rosette')]?.[K],
-    row = g && WILD_ROWS.includes(figureOf(K)) && FIGURE_PARTS[figureOf(K)];
+    figure = figureOf(K) === 'lattice' ? 'blocks' : figureOf(K), // (a torus: its walled rectangle's blocks)
+    row = g && WILD_ROWS.includes(figure) && FIGURE_PARTS[figure];
   if (!g || K < 2 || !(parts || row?.fits(K, shownFigure(), false))) return null;
   const known = (g.wildParts ??= {}),
     key = `${K}|${wildCut}`; // (a rectangle's Duel by its cut)

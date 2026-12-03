@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1181';
+const VERSION = '0.5.1182';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28507,6 +28507,11 @@ function showStartPanel() {
   for (const start of ['wild', 'patterns', 'draw', 'text', 'digits'])
     $(`start${capitalised(start)}`).hidden = plane.start !== start;
   if (plane.start === 'patterns' && walk.life) renderPatternMenus(); // (its picks the grid built's: drawn again once built)
+  if (plane.start === 'wild') {
+    const none = walk.life && wildParts(lifeParts()) ? '' : WILD_WHERE; // (its parts the grid built's)
+    setTile($('wildAll'), { on: plane.density === 100, greyed: none });
+    setTile($('wildDraw'), { greyed: none });
+  }
 }
 // a colour's menu with nothing to pick: its words, and why (none known for the rule on the grid; none fits its part)
 const PATTERNS_NONE = [
@@ -34923,27 +34928,19 @@ const soupInParts = (parts, d, random) => {
 /* ---- Start's Wild: the regular solids' parts ----------------------------------------------------------------- */
 // Start's Wild (its own tab, apart from Hunt's Wild for now): each colour's part whole faces of a regular solid, touching one
 // another, each face sharing as many edges with its part, as many faces each; those that are, found once by a search over each
-// solid's faces (v0.5.1180), written here: each face's colour, its faces in their order (see solidFaceCentres, the same for its
-// every tiling); none for the others (its tab greyed)
+// solid's faces (v0.5.1180), or drawn by hand, written here: each face's colour, its faces in their order (cellFaces, the same
+// for its every tiling); none for the others (its tab greyed)
 const WILD_PARTS = {
   tetra: { 2: '0101', 4: '0123' },
   cube: { 2: '010101', 3: '010212', 6: '012345' },
   octa: { 2: '00001111', 4: '00112233' },
   dodeca: { 4: '001210332231', 6: '001122334455' },
-  rhombicDodeca: { 4: '000121312323', 6: '001223341545' },
+  rhombicDodeca: { 2: '000000111111', 3: '020201110221', 4: '333101210202', 6: '001223341545' }, // (2 to 4: drawn by hand, 2026-12-03)
   stella: { 2: '00001111', 4: '00112233' },
+  rhombicTriaconta: { 2: '000000000111111111001101010101' }, // (drawn by hand, 2026-12-03)
+  cubocta: { 2: '....0101010101', 3: '01221010.01.22', 6: '012345........' }, // (by hand, 2026-12-03; 2: two opposite squares and the triangles in turn, its belt's 4 squares no one's; 3: two opposite squares and two triangles each, two triangles no one's; 6: a square each, the triangles no one's)
+  pyramid: { 2: '01111', 4: '.0123', 5: '01234' }, // (2: its square, its 4 triangles; 4: its triangles, its square no one's; 5: a face each; by hand, 2026-12-03)
 };
-// each cell's region: the direction its middle is nearest (the first among as near: a cell across two faces, the first's)
-const nearestRegions = (dirs, g) =>
-  typedOf(Int32Array, g.n, (t) => {
-    let top = -Infinity,
-      k = 0;
-    dirs.forEach((d, i) => {
-      const v = d[0] * g.cen[3 * t] + d[1] * g.cen[3 * t + 1] + d[2] * g.cen[3 * t + 2];
-      if (v > top + 1e-9) [top, k] = [v, i];
-    });
-    return k;
-  });
 // the parts of K colours on the grid shown (each its cells, by its face's colour), once a grid; null where none
 function wildParts(K) {
   const g = walk.surface,
@@ -34952,9 +34949,8 @@ function wildParts(K) {
   if (!g || !colours) return null;
   const known = (g.wildParts ??= {});
   if (!(K in known)) {
-    const face = nearestRegions(solidFaceCentres(g, solidCorners(g)).map(unit), g);
     known[K] = Array.from({ length: K }, () => []);
-    for (let t = 0; t < g.n; t++) known[K][Number(colours[face[t]])].push(t);
+    for (let t = 0; t < g.n; t++) known[K][colours[g.cellFaces[t]]]?.push(t); // (its face by construction; '.', no one's)
   }
   return known[K];
 }
@@ -44947,7 +44943,7 @@ stage.addEventListener('pointerdown', (e) => {
       done: new Set(),
     }); // (Draw's Paint held: it paints, see strokeTo, strokeToTiles)
   if (drawsHere() && !e.shiftKey) return; // (Draw: the view moved with Shift only, a click or a drag lays, see the click below)
-  drag = { x: e.clientX, y: e.clientY, pan: !walk.is3d || e.button === 2 || (e.shiftKey && !drawsHere()) }; // in 3D, the right button pans, Shift too out of Draw
+  drag = { x: e.clientX, y: e.clientY, pan: !walk.is3d || e.button === 2 }; // in 3D, the right button pans (Shift and the left one turn, as the left alone)
   stage.classList.add('dragging');
 });
 stage.addEventListener('pointermove', (e) => {
@@ -45577,7 +45573,14 @@ $('startWild').firstChild.append(
     text: 'Draw',
     title: 'Another soup in each part, as dense as drawn',
   }),
-  tile({ id: 'wildAll', row: true, pic: icon('zoneAll'), text: 'All', title: 'Each part whole, to see the parts' }),
+  tile({
+    id: 'wildAll',
+    row: true,
+    pic: icon('zoneAll'),
+    text: 'All',
+    title: 'Each part whole, to see the parts',
+    toggle: true,
+  }),
 );
 $('wildDraw').addEventListener('click', () => {
   plane.density = Math.round(100 * density());
@@ -45585,7 +45588,7 @@ $('wildDraw').addEventListener('click', () => {
   compute();
 });
 $('wildAll').addEventListener('click', () => {
-  plane.density = 100;
+  plane.density = plane.density === 100 ? Math.round(100 * density()) : 100; // (off: a soup again, its seed kept)
   compute();
 });
 const pickDrawn = (f) => {

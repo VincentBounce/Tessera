@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1196';
+const VERSION = '0.5.1197';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28406,8 +28406,7 @@ const startWhyNot = (start, v) =>
               ? ''
               : TEXT_WHERE
           : '';
-const WILD_WHERE =
-  "Only where its parts are written: a solid's faces or points, a globe's or a rosette sphere's lunes, a torus's or a Klein bottle's blocks";
+const WILD_WHERE = "Only where its parts are written: a solid's faces or points, a surface's parts";
 const TEXT_WHERE = 'No picture can be laid here, as with Emoji (the grid too small, or a solid with no face for it).';
 // the Life grids an RLE file lays as rows of cells (Save RLE, Paste RLE, Import RLE): the plane's (its cells as its grid numbers
 // them, see lifeRle), a sheet's of squares straight, its rows the sheet's (a torus's, a Möbius strip's, a Klein bottle's, a
@@ -34297,28 +34296,28 @@ const FIGURE_PARTS = {
   globe: {
     fits: () => true, // (each count its own, its bands all multiples of it, see globeMesh)
     centre: (i, K) => [partMiddle(i, K)], // (no frame: its lune's or hemisphere's cell nearest its middle)
-    parts: (K) => {
+    parts: (K, opposite, asked = true) => {
       const g = walk.surface,
-        up = K === 2 && !duelAcross();
+        up = asked && K === 2 && !duelAcross();
       return typedOf(Int32Array, g.n, (t) => (up ? globeHalf(g, t) : globeLune(g, t, K)));
     },
     solo: true,
   },
   // a rosette sphere: its lunes, or its halves' (see rosetteParts)
   rosette: {
-    fits: (K, { g }) => rosetteTurns(g) % K === 0 || rosetteHalves(g, K), // (its turns' lunes, or its two discs' each)
-    parts: (K) => rosetteParts(walk.surface, K),
+    fits: (K, { g }, asked = true) => rosetteTurns(g) % K === 0 || (asked && rosetteHalves(g, K)), // (its turns' lunes, or its two discs' each)
+    parts: (K, opposite, asked = true) => rosetteParts(walk.surface, K, asked && rosetteHalved(walk.surface, K)),
     solo: true,
   },
   // Boy's surface: its solid's colours that its centre keeps (Opposite's: a colour's two opposite pieces, one tile here), each
   // tile its own on the solid; no patch (no frame)
   projective: {
-    fits: (K, { variant }) => oppositeAllowed(BOY_BASES[variant.surface], K),
+    fits: (K, { variant }, asked = true) => oppositeAllowed(BOY_BASES[variant.surface], K, asked && piecesApart()),
     centre: (i, K) => [partMiddle(i, K)], // (no frame: its part's cell nearest its middle)
-    parts: (K) => {
+    parts: (K, opposite, asked = true) => {
       const g = walk.surface,
         base = BOY_BASES[VARIANTS[walk.variant].surface],
-        own = spotColours(colouring(base, K, true), SURFACES[base].mesh(g.size));
+        own = spotColours(colouring(base, K, true, asked && piecesApart()), SURFACES[base].mesh(g.size));
       return g.baseTiles.map((t) => own[t]);
     },
   },
@@ -34963,22 +34962,21 @@ const WILD_PARTS = {
   pyramid: { 2: '01111', 4: '.0123', 5: '01234' }, // (2: its square, its 4 triangles; 4: its triangles, its square no one's; 5: a face each; by hand, 2026-12-03)
 };
 WILD_PARTS.frame = WILD_PARTS.menger; // (the frame the sponge's: its points, its walls inside alike)
+// the surfaces' rows Start's Wild takes (FIGURE_PARTS), their choices not asked (asked false: never Up / Down's halves nor
+// Apart's pieces)
+const WILD_ROWS = ['globe', 'rosette', 'sheet', 'strip', 'projective'];
 // the parts of K colours on the grid shown, once a grid; null where none. A shape's own share-out, else its base's (FACE_BASE:
-// the sponge's, the cube's; every rosette sphere's, rosette), else a globe's or a rosette sphere's K lunes, pole to pole
-// (never Up / Down's halves), or a torus's or a Klein bottle's sheet's (its blocks, its runs where its shape asks them); a
+// the sponge's, the cube's; every rosette sphere's, rosette), else its surface's row (WILD_ROWS: a globe's or a rosette
+// sphere's lunes, a torus's or a Klein bottle's blocks or runs, a Möbius strip's stretches, Boy's its solid's colours); a
 // string, each cell its face's colour (cellFaces), or a list of points by their signs (a corner '+++', a face's middle '+00',
 // an edge's '++0'; a colour's several apart by a space), each cell its nearest point's colour (spotColours: as near two
 // colours, no one's)
 function wildParts(K) {
   const g = walk.surface,
     surface = VARIANTS[walk.variant].surface,
-    parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface] ?? (g?.rosette && 'rosette')]?.[K];
-  if (
-    !g ||
-    K < 2 ||
-    !(parts || g.globe || (g.rosette && rosetteTurns(g) % K === 0) || (g.torus && FIGURE_PARTS.sheet.fits(K, { g })))
-  )
-    return null;
+    parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface] ?? (g?.rosette && 'rosette')]?.[K],
+    row = g && WILD_ROWS.includes(figureOf(K)) && FIGURE_PARTS[figureOf(K)];
+  if (!g || K < 2 || !(parts || row?.fits(K, shownFigure(), false))) return null;
   const known = (g.wildParts ??= {});
   if (!(K in known)) {
     const points = Array.isArray(parts) && parts.flatMap((entry, i) => entry.split(' ').map((p) => [p, i])),
@@ -34992,11 +34990,7 @@ function wildParts(K) {
           )
         : parts
           ? null
-          : g.globe
-            ? typedOf(Int32Array, g.n, (t) => globeLune(g, t, K))
-            : g.torus
-              ? FIGURE_PARTS.sheet.parts(K)
-              : rosetteParts(g, K, false);
+          : row.parts(K, false, false);
     known[K] = Array.from({ length: K }, () => []);
     for (let t = 0; t < g.n; t++) known[K][colours ? colours[t] : parts[g.cellFaces[t]]]?.push(t); // ('.' or -1, no one's)
   }

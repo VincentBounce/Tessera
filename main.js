@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1197';
+const VERSION = '0.5.1198';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -33830,10 +33830,11 @@ const patchSpots = (surface, K) => {
 let sliceMemo = null;
 const wallSlices = (K, { kind, torus } = cellsPlane() ?? {}) =>
   !!kind && !torus && K > 1 && ((K !== 2 && K !== 4) || !!APERIODIC[kind] || shaped(kind)); // (in a circle or a hexagon: always; the grid shown's kind and torus, as built, else the menu's for a size to tell)
-function planeSlices(K) {
+function planeSlices(K, asked = true) {
   const { kind, W, n, xy } = cellsPlane(),
     turn = planeTurn(),
-    key = `${gridKey()}|${K}|${turn}|${placementKey()}`;
+    across = asked && K === 2 && duelAcross(), // (a Duel left and right: its cut upright, through its middle, from no corner)
+    key = `${gridKey()}|${K}|${turn}|${across}`;
   if (sliceMemo?.key === key) return sliceMemo;
   // as seen (turned, see planeTurn), from red's, its middle up and to the left (½ a slice left of straight up), clockwise;
   // in a circle or a hexagon: round its own middle, slices of one angle each (a hexagon's from a corner: on 3, 6 or 12
@@ -33854,7 +33855,6 @@ function planeSlices(K) {
     mid = shape ? turnPoint(shape.o, turn) : [(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2];
   // (in a circle, a hexagon or an octagon: from the left, a corner just over it, the same for any count: 2's edge one of
   // 4's and 8's, red's up and to the left; else red's middle up and to the left)
-  const across = K === 2 && duelAcross(); // (a Duel left and right: its cut upright, through its middle, from no corner)
   let from = across ? -Math.PI / 2 + 1e-3 : shape ? -Math.PI + 0.01 : -Math.PI / 2 - slice;
   if (shape?.corner != null && !across) {
     const c = shape.corner + turn,
@@ -34252,7 +34252,10 @@ const FIGURE_PARTS = {
     },
   },
   // a walled grid in a hexagon or a disc, or of 3, 5, 6 or 7 colours: its slices round the middle (see planeSlices)
-  slices: { fits: (K, { variant }) => wallFits(K, variant.plane), parts: (K) => planeSlices(K).part },
+  slices: {
+    fits: (K, { variant }) => wallFits(K, variant.plane),
+    parts: (K, opposite, asked = true) => planeSlices(K, asked).part,
+  },
   // a walled rectangle: its blocks, cols × rows (see teamGrid)
   blocks: {
     fits: (K, { variant }) => wallFits(K, variant.plane),
@@ -34962,17 +34965,17 @@ const WILD_PARTS = {
   pyramid: { 2: '01111', 4: '.0123', 5: '01234' }, // (2: its square, its 4 triangles; 4: its triangles, its square no one's; 5: a face each; by hand, 2026-12-03)
 };
 WILD_PARTS.frame = WILD_PARTS.menger; // (the frame the sponge's: its points, its walls inside alike)
-// the surfaces' rows Start's Wild takes (FIGURE_PARTS), their choices not asked (asked false: never Up / Down's halves nor
-// Apart's pieces)
-const WILD_ROWS = ['globe', 'rosette', 'sheet', 'strip', 'projective'];
+// the figures' rows Start's Wild takes (FIGURE_PARTS: the surfaces', 2D circles' slices and pieces), their choices not
+// asked (asked false: never Up / Down's halves nor Apart's pieces)
+const WILD_ROWS = ['globe', 'rosette', 'sheet', 'strip', 'projective', 'slices', 'pieces'];
 // the parts of K colours on the grid shown, once a grid; null where none. A shape's own share-out, else its base's (FACE_BASE:
-// the sponge's, the cube's; every rosette sphere's, rosette), else its surface's row (WILD_ROWS: a globe's or a rosette
-// sphere's lunes, a torus's or a Klein bottle's blocks or runs, a Möbius strip's stretches, Boy's its solid's colours); a
-// string, each cell its face's colour (cellFaces), or a list of points by their signs (a corner '+++', a face's middle '+00',
-// an edge's '++0'; a colour's several apart by a space), each cell its nearest point's colour (spotColours: as near two
-// colours, no one's)
+// the sponge's, the cube's; every rosette sphere's, rosette), else its figure's row (WILD_ROWS: a globe's or a rosette
+// sphere's lunes, a torus's or a Klein bottle's blocks or runs, a Möbius strip's stretches, Boy's its solid's colours, a
+// disc's slices); a string, each cell its face's colour (cellFaces), or a list of points by their signs (a corner '+++', a
+// face's middle '+00', an edge's '++0'; a colour's several apart by a space), each cell its nearest point's colour
+// (spotColours: as near two colours, no one's)
 function wildParts(K) {
-  const g = walk.surface,
+  const { g } = shownFigure(),
     surface = VARIANTS[walk.variant].surface,
     parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface] ?? (g?.rosette && 'rosette')]?.[K],
     row = g && WILD_ROWS.includes(figureOf(K)) && FIGURE_PARTS[figureOf(K)];

@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1204">
+  <link rel="stylesheet" href="style.css?v=0.5.1205">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -123,7 +123,7 @@
       <section id="startSection" hidden>  <!-- Life: how the cells start (the plane), or the hunt for a lasting start (the surfaces) -->
         <h2 data-icon="play">Start</h2>
         <div id="lifeStartRow" hidden>  <!-- Life on the plane: how the cells start -->
-          <div id="lifeStartTabs" class="nav-shapes"></div>  <!-- the starts: Hunt (Random for blocks), Text, Digits, Draw: one choice, a tab group of tiles (see START_TABS) -->
+          <div id="lifeStartTabs" class="nav-shapes"></div>  <!-- the starts: Wild, Icons, Seed, Patterns, Draw, Text, Digits: one choice, a tab group of tiles (see START_TABS) -->
           <div id="startText" class="start-panel" hidden>  <!-- Text: a word or an emoji drawn on the grid, its dark pixels alive -->
             <span class="field"><textarea id="startTextInput" class="custom" rows="10" maxlength="240" autocomplete="off" spellcheck="false" title="Words, letters or emoji, a line each (Enter: a new line); drawn by a click outside or ⌘ Enter"></textarea></span>
             <div id="textButtons" class="nav-shapes"></div>  <!-- Cancel, OK: greyed while the words are those drawn (see syncTextButtons) -->
@@ -152,7 +152,6 @@
           </div>
           <div id="startDigits" class="start-panel" hidden></div>  <!-- Digits: the number whose digits lay the cells (see numberPicker) -->
         </div>
-        <div id="huntZones" class="nav-shapes" hidden></div>  <!-- the hunt's zones (a reversible rule's: its random starts'), with the hunt -->
       </section>
 
       <section id="walkStartSection">  <!-- a walk's start, as Life's: its start on a surface (startRow, placed by the mode: a creature's in its own Start, see renderAntRow), then the number walked (a start's by the digits, Life's or a creature's, under its Digits tab), or a battle's numbers -->
@@ -363,11 +362,10 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1204"></script>
-  <script src="punkgen.js?v=0.5.1204"></script>
-  <script src="loops.js?v=0.5.1204"></script>
-  <script src="emoji.js?v=0.5.1204"></script>
-  <script src="debug.js?v=0.5.1204"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1204"></script>
+  <script src="pixelarticons.js?v=0.5.1205"></script>
+  <script src="punkgen.js?v=0.5.1205"></script>
+  <script src="loops.js?v=0.5.1205"></script>
+  <script src="debug.js?v=0.5.1205"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1205"></script>
 </body>
 </html>

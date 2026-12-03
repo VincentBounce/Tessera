@@ -501,7 +501,7 @@
       plane: d.getElementById('planeLabel').closest('[hidden]') ? '' : d.getElementById('planeLabel').innerText,
       tiles: row('#torusTiles button'),
       colours: row('#colourBlocks button, #teamsSwitches button'),
-      zones: row('#huntZones button'),
+      starts: row('#lifeStartTabs button, #startIcons button'),
       rules: row('#navRules button'),
       ...panel(d, apart),
     };
@@ -847,7 +847,7 @@
       [2, clickIn('#torusTiles button')],
       [2, clickIn('#navRules > button')],
       [2, clickIn('#colourBlocks button, #teamsSwitches button')],
-      [2, clickIn('#huntZones button')],
+      [2, clickIn('#startIcons button, #startSeed button, #startWild button')],
       [2, clickIn('#ruleCards button')],
       [1, clickIn('#lifeStartTabs button, #antStartTabs button')],
       [1, clickIn('#cellModes button, #colourButtons button, #areaModes button')],
@@ -984,11 +984,10 @@
         b.click();
         await look(`${w} colours ${b.textContent.trim()}`);
       }
-      if (!$('huntRow').hidden)
-        for (const b of [...$('huntZones').children].filter((x) => !x.disabled && !x.hidden)) {
-          b.click();
-          await look(`${w} zone ${b.textContent.trim()}`);
-        }
+      for (const b of [...$('lifeStartTabs').querySelectorAll('button')].filter((x) => !x.disabled && !x.hidden)) {
+        b.click();
+        await look(`${w} start ${b.textContent.trim()}`);
+      }
       const down = VARIANTS[w].plane ? $('planeDown') : $('sizeDown');
       for (let k = 0; k < 12 && !down.disabled; k++) {
         down.click();
@@ -1574,10 +1573,9 @@
       else if (by.length > 1 && new Set(by).size > 1) fail(`${link}: its colours unequal (${by.join(', ')})`);
     }
     // a hunt: of the 2^14 starts of 14 cells (radius 2's first), the 8 longest
-    location.hash = '#mode=life&shape=squares&playRule=B3/S23&gridSize=48&popStart=random&popDraw=49.5';
+    location.hash = '#mode=life&shape=squares&playRule=B3/S23&gridSize=48&popStart=seed2&popDraw=49.5';
     await until(shown('lifeSquares', () => plane.side === 48 && plane.torus));
-    hunt.zone = 'seed';
-    const plan = { cells: huntPlan().cells.slice(0, 14), copies: [], all: 2 ** 14 };
+    const plan = { cells: huntPlan().cells.slice(0, 14), all: 2 ** 14 };
     const top = await new Promise((done) => {
       const h = huntRuns(walk.life, plan, 50000, 'longest', (best, n, end) => {
         if (best) h.best = best;

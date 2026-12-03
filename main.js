@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1204';
+const VERSION = '0.5.1205';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -5842,10 +5842,7 @@ const LINK_DEFAULTS = {
   battleStarts: 'symmetric',
   numberBase: 'all',
   popMixed: 0,
-  duelCut: 0,
-  teamsApart: 0,
   torusCut: 0,
-  startPlace: 0,
   popNewcomer: 0,
   popWildCut: 0,
   gridWalls: 0,
@@ -7975,7 +7972,7 @@ const ICONS = (() => {
       '<ellipse class="f" cx="12" cy="6.2" rx="2.5" ry="2.2"/><ellipse class="f" cx="12" cy="11.1" rx="2" ry="2.5"/><ellipse class="f" cx="12" cy="17.8" rx="3.3" ry="4.4"/>',
     walk2d: svgPath('M3 20V15H8V10H12V16H17V6H21V3'), // a walk on the square grid
     glider: thirdsGrid('.o.,..o,ooo'),
-    // hunt zones: the whole surface, then a patch of radius 1, 2 or 3
+    // Wild: the whole surface; Seed: a patch (zone2)
     zoneAll: thirdsGrid(),
     // the theme's switch: Light on, Dark off (see themeSwitch)
     sun:
@@ -10778,7 +10775,6 @@ const setupNow = () => ({
   battleRule,
   startsWay: battleStartsWay,
   start: plane.start,
-  zone: hunt.zone,
   rule: lifeRuleAsked(),
   look: $('colourMode').value,
   steps: lengthAsked(),
@@ -10787,10 +10783,7 @@ const setupNow = () => ({
   startNo: startNo(),
   newcomer,
   outline: `${plane.shape}|${plane.torus ? 1 : 0}`,
-  duelCut,
-  teamsApart,
   torusCut,
-  startPlace,
 });
 const SETUP_FIELDS = [
   'size',
@@ -10799,7 +10792,6 @@ const SETUP_FIELDS = [
   'battleRule',
   'startsWay',
   'start',
-  'zone',
   'rule',
   'look',
   'steps',
@@ -10808,10 +10800,7 @@ const SETUP_FIELDS = [
   'startNo',
   'newcomer',
   'outline',
-  'duelCut',
-  'teamsApart',
   'torusCut',
-  'startPlace',
 ];
 // a walk's rule at variant u from setup s: the setup's walk's (walkRule) where u keeps its rules under the same key (its network's,
 // see walkKey: a plane's grid and cells share theirs), else u's kept one
@@ -10897,7 +10886,7 @@ function choicesAt(s, reads = null) {
         ),
       );
   }
-  // a Life's starts (its tabs, Elementary's own apart: see START_TABS), and its hunt's zones on the grid shown (their room known there only, see huntFits; Custom a link's, no tile)
+  // a Life's starts (its tabs, Elementary's own apart: see START_TABS)
   const m = VARIANTS[w];
   if (m.life && !m.loops && !m.elementary && wants('start'))
     for (const [start, , name] of START_TABS.filter(([s]) => s === 'digits' || !ELEMENTARY_STARTS.includes(s)))
@@ -10928,8 +10917,7 @@ function choicesAt(s, reads = null) {
     for (const [shape, torus, text] of OUTLINES)
       if (outlineOf(m.plane, shape, torus) === shape)
         set(`outline:${shape}-${torus ? 'torus' : 'walled'}`, 'outline', `${shape}|${torus ? 1 : 0}`, '', text); // (its outline tiles)
-  // the hunt's rows, drawn for the Life shown (see renderHunt): the choices that place each colour's part, each tab a click
-  // (see PART_CHOICES), then its zones
+  // the torus's cut, drawn for the Life shown among Teams' zones (see renderTeams), each tab a click (see PART_CHOICES)
   const huntShown = w === walk.variant && huntOn();
   if (huntShown)
     for (const [field, { list, whyNot }] of Object.entries(PART_CHOICES))
@@ -10939,10 +10927,6 @@ function choicesAt(s, reads = null) {
     set('startNo:-1', 'startNo', startStep(s.startNo, -1, starts.length), '', 'Previous start');
     set('startNo:+1', 'startNo', startStep(s.startNo, 1, starts.length), '', 'Next start');
   }
-  if (wants('zone') && huntShown && s.lifeTeams === lifeTeams && s.start === 'random')
-    for (const [zone, fits] of Object.entries(huntFits()))
-      if ((zone === 'seed' ? seedFits() : fits) && zone !== 'custom')
-        set(`zone:${zone}`, 'zone', zone, '', HUNT_ZONES[zone][1]); // (Seed's, see seedFits)
   return out;
 }
 // how many settings two setups differ by: the menu's levels, the tiling, the fields
@@ -11672,7 +11656,7 @@ function compute() {
         ? plane.start
         : 'cell'
       : ELEMENTARY_STARTS.includes(plane.start) && plane.start !== 'digits'
-        ? 'random'
+        ? 'wild'
         : plane.start; // (Elementary's starts, see elementaryRows)
   $('returnRow').hidden = !variant.margolus; // (a reversible one's return to its start, wherever it is)
   fitRuleToShape();
@@ -11969,7 +11953,6 @@ function buildGrid(variant) {
       ...planeGrid(kind, W),
       torus,
       polygons: planePolygons(kind, W, torus),
-      apart: piecesApart(),
       cut: TORUS_CUTS[torusCutNow()][0],
     };
   } else if (variant.surface) {
@@ -14337,7 +14320,7 @@ const hullColours = (surface, K, opposite = false) => {
   const all = hullSolidOf(surface) && K > 1 ? hullColourings(hullSolidOf(surface))[K] : null,
     unlike = all?.find((c) => c.unlike),
     alike = all?.filter((c) => !c.unlike) ?? [];
-  if (unlike && !opposite && (!alike.length || duelCut !== 1)) return unlike; // (a Duel's Up / Down, its cut the choice itself: both there, see duelCutsOf; or the only one)
+  if (unlike && !opposite) return unlike; // (a Duel's Up / Down: its cut the colouring itself)
   return (alike.length && (alike.find((c) => (opposite ? c.whole : !c.crossed)) ?? alike[0])) || null;
 };
 // a face's cells, on the walk's mesh: its f² cells, each cut into so many on a cut, in turn (see HULL_CUTS)
@@ -23387,20 +23370,14 @@ const drawnState = (c, K, C) => {
   const [k, s] = drawnParts(c);
   return k > K ? 0 : engineState(k, Math.min(s, C - 2), K);
 };
-// A surface's start, as the Start says: its digits (one digit a cell in base 2, painted by startParts), or a soup as dense as said, from its seed (in colours, each live cell's colour
-// drawn too)
+// A surface's start, as the Start says: its digits (one digit a cell in base 2, painted by startParts), or its cells drawn;
+// the others laid by startParts
 function surfaceSeed(seq, n, K, C) {
   const seed = new Uint8Array(n);
   if (plane.start === 'digits') digitsOn(seed, seq);
-  else if (plane.start === 'draw')
-    for (const [k, c] of population) seed[cellXY(k)[0]] = drawnState(c, K, C); // (its tiles drawn, see populationKey)
-  else for (let t = 0; t < n; t++) seed[t] = soupState(t, K);
+  else if (plane.start === 'draw') for (const [k, c] of population) seed[cellXY(k)[0]] = drawnState(c, K, C); // (its tiles drawn, see populationKey)
   return seed;
 }
-// a soup's cell at place p (the plane's by its place, a surface's its tile): alive as dense as said, from its seed, in
-// one of K colours drawn too; else dead (0)
-const soupState = (p, K) =>
-  cellRandom(plane.seed, p) >= plane.density / 100 ? 0 : K > 1 ? 1 + Math.floor(cellRandom(plane.seed + 1, p) * K) : 1;
 // the digits as a start: one a cell, in turn (a grid in a hexagon or a circle from its middle out, wound round it; a
 // rectangle's row by row: see planeGrid); on a surface, its tiles in turn
 function digitsOn(seed, seq) {
@@ -23418,8 +23395,6 @@ function lifeReseed() {
   setLifeSeed(L.seed.slice(), null);
   renderPlaneRow(); // (its start's tools, as the plane's: Undo, Redo)
 }
-// A start as the Start says, once the grid is built: in Hunt, a soup's colours each in its part of the
-// grid (see huntParts)
 // the teams a start lays, one source for all that lays them (its parts, patterns, icons, hunts; never its colours read for it):
 // its colours, but Newcomer's one fewer (the last colour born only); a reversible sheet's (a torus's, a Klein bottle's 3 squares
 // round it, see ringColours; a Möbius strip's 3 stretches along it): Icon 24's and Punk 24's one each, the others' one
@@ -23438,38 +23413,11 @@ function startColours(seed) {
     return;
   } // (its loops, see layLoops)
   startParts(seed);
-  symmetricStart(seed);
   if (walk.life.margolus)
     seed.forEach((v, t) => {
       seed[t] = v ? 1 : 0;
     }); // (a reversible one: one colour, its pictures a square each too)
 }
-// the start's symmetry (a solid's copy through its centre, Doubled: see startCopies), whatever laid it (a soup, the digits, a
-// zone, cells drawn, a text, a picture): each cell as its first copy (the least of them); in colours, a start laid by parts (a soup, a zone, a text: each colour's in its own) its shape so, each copy in its own part's
-// colour (its dying state kept; none's: dead), as a hunt's (see huntPlan); the digits' and cells drawn their own colours
-function symmetricStart(seed) {
-  const sym = startSymmetry();
-  if (sym === 'none') return;
-  const K = lifeParts(),
-    own =
-      K > 1 && ['random', 'seed', 'icons', 'text', 'patterns'].includes(plane.start)
-        ? new Uint8Array(seed.length)
-        : null;
-  if (own)
-    huntParts(0, K).forEach((part, i) => {
-      for (const t of part) own[t] = i + 1;
-    });
-  for (let t = 0; t < seed.length; t++) {
-    // (its first live copy's, before it: as it is; a pattern laid on any of them, Patterns' on a solid's part's second piece)
-    const v =
-      startCopies(t, sym)
-        .sort((a, b) => a - b)
-        .map((c) => seed[c])
-        .find(Boolean) ?? 0;
-    seed[t] = !v || !own ? v : own[t] ? engineState(own[t], engineParts(v)[1]) : 0;
-  }
-}
-const firstCopy = (t, sym = startSymmetry()) => Math.min(...startCopies(t, sym));
 const firstCell = ([x, y]) => {
   const { at, xy } = walk.plane,
     t = at(x, y);
@@ -23507,31 +23455,6 @@ function startParts(seed) {
     seed.set(zoneSeed());
     return;
   }
-  if (plane.start !== 'random') return;
-  // the zone picked, if it does not fit here: a smaller radius, else the soup (also for the link's start)
-  const fits = huntFits(),
-    r = hunt.zone === 'full' ? Infinity : zoneRadius(hunt.zone); // (Wild greyed, its parts unlike: the widest radius)
-  if (hunt.zone === 'custom' || !fits[hunt.zone])
-    hunt.zone = r > 1 && seedThatFits(Math.min(SEED_RADII, r - 1)) ? 'seed' : 'full';
-  const z = zoneSeed(); // the zone picked, again on this grid (a radius, patterns)
-  if (z) {
-    seed.set(z);
-    lifeStart = { zone: hunt.zone };
-    return;
-  }
-  if (K === 1) return;
-  // (Wild: each colour's soup in its part, as many alive in each, see soupInParts; through a solid's centre (Doubled) its
-  // first copies drawn, the others as theirs, see symmetricStart; the cells no one's, on its slices' lines, dead)
-  const sym = startSymmetry(),
-    first = (t) => sym === 'none' || firstCopy(t, sym) === t,
-    next = seededRandom(plane.seed);
-  seed.fill(0);
-  soupInParts(
-    zoneParts('full', K).map((part) => part.filter(first)), // (its parts, or its faces: see START_PLACES)
-    plane.density / 100,
-    () => next() / 4294967296,
-  ).forEach((part, i) => part.forEach((t) => (seed[t] = i + 1)));
-  lifeStart = null; // (Wild: the soup's)
 }
 // Life's colours for its grid, before anything is made of them (the sizes; the tiles): from those
 // before, those it has fair blocks or spots for (see teamsOn); on a surface, its size's mesh made for them (a torus's
@@ -24126,12 +24049,11 @@ const plane = {
   icon: 'icon24',
   icons: [0],
   picks: null,
-  start: 'random',
+  start: 'wild',
   density: 30,
   seed: 1 + Math.floor(Math.random() * 999999999),
-  number: '1/7',
   seedRadius: 2,
-}; // (icon: Icons' picture, see ICON_ZONES; seedRadius: Seed's patches' radius, see SEED_RADII; number: Formula's, see numberSeed; picks: Patterns' and Anywhere's patterns, a colour each, as a link writes them, see choiceWord)  // a soup of its own each visit (a link keeps its seed)
+}; // (icon: Icons' picture, see ICON_ZONES; seedRadius: Seed's patches' radius, see SEED_RADII; picks: Patterns' patterns, a colour each, as a link writes them, see choiceWord)  // a soup of its own each visit (a link keeps its seed)
 // Draw's brush: a cell or a pattern (squares only), turned by quarter turns and mirrored, in a colour
 // (0: the eraser)
 // view: View on, a click draws nothing, its brush kept (see drawsHere); at first off, Paint in hand
@@ -26045,31 +25967,18 @@ const LIFE_PATTERNS = [
   ['g4b2s345-xs12-4ere4', 'square', ['B2/S345/C4'], 'Still_life', '2.A$.3A$2A.2A$.3A$2.A!', '', 'Still_life'], // (Catagolue xs12_4ere4, found 3 times; checked in the app: period 1)
   ['g4b2s345-xs14-2viz4f4', 'square', ['B2/S345/C4'], 'Still_life', '.A$3A$.A$.A$.2A$.A$.A$3A$.A!', '', 'Still_life'], // (Catagolue xs14_2viz4f4, found 2 times; checked in the app: period 1)
 ];
-// whether a solid's start can be copied through its centre (Doubled, see START_PLACES): in colours, each colour's copy on its
-// own part, by the colouring its parts are of (a hull solid's, its colours each holding their faces' opposites, see
-// hullColours; another's, colouring's mirror, apart or not: a setup's judged by its own, see startPlace); one colour, the solid
-// its own copy so
-const oppositeAllowed = (surface, K, apart = piecesApart()) =>
+// whether a solid's colours can each lie in two pieces through its centre (Boy's surface's, see FIGURE_PARTS.projective): in
+// colours, by the colouring its parts are of (a hull solid's, its colours each holding their faces' opposites, see
+// hullColours; another's, colouring's mirror); one colour, the solid its own copy so
+const oppositeAllowed = (surface, K) =>
   SOLIDS.includes(surface) &&
   (K > 1
     ? hullColours(surface, K)
       ? !!hullColours(surface, K, true)?.whole // (none: unlike by choice only, see hullColourings)
-      : !!colouring(surface, K, true, apart)
+      : !!colouring(surface, K, true)
     : surfaceSymmetries(leastMesh(surface)).some(
         (M) => roundedKey(M.flat()) === roundedKey(IDENTITY3.flat().map((x) => -x)),
       ));
-// the start's symmetry: a solid's through its centre (Doubled, see START_PLACES), else none
-const startSymmetry = () => (!walk.plane && startOpposite() ? 'opposite' : 'none');
-// a cell and its copies by the start's symmetry (sym: asked once a start, never once a cell: see placeNow): a solid's cell and
-// the one across its centre
-const startCopies = (t, sym = startSymmetry()) => (sym === 'opposite' ? [t, oppositeCell(walk.surface, t)] : [t]);
-// the cell across a solid's centre from cell t, once a mesh (its middle's opposite point's cell)
-const oppositeCell = (g, t) => {
-  const at = (g.cellAtPoint ??= new Map(
-    Array.from({ length: g.n }, (_, u) => [pointCode(g.cen[3 * u], g.cen[3 * u + 1], g.cen[3 * u + 2]), u]),
-  ));
-  return at.get(pointCode(-g.cen[3 * t], -g.cen[3 * t + 1], -g.cen[3 * t + 2])) ?? t;
-};
 // The rows of a grid of side `side` (the squares' side): about as many cells as side × side squares (as the surfaces'
 // sizes, see SIDES), its cells regular: triangles 2 a rhombus, Cairo pentagons 2 a square (an even side, so
 // that it wraps round), kites 6 a rhombus (on triangles twice as big)
@@ -26094,7 +26003,7 @@ const widthForColours = (kind, x, K = partsPlayed()) => {
   // (x, its rows or its motifs a row: the nearest its colours' blocks' columns and rows divide; K: its colours)
   const [c, r] = TEAM_GRID[K] ?? [1, 1],
     l = lcm(c, r);
-  const u = planeTorus(kind) ? K * (piecesApart() ? 2 : 1) : l, // (a torus's: its lattice's, see torusLattice, twice its colours apart; with walls, its blocks')
+  const u = planeTorus(kind) ? K : l, // (a torus's: its lattice's, see torusLattice; with walls, its blocks')
     m =
       K < 2 || APERIODIC[kind] || !(planeTorus(kind) || K === 2 || K === 4)
         ? 1
@@ -27661,10 +27570,10 @@ const lazyList = (n, f) =>
 // iconLay) and their places on its frame (see patternFrame): its pictures' sizes only scale them; the wall's cells (a set)
 let iconCellsMemo = null;
 const iconCellsOf = (K) => {
-  const key = `${gridKey()}|${K}|${placementKey()}`; // (its parts' place with it: Doubled's, see START_PLACES)
+  const key = `${gridKey()}|${K}|${placementKey()}`; // (its parts' place with it: a torus's cut)
   if (iconCellsMemo?.key === key) return iconCellsMemo;
   const part = new Int32Array(walk.life.seed.length).fill(-1);
-  huntParts(0, K, undefined, false).forEach((p, k) => {
+  huntParts(0, K, false).forEach((p, k) => {
     for (const t of p) part[t] = k;
   });
   const of = Array.from({ length: K }, (_, i) => {
@@ -27874,25 +27783,16 @@ function iconCells(N, set) {
 }
 // the cells' states at gen 0, as plane says
 function planeSeed(kind, seq, C, K = 1) {
-  // K: the civilisations, a live cell of a soup one of them
+  // K: the teams, a cell drawn one of them
   const W = planeW(kind, plane.side),
-    row = planeRow(kind, W),
-    { n, at, xy } = planeGrid(kind, W),
+    { n, at } = planeGrid(kind, W),
     seed = new Uint8Array(n);
   const put = (x, y, c) => {
     const t = at(x, y);
     if (t >= 0) seed[t] = c;
   };
-  const place = (t) => {
-    const [x, y] = xy(t);
-    return y * row + x;
-  }; // (a soup's draws by a cell's place, not its order: the same soup whichever way its cells are read)
-  // (the symmetry: after, whatever the start, see symmetricStart)
   if (plane.start === 'digits') digitsOn(seed, seq);
-  else if (plane.start === 'random') for (let t = 0; t < n; t++) seed[t] = soupState(place(t), K);
-  else {
-    for (const [k, c] of population) put(...cellXY(k), drawnState(c, K, C)); // (cells drawn, see drawnState)
-  }
+  else for (const [k, c] of population) put(...cellXY(k), drawnState(c, K, C)); // (cells drawn, see drawnState)
   return seed;
 }
 // the plane's corners (see meshCorners), wrapping round on a torus (row: its cells a row, the grid's or its blocks', see
@@ -28282,51 +28182,41 @@ const PLANE_CELLS = {
 for (const [kind, t] of Object.entries(TILINGS)) PLANE_CELLS[kind] = t.cells;
 for (const [kind, base] of Object.entries(PLANE_BASES)) PLANE_CELLS[kind] = PLANE_CELLS[base]; // (its tiles', see PLANE_BASES)
 // the description's lead: how the cells start, on which grid
-// a zone of the hunt, a random start in it, in words
+// a zone's start (Seed's, Icons', Patterns'), in words
 function zoneWords(zone) {
   const K = lifeParts(),
-    r = zoneRadius(zone),
-    d = plane.density;
-  if (patternsZone(zone))
-    return `${K === 1 ? 'A pattern of the rule' : 'Patterns of the rule, one for each colour'} ${zone === 'patterns' ? `${K === 1 ? 'in the middle' : 'at its spot'}, ${onDisc() ? 'turned' : 'turned or mirrored'} at random` : onDisc() ? 'pivoted at random round the middle (a disc: no move keeps it, only its turns)' : 'anywhere, turned or mirrored at random'}`;
-  if (zone === 'numbers')
-    return `The binary digits of ${plane.number}, a digit a cell${K > 1 ? (teamsMixed() ? ', each live cell a colour at random' : ', each colour in its part') : ''}`;
-  if (zone === 'full' && soupOnFaces()) return 'Each colour random cells on its face';
+    r = zoneRadius(zone);
+  if (zone === 'patterns')
+    return `${K === 1 ? 'A pattern of the rule in the middle' : 'Patterns of the rule, one for each colour at its spot'}, ${onDisc() ? 'turned' : 'turned or mirrored'} at random`;
   if (isIcon(zone)) {
     const set = iconSet(zone);
     return `${K === 1 ? `The ${set.word} ${set.label(plane.icons[0])}` : `The ${set.word}s ${plane.icons.slice(0, K).map(set.label).join(', ')}`} (${set.source}), ${iconSize(zone)} cells wide${K === 1 ? '' : ', each colour at its spot'}`;
   }
   return K === 1
-    ? r
-      ? `Random cells within radius ${r} of a cell`
-      : `A random soup, ${d} % alive`
-    : r
-      ? `Each colour random cells within radius ${r} of its spot (${K} spots)`
-      : `Each colour a soup of its part (${walk.plane ? COLOUR_PARTS[K] : `${K} parts`}), ${d} % alive`;
+    ? `Random cells within radius ${r} of a cell`
+    : `Each colour random cells within radius ${r} of its spot (${K} spots)`;
 }
 // a Life start's title, what is played: its picture each colour (Punk #4409 vs Punk #4565), its zone and seed (Seed #7), its
 // number, its text, drawn, found
 // a Life start's title by its setup (its link), the bar's and a saved card's alike, never the game built's: a colour's word
-// each (π vs e); the number's symbol, a text, Drawn, Found (cells a hunt found: its ch), each colour's pattern (Patterns,
-// Anywhere) or picture (Icon, Punk), a number laid, else its zone's name and seed (Wild #7, Seed #7)
+// each (π vs e); the number's symbol, a text, Drawn, Found (cells a hunt found: its ch), each colour's pattern (Patterns)
+// or picture (Icon, Punk), else its tab's name, and Seed's seed (Seed #7)
 function startWords(s) {
-  const [kind, a, b] = String(popOf(s) ?? 'random').split('.'),
-    zone = zoneOfWord(kind) ?? 'full',
+  const [kind, , b] = String(popOf(s) ?? 'wild').split('.'),
+    zone = zoneOfWord(kind),
     each = String(popOf(s)).split('.').slice(1);
   if (kind === 'digits') return [formulaOf(setupNumber(s)).sym];
   if (kind === 'text') return [`«${String(popOf(s)).slice(5) || APP_TITLE}»`];
   if (kind === 'draw') return ['Drawn'];
   if (s.popFound) return ['Found'];
-  const tab = !zoneOfWord(kind) && kind !== 'random' && START_TABS.find(([k]) => k === kind);
-  if (tab) return [tab[2]]; // (a start of its own, no zone's: Elementary's One cell, Two cells, Half)
-  if (patternsZone(zone)) return each.map((word) => wikiWords(word.split(':')[0]));
+  if (zone === 'patterns') return each.map((word) => wikiWords(word.split(':')[0]));
   if (isIcon(zone)) {
     const set = iconSet(zone),
-      word = HUNT_ZONES[zone][1].split(' ')[0];
-    return each.map((name) => `${word} ${set.label(iconIndex(name, set))}`);
+      word = ZONE_NAMES[zone].split(' ')[0];
+    return each.map((name) => `${word} ${set.label(set.index(name))}`);
   }
-  if (zone === 'numbers') return [a];
-  return [`${HUNT_ZONES[zone][1]} #${Number(b) || 1}`];
+  if (zone === 'seed') return [`Seed #${Number(b) || 1}`];
+  return [(START_TABS.find(([k]) => k === kind) ?? START_TABS.find(([k]) => k === 'wild'))[2]]; // (a start of its own: Wild, Elementary's One cell, Two cells, Half)
 }
 // the bar's (its colours' each in its colour, see versusTitle)
 const startTitle = () => versusTitle(startWords(getSetup()).map(withIcons));
@@ -28360,9 +28250,10 @@ function planeFromSetup(s) {
   spaceTime = Number(readSetting(s, 'popStacked')) === 1 && !plane.torus; // (3D: with walls only)
   startFromSetup(s);
 }
-// a link's start (pop=), the plane's or a surface's: a soup or a zone's, from its seed; Draw (p=, the plane's), the digits, a text
+// a link's start (pop=), the plane's or a surface's: a soup (Wild's, Seed's) from its seed, pictures, patterns; Draw (p=, the
+// plane's), the digits, a text
 function startFromSetup(s) {
-  const [kind, a, b] = String(popOf(s) ?? 'random').split('.');
+  const [kind, a, b] = String(popOf(s) ?? 'wild').split('.');
   if (zoneOfWord(kind) === 'seed') {
     plane.start = 'seed';
     plane.seedRadius = Number(kind.slice(4)); // (pop=seed4.30.7: patches of radius 4, from that seed)
@@ -28374,20 +28265,9 @@ function startFromSetup(s) {
       .split('.')
       .slice(1)
       .map((name) => iconSet(plane.icon).index(name)); // (pop=icon24.star.heart: each colour's)
-  } else if (!['patterns', 'wild'].includes(kind) && (kind === 'random' || zoneOfWord(kind))) {
-    plane.start = 'random';
-    plane.density = Math.min(70, Math.max(5, Number(a) || 30)); // (as the hunt draws them, see DENSITY)
-    hunt.zone = zoneOfWord(kind) ?? 'full';
-    plane.seed = Number(b) || 1;
-    if (isIcon(hunt.zone))
-      plane.icons = String(popOf(s))
-        .split('.')
-        .slice(1)
-        .map((name) => iconIndex(name)); // (pop=icon24.star.heart: each colour's)
-    if (hunt.zone === 'numbers') plane.number = NUMBER_DRAWN.test(a) ? a : '1/7'; // (pop=formula.16/9, formula.sqrt(7))
-    plane.picks = patternsZone(hunt.zone) ? String(popOf(s)).split('.').slice(1) : null; // (pop=patterns.Glider.R-pentomino:2: each colour's)
-  } else plane.start = ['draw', 'text', 'patterns', 'wild', ...ELEMENTARY_STARTS].includes(kind) ? kind : 'random';
-  if (kind === 'wild') [plane.density, plane.seed] = [Math.min(100, Math.max(5, Number(a) || 30)), Number(b) || 1]; // (pop=wild.30.7; 100: All)
+  } else plane.start = ['draw', 'text', 'patterns', 'digits', ...ELEMENTARY_STARTS].includes(kind) ? kind : 'wild'; // (any other: Wild)
+  if (plane.start === 'wild')
+    [plane.density, plane.seed] = [Math.min(100, Math.max(5, Number(a) || 30)), Number(b) || 1]; // (pop=wild.30.7; 100: All)
   if (kind === 'text') plane.text = String(popOf(s)).slice(5) || APP_TITLE;
   if (kind === 'patterns') plane.picks = String(popOf(s)).split('.').slice(1); // (pop=patterns.Glider.R-pentomino:2: each colour's)
   plane.font = readSetting(s, 'popFont', (f) => TEXT_FONTS[f]); // (Text's font, tf=)
@@ -28454,7 +28334,6 @@ function renderPlaneRow() {
     const s = b.dataset.start,
       on = s === plane.start;
     b.hidden = !!VARIANTS[tabVariant()].elementary !== ELEMENTARY_STARTS.includes(s) && s !== 'digits'; // (Elementary's starts, see elementaryRows)
-    if (s === 'random') b.innerHTML = `${icon(blocks ? 'dice' : 'search')}<span>${blocks ? 'Random' : 'Hunt'}</span>`; // (blocks: no hunt, its zones' starts)
     b.dataset.choice = `start:${s}`; // (its choice's key, see choicesAt)
     if (s === 'draw' || s === 'text')
       setTile(b, {
@@ -29853,30 +29732,13 @@ const lifeMark = (variant) =>
 // ("/Immigration", "/Colours4", see lifeRuleNow)
 let lifeTeams = LINK_DEFAULTS.teams,
   teamsMix = LINK_DEFAULTS.popMixed === 1,
-  duelCut = LINK_DEFAULTS.duelCut,
-  teamsApart = LINK_DEFAULTS.teamsApart,
   torusCut = LINK_DEFAULTS.torusCut,
   newcomer = LINK_DEFAULTS.popNewcomer === 1; // the teams: a new figure's the nearest to those before (see teamsOn); teamsMix: Mixed, the colours mixed in one place (see huntParts)
-// Mixed as it counts in a zone: on, colours to mix, and a zone of cells at random (Seed, Wild, Formula): the others lay
-// each colour's own picture or part (Icon, Punk, Emoji, Patterns, Anywhere, Wild's Face), Mixed greyed there, kept for later
-const mixable = (zone, variant = VARIANTS[tabVariant()], start = plane.start) =>
-  !!variant.life &&
-  !variant.loops &&
-  (start === 'digits' || // (by the variant, not its game: a link opened cold, before its game, mixes as the page did)
-    (start === 'random' && (zoneRadius(zone) > 0 || zone === 'full' || zone === 'numbers'))); // (a hunt's zones: a soup's start)
-// a Duel's two halves, one choice of two (DUEL_CUTS, the link's duelCut: its place): up and down, or left and right, as
-// seen (a sphere's: its two discs or hemispheres, or two lunes); where its figure has both (see duelCutsOf)
-const DUEL_CUTS = [
-  [
-    'Up / Down',
-    "The two colours one over the other: a sphere's north and south, a walled figure's top and bottom, the pyramid's base and its sides",
-  ],
-  [
-    'Left / Right',
-    "The two colours side by side: a sphere's two lunes, pole to pole, a walled figure's left and right, the pyramid's halves through its tip",
-  ],
-];
-// Start's Wild's own Duel on a rectangle, walled or a torus (see wildParts), never Hunt's (DUEL_CUTS, gone with its tab)
+// Mixed as it counts in a start: on, colours to mix, and cells at random in one place (Seed's patch, Digits' numbers): the
+// others lay each colour's own picture or part (Icons, Wild, Patterns), Mixed greyed there, kept for later
+const mixable = (variant = VARIANTS[tabVariant()], start = plane.start) =>
+  !!variant.life && !variant.loops && (start === 'digits' || start === 'seed'); // (by the variant, not its game: a link opened cold, before its game, mixes as the page did)
+// Start's Wild's own Duel on a rectangle, walled or a torus (see wildParts): the others' a Duel up and down
 const WILD_CUTS = [
   ['Up / Down', "The two colours one over the other: a walled rectangle's or a torus's top and bottom halves"],
   ['Left / Right', "The two colours side by side: a walled rectangle's or a torus's left and right halves"],
@@ -29886,19 +29748,10 @@ const wildCutWhyNot = () =>
   walk.plane && walk.life && lifeParts() === 2 && ['blocks', 'lattice'].includes(figureOf(2))
     ? ''
     : 'Only in a Duel on a rectangle, walled or a torus';
-const duelAcross = () => lifeTeams === 2 && duelCut === 1 && duelCutsOf(tabVariant()); // (Left / Right picked, in a Duel, where it cuts both ways)
-// what each colour's parts and spots hang on besides the grid and its colours, as picked (a Duel's cut, Apart, Wild's Face): one
-// key for every memo of them (planeSlices, patternChoices, middleCells, iconChoices), never one by hand each (iconChoices' had
-// none of them till v0.5.428); the choices themselves, never what they make
-const placementKey = () => `${duelCut}|${teamsApart}|${torusCutNow()}|${placeNow()}`;
-// a colour's pieces, one choice of two (PIECES, the link's teamsApart: its place): in one piece, or in several as far apart
-// as can be (a solid's faces, see colouring's apart; a flat torus's blocks, see torusLattice), where its figure has both (see
-// piecesOf); a colour's pieces through the centre are Symmetry's Opposite
-const PIECES = [
-  ['Together', "Each colour's part in one piece"],
-  ['Apart', "Each colour's part in pieces as far from one another as can be: a solid's faces, a torus's blocks"],
-];
-const piecesApart = () => plane.start !== 'wild' && teamsApart === 1 && piecesOf(tabVariant()); // (Start's Wild's parts its own)
+// what each colour's parts and spots hang on besides the grid and its colours, as picked (a torus's cut): one key for every
+// memo of them (planeSlices, patternChoices, middleCells, iconChoices), never one by hand each (iconChoices' had none of them
+// till v0.5.428); the choices themselves, never what they make
+const placementKey = () => `${torusCutNow()}`;
 // a torus of the plane's teams, one choice of three (TORUS_CUTS, the link's torusCut: its place), shown among Teams' zones
 // (see ZONE_SHAPES): the grid cut along its sides in rows by columns, where its blocks take both (the first, the default);
 // its blocks a lattice's, the farthest apart (see torusLattice); or bands
@@ -29922,48 +29775,23 @@ const TORUS_CUTS = [
 // the cut in use: the one picked where allowed, else the first allowed (the lattice where the blocks make one row); off a
 // torus of the plane in a battle, the lattice (no choice there: PART_CHOICES' now, −1)
 const torusCutNow = () => [torusCut, 0, 1, 2].find((k) => !PART_CHOICES.torusCut.whyNot(setupNow(), k)) ?? 1;
-// whether a figure takes its K colours apart (a variant's, as its button opens it): a flat torus; a solid whose colouring
-// apart has more pieces than together
-const piecesOf = (w, K = lifeTeams, sym = startOpposite()) => {
-  const m = VARIANTS[w];
-  if (!m.life || K < 2) return false;
-  if (m.plane) return planeTorus(m.plane);
-  return (
-    SOLIDS.includes(m.surface) &&
-    (colouring(m.surface, K, sym, true)?.pieces ?? 0) > (colouring(m.surface, K, sym, false)?.pieces ?? 0)
-  );
-};
-// whether a figure takes its Duel both ways (a variant's, as its button opens it): a globe, a rosette sphere of an even
-// turn, a walled figure of the plane (its half turn), a solid with a face apart (the pyramid's base, see hullColourings); never
-// a torus nor another solid (its own colouring)
-const duelCutsOf = (w) => {
-  const m = VARIANTS[w],
-    { g } = pickedFigure(w);
-  return (
-    !!m.life &&
-    (m.plane
-      ? !planeTorus(m.plane) && wallTurns(m.plane) % 2 === 0
-      : !!g?.globe ||
-        (!!g?.rosette && rosetteTurns(g) % 2 === 0) ||
-        !!(hullSolidOf(m.surface) && hullColourings(hullSolidOf(m.surface))[2]?.some((c) => c.unlike)))
-  );
-};
-// a plane's colour blocks, cols × rows (see TEAM_GRID): a Duel's up and down, one over the other, unless Left / Right
-const teamGrid = (K, across = duelAcross()) => (K === 2 && !across ? [1, 2] : TEAM_GRID[K]);
-const teamsMixed = (zone = hunt.zone) => teamsMix && lifeTeams > 1 && mixable(zone);
+// a plane's colour blocks, cols × rows (see TEAM_GRID): a Duel's up and down, one over the other, unless across (Wild's
+// Left / Right)
+const teamGrid = (K, across = false) => (K === 2 && !across ? [1, 2] : TEAM_GRID[K]);
+const teamsMixed = () => teamsMix && lifeTeams > 1 && mixable();
 // Newcomer, a switch: the teams below's start (Trio's: Duel's, laid as Duel lays them), the last colour none at first, born only
-// of a tie between the others (the colour missing, see colourMissing); where a start lays teams (a soup's zones, Text); at
+// of a tie between the others (the colour missing, see colourMissing); where a start lays teams (Seed, Icons, Wild, Patterns, Text); at
 // variant w and size, its figure made only when its teams' fit is asked (a mesh: the graph's search asks every variant round)
 const newcomerCan = (teams = lifeTeams, w, size = null, start = plane.start, rule = lifeRuleAsked()) =>
   teams > 2 &&
   colourMissing(teams, rule) &&
-  (start === 'random' || start === 'text') &&
+  ['seed', 'icons', 'wild', 'patterns', 'text'].includes(start) &&
   teamsFit(teams - 1, pickedFigure(w, size), rule);
 const newcomerWhere = (teams) =>
   `Not in Solo, Duel, Digits or Draw, nor where the teams picked have no birth of the missing colour (no mark in their corner)${teams > 2 && !teamsFit(teams - 1) ? `; ${TEAM_NAMES[teams - 1] ?? `${teams - 1} teams`} does not fit here` : ''}.`;
 // Mixed's greyed words (see mixable)
 const MIXED_WHERE =
-  "Not in Solo, Replicators, Text or Draw, nor in the hunt zones that lay each colour's own picture or part (Icon, Punk, Emoji, Patterns, Anywhere, Wild's Face).";
+  'Only with Seed or Digits, in a battle: not in Replicators, nor where each colour lays its own picture or part (Icons, Wild, Patterns, Text, Draw).';
 const newcomerOn = () => newcomer && newcomerCan(lifeTeams, tabVariant());
 // a rule that turns an empty block full (Critters, Tron): every other generation shown negative, its dead cells alive (as
 // Margolus showed Critters: its picture then the same way round, its cells as particles that keep their count)
@@ -30190,7 +30018,7 @@ const colourMissing = (K, rule = lifeRuleAsked()) => {
   if (K < 3 || !r) return false;
   return countsOn(r, r.B).some((c) => c >= K - 1 && (K === 3 ? (c - 2) % 2 === 0 : c - (K - 1) !== 1));
 };
-// a choice among a few (Start's DUEL_CUTS, PIECES and START_PLACES: [words, title] each, see PART_CHOICES), its tabs: the
+// a choice among a few (a torus's cut, Start's Wild's Duel: [words, title] each, see PART_CHOICES), its tabs: the
 // one picked (now) on, its first the default, each its choice's key (field:k, see choicesAt), all greyed where whyNot(setup)
 // says why; a click on another picks it (pick), then plays the game again (then)
 const choiceTile = (field, [text, title], k, now, pick, whyNot, then = compute, enabledBy = null) =>
@@ -30297,8 +30125,8 @@ function renderTeams() {
       toggle: true,
       byDefault: 'off',
       on: teamsMixed(),
-      whyNot: ({ w, lifeTeams: teams = lifeTeams, start = plane.start, zone = hunt.zone }) =>
-        teams > 1 && mixable(zone, VARIANTS[w], start) ? '' : MIXED_WHERE,
+      whyNot: ({ w, lifeTeams: teams = lifeTeams, start = plane.start }) =>
+        teams > 1 && mixable(VARIANTS[w], start) ? '' : MIXED_WHERE,
       click: () => {
         teamsMix = !teamsMix;
         compute();
@@ -32974,7 +32802,7 @@ function bordersOf(L, a) {
  * On the graphics card, in batches (see gpuLifeEngine): the starts side by side, a generation of them all at once, their sums
  * (alive, the key, born of each colour, cells beside another colour's) kept LIFE_H generations (more as fewer runs go on), read back then; a run
  * ended (repeating, all reached, or the cap), its place a new start's. */
-function huntRuns(L, { cells, copies, all, choices, nth }, cap, goal, report) {
+function huntRuns(L, { cells, all, choices, nth }, cap, goal, report) {
   // goal: one colour's (see HUNT_GOALS)
   const n = L.seed.length,
     K = L.colours,
@@ -33097,12 +32925,6 @@ function huntRuns(L, { cells, copies, all, choices, nth }, cap, goal, report) {
     const winner = s.colours === 1 ? s.byColour.findIndex((c, k) => k && c) : 0;
     return { score: touching * balance + T / 1e6, contacts: touching, T, P, end, balance, winner, alone: s.alone };
   };
-  // the cells a start chooses, with their colour; then, with a symmetry, the copies of these (cell, the cell copied, the
-  // copy's colour: the colour of its part)
-  const copy = (s) => {
-    for (const [t, u, k] of copies) s[t] = s[u] ? k : 0;
-    return s;
-  };
   // a random start: each cell alive (of its colour) as dense as drawn
   // (each colour at least one cell alive: a colour of few cells would else often start with none)
   const randomSeed = () => {
@@ -33113,7 +32935,7 @@ function huntRuns(L, { cells, copies, all, choices, nth }, cap, goal, report) {
       const mine = cells.filter((c) => c[1] === k);
       if (mine.length && !mine.some(([t]) => s[t] === k)) s[randomOf(mine)[0]] = k;
     }
-    return copy(s);
+    return s;
   };
   const nthSeed = (k) => {
     // start number k of them all: k written in base 2 over the cells, dead or alive
@@ -33122,7 +32944,7 @@ function huntRuns(L, { cells, copies, all, choices, nth }, cap, goal, report) {
       s[t] = k % 2;
       k = Math.floor(k / 2);
     }
-    return copy(s);
+    return s;
   };
   // Patterns: for each colour, its choices (a pattern, turned or mirrored, at its spot: [cell, state…]);
   // a start, one choice a colour (pick)
@@ -33132,7 +32954,6 @@ function huntRuns(L, { cells, copies, all, choices, nth }, cap, goal, report) {
       const f = choices[i][c];
       for (let q = 0; q < f.length; q += 2) s[f[q]] = f[q + 1];
     });
-    symmetricStart(s); // (as it is laid, see startColours)
     s.pick = pick;
     s.names = pick.map((c, i) => choices[i][c]?.name); // (its patterns' names, its title's)
     return s;
@@ -33267,7 +33088,7 @@ function huntRuns(L, { cells, copies, all, choices, nth }, cap, goal, report) {
   setTimeout(slice, 0);
   return hunt;
 }
-const hunt = { run: null, zone: 'full', top: [], scores: [], status: '', picked: null, goal: 'longest', key: '' }; // goal in one colour: longest, dies, peak or cover (colours: a battle)
+const hunt = { run: null, top: [], scores: [], status: '', picked: null, goal: 'longest', key: '' }; // goal in one colour: longest, dies, peak or cover (colours: a battle)
 let huntKept = 0; // the results kept so far, all hunts: each one's number its identity (picked: the one played's)
 // What the hunt looks for in one colour: the longest life, the longest till it dies out, the most cells alive at once,
 // or every cell alive once the soonest (seen in Heatmap), the last two from a start in a zone, not the whole grid; the
@@ -33289,31 +33110,20 @@ const FULL_END = 0.75; // (Ends ≥3/4: this share of the cells alive or more as
 const peakHunt = () => walk.life.colours === 1 && (hunt.goal === 'peak' || hunt.goal === 'cover'); // (a zone's: the whole grid a soup full already)
 function pickGoal(goal) {
   hunt.goal = goal;
-  if (!huntFits()[hunt.zone]) {
-    seedThatFits(SEED_RADII);
-    pickZone('seed'); // (Peak: not Wild, Seed as wide as fits)
-  }
   renderHunt();
   syncLink();
 }
-// The zones: a picture (Icon, Punk, Emoji), patches of a radius 1 to 8 round each spot (Seed, its slider's), each colour's face
-// or part, the whole grid (Wild, its parts or each colour's face), a number's digits (Formula), the rule's patterns
-// (Patterns, Anywhere); their random starts each as dense as drawn between 10 and 70 % (the records often come from sparse
-// starts, the long lives on average from dense ones: FINDINGS-LIFE.md, Densities)
-const HUNT_ZONES = {
-  icon24: [null, 'Icon 24'],
-  iconMax: [null, 'Icon max'],
-  punk24: [null, 'Punk 24'],
-  punkMax: [null, 'Punk max'], // (Punk: a CryptoPunk, as an icon)  // one of Pixelarticons' icons at random, 24 cells wide or as wide as fits (see iconCells)
-  emoji: [null, 'Emoji'], // one of Unicode's at random, as big as fits, a picture as an icon (see ICON_SETS)
-  seed: ['zone2', 'Seed'], // (patches of plane.seedRadius round each spot, its slider's, see renderSeed)
-  full: ['zoneAll', 'Wild'],
-  numbers: ['barcode', 'Formula', 'formula'], // a number's digits, a fraction's or a root's, laid as the Digits start lays a number's (see numberSeed); its link's word its own (pop=digits: that start)
-  patterns: [null, 'Patterns'], // the rule's patterns, each at its colour's spot (see patternChoices)
-  anywhere: [null, 'Anywhere'], // the same, mixed, anywhere in each colour's part
-  custom: ['link', 'Found'],
-}; // a start from a link with its cells (a hunt's result), from none of these: shown then only
-const patternsZone = (zone) => zone === 'anywhere' || zone === 'patterns';
+// The zones of the starts drawn at random, each its name: a picture (Icons'), patches of a radius 1 to 8 round each spot
+// (Seed, its slider's), the rule's patterns (Patterns'); their random starts each as dense as drawn between 10 and 70 % (the
+// records often come from sparse starts, the long lives on average from dense ones: FINDINGS-LIFE.md, Densities)
+const ZONE_NAMES = {
+  icon24: 'Icon 24', // one of Pixelarticons' icons at random, 24 cells wide or as wide as fits (see iconCells)
+  iconMax: 'Icon max',
+  punk24: 'Punk 24', // (Punk: a CryptoPunk, as an icon)
+  punkMax: 'Punk max',
+  seed: 'Seed', // (patches of plane.seedRadius round each spot, its slider's, see renderSeed)
+  patterns: 'Patterns', // the rule's patterns, each at its colour's spot (see patternChoices)
+};
 const onDisc = () => !!cellsPlane() && inDisc(patternKind()); // (a grid in a disc: its patterns by their middles, see centredChoices; the pinwheel's triangle none, its patterns its disc's cells)
 // a set of pictures by number, from its list of names: how many, a number's name (a link's word), a name's number (unknown:
 // the first)
@@ -33375,15 +33185,6 @@ const ICON_SETS = {
     label: (i) => `#${punkName(i)}`,
     source: 'CryptoPunks sprites, CC0, by openpunkart',
   },
-  // (Emoji: those this browser draws, each as a picture of 48 pixels, see picturePixel)
-  emoji: {
-    P: 48,
-    pixel: (i) => picturePixel(emojisDrawn()[i], 48),
-    ...listedSet(() => emojisDrawn()),
-    word: 'emoji',
-    label: (i) => emojisDrawn()[i],
-    source: 'Unicode',
-  },
 };
 // Text: its word as a picture of 64 pixels, a set of one (see picturePixel)
 // (its picture as many pixels wide as the cells it is laid on, a pixel a cell: P null, see setFits, iconChoices)
@@ -33402,7 +33203,7 @@ const gridKey = () =>
   walk.plane
     ? `${walk.plane.kind}|${walk.plane.W}|${walk.plane.row}|${walk.plane.torus}|${shaped(walk.plane.kind)}`
     : `#${(walk.surface.gridId ??= ++gridCount)}`;
-const isIcon = (zone) => /^(?:icon|punk|emoji)/.test(zone); // (a picture: an icon, a punk, an emoji)
+const isIcon = (zone) => /^(?:icon|punk)/.test(zone); // (a picture: an icon, a punk)
 // A picture laid two ways (each colour's: see iconLay, its part's cells sampled): on squares, an icon's or a punk's
 // 24 pixels each a whole count of cells, 24 × N wide (pixels whole); elsewhere, and an emoji or a word anywhere, its pixels
 // sampled by the cells, any width from 16 (a picture merged a little, its cross whole). Icon max, Punk max, an emoji, a word:
@@ -33421,15 +33222,14 @@ const iconMax = (set = ICON_SETS.icon) => {
   else while (--k >= lo && !setFits(k * u, set));
   return (iconMaxMemo = { key, N: k >= lo ? k * u : 24 }).N;
 };
-const iconSize = (zone) => (!isIcon(zone) ? 0 : zone === 'emoji' || zone.endsWith('Max') ? iconMax(iconSet(zone)) : 24); // (a picture's width in cells; max: greyed where none fits, 16 off squares)
+const iconSize = (zone) => (!isIcon(zone) ? 0 : zone.endsWith('Max') ? iconMax(iconSet(zone)) : 24); // (a picture's width in cells; max: greyed where none fits, 16 off squares)
 // a punk's pixels as a picture's rows (see pixelIcon): Punk 24's and Punk max's tiles, a man with a mohawk's (Human 2, Mohawk)
 const PUNK_TILE = 276481;
 const punkArt = (i) =>
   Array.from({ length: 24 }, (_, y) =>
     Array.from({ length: 24 }, (_, x) => (ICON_SETS.punk.pixel(i)(x, y) ? 'o' : '.')).join(''),
   ).join(',');
-const iconSet = (zone) => ICON_SETS[zone.startsWith('punk') ? 'punk' : zone === 'emoji' ? 'emoji' : 'icon'];
-const iconIndex = (name, set = iconSet(hunt.zone)) => set.index(name); // (a link's name; unknown, the first)
+const iconSet = (zone) => ICON_SETS[zone.startsWith('punk') ? 'punk' : 'icon'];
 const HUNT_GENERATIONS = [50000, 4000]; // a hunt's start played up to so many gens: in Solo, in colours (a battle)
 const DENSITY = [0.1, 0.7]; // a random start's density, drawn between these
 const density = () => DENSITY[0] + Math.random() * (DENSITY[1] - DENSITY[0]);
@@ -33441,93 +33241,17 @@ const seedThatFits = (r) => {
   plane.seedRadius = 1;
   return false;
 };
-// Wild's Face (see START_PLACES): on a solid, each colour's whole face, the one its patch is in the middle of (see
-// patchSpots), a hull solid's its first; none in Solo, off a solid, or where a patch is on a corner or an edge (the stella's
-// tips and hollows, the Dodecahedron's 5: a face cut). Realm before v0.5.425, its plane's parts apart (two cells between
-// colours) gone with it
-// A start's place on a solid, every start's (TEAMS.md: a start laid on a part, and where it has several pieces on each), one
-// choice of four (the link's startPlace: its place), the spots alike (see fairSpots; Wild's soup a face, see colourFaces):
-// each colour's start on its own face, the faces side by side; face to face, each across the centre from another colour's;
-// doubled, copied on the opposite face through the solid's centre (its parts two opposite pieces, see oppositeAllowed: its
-// copies' words third); or over its whole part (a start that fills it: Wild's soup, Formula's digits). The one in effect the
-// one picked where allowed, else the first allowed, none (-1) off a solid (see placeNow)
-const START_PLACES = [
-  [
-    'Side by side',
-    "Each colour's start on its own face, the colours' faces side by side, alike; on the irregular polyhedra, its colouring's own face",
-  ],
-  ['Face to face', "Each colour's start on its own face, each face across the centre from another colour's"],
-  [
-    'Doubled',
-    "Each colour's start on its face and copied on the opposite face, through the solid's centre",
-    'through the centre',
-  ],
-  ['Whole part', "Each colour's start over all its cells: Wild's soup, Formula's digits"],
-];
-let startPlace = LINK_DEFAULTS.startPlace;
-const fillsPart = (start, zone) => start === 'random' && (zone === 'full' || zone === 'numbers'); // (a start over each colour's part)
-// (Start's Wild none: its parts its own, WILD_PARTS, no colouring's spots to place nor copy through the centre)
-const placeIn = (s) =>
-    s.start === 'wild' ? -1 : ([startPlace, 0, 1, 2, 3].find((k) => !PART_CHOICES.startPlace.whyNot(s, k)) ?? -1),
-  placeNow = () => placeJudged ?? placeIn(setupNow()), // (a place judged: that one, see fitsAtPlace)
-  soupOnFaces = () => hunt.zone === 'full' && [0, 1].includes(placeNow()), // (Wild's soup on each colour's face; none off a solid: -1)
-  startOpposite = () => !!walk.surface && placeNow() === 2;
-const spotsOf = (col) => (placeNow() === 1 ? col?.facing : col?.patch); // (a colouring's spots as the start's place lays them)
-// each of K colours' face on a solid (its colouring apart or not: see piecesApart), known from the solid and its colouring,
-// on its least mesh: the faces whose middles are its spots, alike, side by side or face to face (an index in FACE_MIDDLES,
-// see cellFaces); an irregular polyhedron's (a hull solid's) its colouring's own, each colour's first face, the one its
-// patterns lie on (see hullColourings, patternPlace: one rule for all its starts, no side by side nor face to face there);
-// null where none alike, a spot off a face's middle, in Solo, off a solid
-function colourFaces(surface, K, apart = piecesApart(), facing = placeNow() === 1) {
-  if (K < 2 || !SOLIDS.includes(surface)) return null;
-  if (hullSolidOf(surface)) return hullColours(surface, K)?.groups.map((gr) => gr[0]) ?? null;
-  const mids = FACE_MIDDLES[surface]?.() ?? [],
-    col = colouring(surface, K, false, apart);
-  const faces = (facing ? col?.facing : col?.patch)?.map((i) =>
-    mids.findIndex((m) => dot3(unit(m), col.items[i]) > 1 - 1e-9),
-  );
-  return faces && !faces.includes(-1) ? faces : null;
-}
-// each colour's cells on its face (see colourFaces), on the solid shown
-function faceParts(K) {
-  const surface = VARIANTS[walk.variant].surface,
-    g = walk.surface,
-    L = walk.life,
-    faces = colourFaces(surface, K);
-  if (!faces) return null;
-  if (hullSolidOf(surface)) return faces.map((f) => faceCells(g, f));
-  const parts = faces.map(() => []);
-  for (let t = 0; t < g.n; t++) if (L.nbr.start[t] < L.nbr.start[t + 1]) parts[faces.indexOf(g.cellFaces[t])]?.push(t); // (a cell by its face, see cellFaces; a wall's none)
-  return parts;
-}
-// The choices of two that place each colour's part (a Duel's cut, a colour's pieces, Wild's face), each its link's field:
-// its tabs, the setter of the one picked, the one in use (none where greyed: its first) and its greyed words from a setup
-// (see whyNot); their tabs drawn by partChoiceTabs, their edges by choicesAt
+// The choice that places each colour's part on a torus of the plane (its cut), its link's field: its tabs, the setter of the
+// one picked, the one in use (none where greyed: its first) and its greyed words from a setup (see whyNot); its tabs drawn
+// among Teams' zones (see renderTeams), its edges by choicesAt
 const PART_CHOICES = {
-  duelCut: {
-    list: DUEL_CUTS,
-    pick: (k) => (duelCut = k),
-    now: () => (duelAcross() ? 1 : 0),
-    whyNot: ({ w, lifeTeams: K }) =>
-      K === 2 && duelCutsOf(w)
-        ? ''
-        : 'Only in a Duel, on a globe, a rosette sphere of an even turn, a walled grid of the plane or the pyramid.',
-  },
-  teamsApart: {
-    list: PIECES,
-    pick: (k) => (teamsApart = k),
-    now: () => (piecesApart() ? 1 : 0),
-    whyNot: ({ w, lifeTeams: K }) =>
-      piecesOf(w, K) ? '' : 'Only in a battle, on a flat torus or a solid whose colours can lie in pieces apart.',
-  },
   torusCut: {
     list: TORUS_CUTS.map(([, text, title]) => [text, title]),
     pick: (k) => (torusCut = k),
     now: () => (PART_CHOICES.torusCut.whyNot(setupNow(), 1) ? -1 : torusCutNow()), // (none off a torus of the plane in a battle: the lattice, there on any)
     whyNot: (s, k) => {
       const m = VARIANTS[s.w],
-        blocks = s.lifeTeams * (s.teamsApart === 1 ? 2 : 1), // (Apart: two a team)
-        [c, r] = TEAM_GRID[blocks] ?? [1, 1];
+        [c, r] = TEAM_GRID[s.lifeTeams] ?? [1, 1];
       if (!m.life || !m.plane || APERIODIC[m.plane] || !s.outline.endsWith('|1') || s.lifeTeams < 2)
         return 'Only in a battle on a torus of the plane (Square or Rhombus).';
       if (k === 0 && (c === 1 || r === 1))
@@ -33535,71 +33259,8 @@ const PART_CHOICES = {
       return '';
     },
   },
-  startPlace: {
-    list: START_PLACES,
-    pick: (k) => (startPlace = k),
-    now: () => placeNow(), // (the one laid: the one picked where allowed, else the first allowed)
-    then: () => {
-      lifeReseed();
-      renderHunt();
-      syncLink();
-    },
-    whyNot: (s, k) => {
-      const surface = VARIANTS[s.w].surface,
-        K = setupParts(s),
-        apart = s.teamsApart === 1 && piecesOf(s.w, s.lifeTeams, false),
-        soup = s.start === 'random' && s.zone === 'full',
-        hull = hullSolidOf(surface);
-      if (!SOLIDS.includes(surface)) return 'Only on a solid.';
-      if (k <= 1 && s.start === 'random' && s.zone === 'numbers')
-        return "Not with Formula: its digits fill each colour's part.";
-      // (its colours' spots at that place: Wild's faces, else its colouring's, see fairSpots; Side by side's and Face to face's
-      // judged alike, for every start)
-      const spots = (facing) =>
-        soup
-          ? colourFaces(surface, K, apart, facing)
-          : colouring(surface, K, false, apart)?.[facing ? 'facing' : 'patch'];
-      if (k === 0 && !spots(false)) return "Only where the colours' faces can lie side by side, alike.";
-      if (k === 1 && hull)
-        return "Not on the irregular polyhedra: each colour's face its colouring's own (Side by side).";
-      if (k === 1 && (K % 2 || !spots(true)))
-        return 'Only with an even count of colours whose faces can stand across the centre from one another, alike.';
-      if (k === 2 && !oppositeAllowed(surface, K, apart))
-        return 'Only on a solid whose colours can each lie in two opposite pieces.';
-      if (
-        k < 3 &&
-        s.start === 'random' &&
-        s.w === walk.variant &&
-        walk.life &&
-        s.size === null &&
-        setupParts(s) === lifeParts() &&
-        !fitsAtPlace(s.zone, k)
-      )
-        return zoneGreyed(s.zone); // (its start not laid whole there: on the Life shown, see fitsAtPlace)
-      if (k === 3 && !fillsPart(s.start, s.zone))
-        return "Only with Wild or Formula: a start that fills each colour's part.";
-      return '';
-    },
-  },
 };
-// out of the menu's graph (see OFF_GRAPH): each tab asks every solid's colourings its search crosses, measured on their
-// meshes, 0.4 to 2.6 s a first hover (2026-11-21); their words say what they wait for
 OFF_GRAPH.add('wildCut:0').add('wildCut:1'); // (Start's Wild's Duel, judged on the grid built)
-for (const field of ['duelCut', 'teamsApart', 'startPlace'])
-  PART_CHOICES[field].list.forEach((_, k) => OFF_GRAPH.add(`${field}:${k}`));
-const partChoiceTabs = (field) => {
-  const c = PART_CHOICES[field];
-  return choiceTabs(field, c.list, c.now(), c.pick, c.whyNot, c.then);
-};
-// Start's tabs under the zones (in place of the last ones drawn): a start's place its row, then a colour's pieces and a
-// Duel's cut side by side
-function renderPartTabs() {
-  for (const row of $('huntZones').querySelectorAll(':scope > .tab-row')) row.remove();
-  $('huntZones').append(
-    tabRow(partChoiceTabs('startPlace')),
-    tabRow(partChoiceTabs('teamsApart'), partChoiceTabs('duelCut')),
-  );
-}
 const COLOUR_PARTS = {
   2: '2 halves',
   3: '3 thirds',
@@ -33672,14 +33333,12 @@ for (const [k, of] of Object.entries(FACE_BASE)) FACE_MIDDLES[k] = FACE_MIDDLES[
 // faces' middles, its corners, one face's cells on its least mesh (its turns the same at every size); kept, on the least
 // mesh, the fewest cells no one's, then the fewest faces cut, then the fewest pieces (each colour in one), then the most
 // turns, then the fewest sides between colours (as tools/faceparts.js chose its tables, before v0.5.411). Opposite: each colour's items carried onto its own by the centre's
-// inversion (Symmetry's Opposite). Apart (Teams' Apart, see piecesApart): the most pieces instead, none through the centre
-// but on Opposite (the dodecahedron's 6 colours, two faces apart each). Null: none
+// inversion (Boy's surface's, see FIGURE_PARTS.projective). Null: none
 // a colouring's spots, one item a colour, alike: an item's images by a group T of K of the colours' own group G, each of
 // another colour (T carries spot onto spot, colour onto colour: a start's faces, Seed's patches, see TEAMS.md), side by side
-// (no two across the centre) or face to face (each across the centre from another: facing), of those the most towards the
-// first view (CAMERA_START: the cube's 3 a corner seen); null where no T does (the rhombic dodecahedron's 6: any face of each
+// (no two across the centre), of those the most towards the first view (CAMERA_START: the cube's 3 a corner seen); null where no T does (the rhombic dodecahedron's 6: any face of each
 // pair, 3 at most alike)
-function fairSpots(g, G, items, colour, K, facing = false) {
+function fairSpots(g, G, items, colour, K) {
   const key = (M) => roundedKey(M.flat()),
     inG = new Set(G.map(key)),
     at = (q) => items.findIndex((x) => dot3(x, q) > 1 - 1e-9),
@@ -33691,8 +33350,7 @@ function fairSpots(g, G, items, colour, K, facing = false) {
         const orbit = T.map((M) => at(matTimesPoint(M, items[i]))),
           across = (j) => orbit.some((m) => dot3(items[m], items[j]) < -1 + 1e-9);
         if (orbit.every((j) => j >= 0 && colour[j] >= 0) && new Set(orbit.map((j) => colour[j])).size === K)
-          if ((facing ? orbit.every(across) : !orbit.some(across)) && (!best || seen(orbit) > seen(best) + 1e-9))
-            best = orbit;
+          if (!orbit.some(across) && (!best || seen(orbit) > seen(best) + 1e-9)) best = orbit;
       }
   if (!best) return null;
   const spots = [];
@@ -33700,8 +33358,8 @@ function fairSpots(g, G, items, colour, K, facing = false) {
   return spots;
 }
 const colouringMemo = remember('colouringMemo', {});
-function colouring(surface, K, opposite = false, apart = piecesApart()) {
-  const id = `${surface}|${K}|${opposite}|${apart}`;
+function colouring(surface, K, opposite = false) {
+  const id = `${surface}|${K}|${opposite}`;
   if (!SOLIDS.includes(surface)) return null; // (a solid's only: a ring's, a globe's, a rosette sphere's parts their own)
   if (id in colouringMemo) return colouringMemo[id];
   const g = leastMesh(surface),
@@ -33761,22 +33419,15 @@ function colouring(surface, K, opposite = false, apart = piecesApart()) {
           } else if (of[x] >= 0) link[root(x)] = root(y);
         }
       const pieces = new Set([...of.keys()].filter((t) => of[t] >= 0).map(root)).size,
-        across = items.every((q, i) => colour.some((c, j) => c === colour[i] && dot3(items[j], q) < -1 + 1e-9)), // (its pieces each other's through the centre: Opposite's)
-        score = apart
-          ? [byFaces, none, cut.size, across && !opposite ? 1 : 0, -pieces, -G.length, sides]
-          : [byFaces, none, cut.size, pieces, -G.length, sides];
+        score = [byFaces, none, cut.size, pieces, -G.length, sides];
       if (!best || lexicoLess(score, best.score)) best = { score, items, colour, G };
     }
   }
   if (!best) return (colouringMemo[id] = null);
-  const patch = fairSpots(g, best.G, best.items, best.colour, K),
-    facing = fairSpots(g, best.G, best.items, best.colour, K, true);
   return (colouringMemo[id] = {
     items: best.items,
     colour: best.colour,
-    pieces: apart ? -best.score[4] : best.score[3], // (its colours' pieces on the least mesh, see piecesOf)
-    patch,
-    facing, // (its spots face to face, see fairSpots: patch side by side)
+    patch: fairSpots(g, best.G, best.items, best.colour, K),
   });
 }
 // whether list a comes before list b, by its first number that differs
@@ -33858,8 +33509,8 @@ function asManyCells({ items, colour }, g) {
 }
 // the patches' spots: the colours' patch items
 const patchSpots = (surface, K) => {
-  const c = colouring(surface, K, startOpposite()); // (Doubled's: its parts' colouring, see huntParts)
-  return spotsOf(c)?.map((i) => c.items[i]) ?? [];
+  const c = colouring(surface, K);
+  return c?.patch?.map((i) => c.items[i]) ?? [];
 };
 // Each colour's part of the grid: radius r, a patch round each spot; else (r = 0) the whole grid,
 // each cell to its nearest spot. Spots: on the plane, the middles of a lattice of k blocks (or, for
@@ -33871,11 +33522,10 @@ const patchSpots = (surface, K) => {
 let sliceMemo = null;
 const wallSlices = (K, { kind, torus } = cellsPlane() ?? {}) =>
   !!kind && !torus && K > 1 && ((K !== 2 && K !== 4) || !!APERIODIC[kind] || shaped(kind)); // (in a circle or a hexagon: always; the grid shown's kind and torus, as built, else the menu's for a size to tell)
-function planeSlices(K, asked = true) {
+function planeSlices(K) {
   const { kind, W, n, xy } = cellsPlane(),
     turn = planeTurn(),
-    across = asked && K === 2 && duelAcross(), // (a Duel left and right: its cut upright, through its middle, from no corner)
-    key = `${gridKey()}|${K}|${turn}|${across}`;
+    key = `${gridKey()}|${K}|${turn}`;
   if (sliceMemo?.key === key) return sliceMemo;
   // as seen (turned, see planeTurn), from red's, its middle up and to the left (½ a slice left of straight up), clockwise;
   // in a circle or a hexagon: round its own middle, slices of one angle each (a hexagon's from a corner: on 3, 6 or 12
@@ -34242,10 +33892,10 @@ function colourUnitPlaces(g) {
   return (g.colourUnitPlaces = out);
 }
 // each colour's part: its places' open cells only (a wall's, on a surface, no one's: the plane has none, see planeGrid)
-function huntParts(r, K, opposite = startOpposite(), mixed = teamsMixed()) {
-  // (opposite: Symmetry's Opposite on a solid, see colouring; mixed: Mixed's, else each colour's own place)
+function huntParts(r, K, mixed = teamsMixed()) {
+  // (mixed: Mixed's, else each colour's own place)
   const { start } = walk.life.nbr;
-  return partPlaces(r, K, opposite, mixed).map((part) => part.filter((t) => start[t] < start[t + 1]));
+  return partPlaces(r, K, mixed).map((part) => part.filter((t) => start[t] < start[t + 1]));
 }
 // a rosette sphere's turns round its axis: its disc's (a frame's, or its mesh's disc's grid's, see figureTurns)
 const rosetteTurns = (g) => g.turns ?? figureTurns(g.disc.kind);
@@ -34254,15 +33904,13 @@ const rosetteTurns = (g) => g.turns ?? figureTurns(g.disc.kind);
 const rosetteHalves = (g, K) => !!g?.rosette && K % 2 === 0 && rosetteTurns(g) % (K / 2) === 0;
 // a rosette sphere's two colours (Duel): its two discs, each round its pole (the north's cells first, then the south's,
 // the same cells g.south on: see rosetteSphereMesh), each colour's start at its pole as on the plane at its middle
-const poleColours = (g, K) => rosetteHalved(g, K) && K === 2;
-// a rosette sphere's colours in its halves (see rosetteHalves): a Duel's unless Left / Right, its two lunes, where it turns evenly
-const rosetteHalved = (g, K) => rosetteHalves(g, K) && !(K === 2 && duelAcross() && rosetteTurns(g) % 2 === 0);
+const poleColours = (g, K) => rosetteHalves(g, K) && K === 2;
 // a rosette sphere's K parts, each cell's: its lunes, pole to pole, by its middle's longitude round its axis, each 1 / K of
 // a turn (K dividing its turns: each lune its first turned); or, in halves (see rosetteHalves), each disc's own; a cell on
 // the axis, a pole's, no one's: a disc's middle when one cell (its turns lay it on itself: on the axis, see g.middles; one
 // of several round it lies in a lune). Alike by construction, before v0.5.415 its lunes dealt as many cells each (Flower
 // 6's 5: 93 and 94 cells, alike in number only)
-const rosetteParts = (g, K, halves = rosetteHalved(g, K)) =>
+const rosetteParts = (g, K, halves = rosetteHalves(g, K)) =>
   ((g.parts ??= {})[`${K}${halves}`] ??= (() => {
     const d = halves ? K / 2 : K,
       out = new Int32Array(g.n).fill(-1),
@@ -34277,7 +33925,7 @@ const rosetteParts = (g, K, halves = rosetteHalved(g, K)) =>
   })());
 // Each figure's colours, one row a figure (see figureOf), as TEAMS.md's placements tables: fits(K, figure), whether K colours'
 // parts are alike there (TEAMS.md's rule: the figure's symmetries carry each onto another; a figure picked or shown, see
-// pickedFigure), the only judge of a count (see teamsFit); parts(K, opposite), each cell's colour (-1: no one's); centre(i, K, opposite), colour i's patch's middle cells (Seed's, a hunt's zones), else its middle
+// pickedFigure), the only judge of a count (see teamsFit); parts(K), each cell's colour (-1: no one's); centre(i, K), colour i's patch's middle cells (Seed's, a hunt's zones), else its middle
 // (see middleCells); solo: its parts asked in one colour too (a globe's caps, a rosette sphere's poles: no one's). One way to
 // place a start on every figure (see partPlaces), its figure's row read, never a branch by figure in the starts
 const FIGURE_PARTS = {
@@ -34295,13 +33943,13 @@ const FIGURE_PARTS = {
   // a walled grid in a hexagon or a disc, or of 3, 5, 6 or 7 colours: its slices round the middle (see planeSlices)
   slices: {
     fits: (K, { variant }) => wallFits(K, variant.plane),
-    parts: (K, opposite, asked = true) => planeSlices(K, asked).part,
+    parts: (K) => planeSlices(K).part,
   },
   // a walled rectangle: its blocks, cols × rows (see teamGrid)
   blocks: {
     fits: (K, { variant }) => wallFits(K, variant.plane),
-    parts: (K, opposite, asked = true) => {
-      const [cols, rows] = teamGrid(K, asked ? duelAcross() : wildCut === 1),
+    parts: (K, asked = true) => {
+      const [cols, rows] = teamGrid(K, !asked && wildCut === 1),
         F = planeFrame();
       return typedOf(Int32Array, walk.life.seed.length, (t) => F.block(t, cols, rows));
     },
@@ -34340,9 +33988,9 @@ const FIGURE_PARTS = {
   globe: {
     fits: () => true, // (each count its own, its bands all multiples of it, see globeMesh)
     centre: (i, K) => [partMiddle(i, K)], // (no frame: its lune's or hemisphere's cell nearest its middle)
-    parts: (K, opposite, asked = true) => {
+    parts: (K, asked = true) => {
       const g = walk.surface,
-        up = asked && K === 2 && !duelAcross();
+        up = asked && K === 2;
       return typedOf(Int32Array, g.n, (t) => (up ? globeHalf(g, t) : globeLune(g, t, K)));
     },
     solo: true,
@@ -34350,7 +33998,7 @@ const FIGURE_PARTS = {
   // a rosette sphere: its lunes, or its halves' (see rosetteParts)
   rosette: {
     fits: (K, { g }, asked = true) => rosetteTurns(g) % K === 0 || (asked && rosetteHalves(g, K)), // (its turns' lunes, or its two discs' each)
-    parts: (K, opposite, asked = true) => rosetteParts(walk.surface, K, asked && rosetteHalved(walk.surface, K)),
+    parts: (K, asked = true) => rosetteParts(walk.surface, K, asked && rosetteHalves(walk.surface, K)),
     solo: true,
   },
   // Boy's surface: its solid's colours that its centre keeps (Opposite's: a colour's two opposite pieces, one tile here), each
@@ -34369,15 +34017,14 @@ const FIGURE_PARTS = {
   // TEAMS.md's rule has it), the others' cells each to the nearest colour's face's middle, as near two none's
   hull: {
     fits: (K, f) => solidFits(K, f) || !!hullColourings(hullSolidOf(f.variant.surface))[K]?.some((c) => c.unlike), // (or unlike by choice: the pyramid's 5, see hullColourings)
-    parts: (K, opposite) => {
+    parts: (K) => {
       const g = walk.surface,
-        hull = hullColours(VARIANTS[walk.variant].surface, K, opposite),
+        hull = hullColours(VARIANTS[walk.variant].surface, K),
         own = hull.groups.flatMap((gr, k) => gr.map((q) => [hull.mids[q], k])),
         owner = new Map(hull.groups.flatMap((gr, k) => gr.map((q) => [q, k])));
       return typedOf(Int32Array, g.n, (t) => {
         const q = g.cellFaces[t];
         if (owner.has(q)) return owner.get(q);
-        if (opposite) return -1; // (Opposite: its two opposite faces only)
         const far = own.map(([m]) => Math.hypot(g.cen[3 * t] - m[0], g.cen[3 * t + 1] - m[1], g.cen[3 * t + 2] - m[2])),
           least = Math.min(...far),
           ks = new Set(own.flatMap(([, k], i) => (far[i] < least + 1e-9 ? [k] : [])));
@@ -34389,10 +34036,10 @@ const FIGURE_PARTS = {
   // open cells nearest each colour's spot
   solid: {
     fits: (K, f) => solidFits(K, f),
-    parts: (K, opposite) => spotColours(colouring(VARIANTS[walk.variant].surface, K, opposite), walk.surface),
-    centre: (i, K, opposite) => {
-      const col = colouring(VARIANTS[walk.variant].surface, K, opposite);
-      return spotsOf(col) ? centreCells(col.items[spotsOf(col)[i]]) : []; // (no spots alike: no patch, see fairSpots)
+    parts: (K) => spotColours(colouring(VARIANTS[walk.variant].surface, K), walk.surface),
+    centre: (i, K) => {
+      const col = colouring(VARIANTS[walk.variant].surface, K);
+      return col?.patch ? centreCells(col.items[col.patch[i]]) : []; // (no spots alike: no patch, see fairSpots)
     },
   },
 };
@@ -34446,9 +34093,9 @@ const ZONE_OF_ROW = {
 // the shape the zones of K teams take on the figure shown (see ZONE_SHAPES)
 const zoneShapeOf = (K, f = shownFigure()) => {
   const row = figureOf(K, f);
-  if (row === 'globe') return K === 2 && !duelAcross() ? 'poles' : 'lunes'; // (see FIGURE_PARTS.globe)
+  if (row === 'globe') return K === 2 ? 'poles' : 'lunes'; // (see FIGURE_PARTS.globe)
   if (row === 'hull' && hullColours(f.variant.surface, K)?.unlike) return 'custom'; // (unlike by choice, see hullColourings)
-  if (row === 'rosette') return rosetteHalved(f.g, K) ? 'poles' : 'lunes'; // (see rosetteParts)
+  if (row === 'rosette') return rosetteHalves(f.g, K) ? 'poles' : 'lunes'; // (see rosetteParts)
   if (row === 'lattice') return TORUS_CUTS[torusCutNow()][0]; // (the cut picked, see TORUS_CUTS)
   if (row !== 'sheet') return ZONE_OF_ROW[row];
   return faceRunsOn(K, f.g) ? 'runs' : torusBlocks(K, f.g)[1] === 1 ? 'stack' : 'square';
@@ -34498,8 +34145,8 @@ const figureOf = (K, { variant, g } = shownFigure()) =>
 // each colour's part (r = 0: its cells, by its figure's row, see FIGURE_PARTS; else a patch of radius r round its centre; one
 // colour, the whole figure or a patch at its middle); Mixed's, one colour's place dealt out at random; a reversible sheet's
 // one colour, Trio's second, in view (a torus's middle square, see lifeParts, patternFrame)
-function partPlaces(r, K, opposite, mixed) {
-  if (K === 1 && walk.life?.margolus && walk.surface?.torus) return [huntParts(r, 3, false, false)[1]];
+function partPlaces(r, K, mixed) {
+  if (K === 1 && walk.life?.margolus && walk.surface?.torus) return [huntParts(r, 3, false)[1]];
   if (mixed && K > 1) {
     // Mixed: one colour's place, its cells shuffled (by its seed) and dealt out in turn: each colour as many, give or take one
     const parts = Array.from({ length: K }, () => []);
@@ -34513,11 +34160,11 @@ function partPlaces(r, K, opposite, mixed) {
     n = walk.life.seed.length;
   if (!r) {
     const parts = Array.from({ length: K }, () => []),
-      own = K === 1 && !row.solo ? null : row.parts(K, opposite); // (one colour: every cell, but a solo row's)
+      own = K === 1 && !row.solo ? null : row.parts(K); // (one colour: every cell, but a solo row's)
     for (let t = 0; t < n; t++) parts[own ? own[t] : 0]?.push(t);
     return parts;
   }
-  if (row.centre && K > 1) return Array.from({ length: K }, (_, i) => lifePatch(r, row.centre(i, K, opposite)));
+  if (row.centre && K > 1) return Array.from({ length: K }, (_, i) => lifePatch(r, row.centre(i, K)));
   if (K === 1) return [lifePatch(r)];
   // (a rule whose colours meet only when they start side by side: on the plane's blocks, patches touching round the middle)
   if ((row === FIGURE_PARTS.lattice || row === FIGURE_PARTS.blocks) && NEAR_RULES.includes(walk.life.ruleText)) {
@@ -34539,30 +34186,18 @@ function partPlaces(r, K, opposite, mixed) {
 // patches that lie apart: each its own cells, none without
 const patchesApart = (parts) =>
   parts.every((p) => p.length) && new Set(parts.flat()).size === parts.reduce((sum, p) => sum + p.length, 0);
-// Seed laid at all on the grid shown, at its least radius, 1 (its tile's: its radius the one picked, the widest that fits taken
-// as it is clicked, see pickZone; never shrunk as a grid goes by, its tile judged the same however the grid was reached)
-const seedFits = () => patchesApart(huntParts(1, lifeParts(), undefined, teamsMixed('seed')));
-const zoneParts = (zone, K) =>
-  zone === 'wild'
-    ? (wildParts(K) ?? [])
-    : zone === 'full' && soupOnFaces()
-      ? faceParts(K)
-      : huntParts(zoneRadius(zone), K, undefined, teamsMixed(zone)); // (Opposite's parts as its soups', see huntParts)
-// The zone: each colour's part (see huntParts). Through a solid's centre (Doubled) it defines the start: the
-// zone and all its copies, of which only the first of each cell's copies is chosen, the others copied
-// from it (in colours, a copy takes the colour of the part it falls in). Returns the cells chosen [cell,
-// colour], the copies [cell, cell copied, colour], the cells of a colour, how dense the random starts
-// are, and how many starts when few enough to try them all.
-// Formula: a number, a fraction p/q (q from 2 to 999, p under it, in its lowest terms: 303,791) or a root √n (n from 2 to
-// 9,999, no square: 9,900),
-// the hunt trying each once (see nthNumber), a click drawing one; its digits laid as Digits lays a number's (in the rule's base, its whole part's first, a digit a
-// cell in turn, see digitsOn), its copy through a solid's centre too (Doubled); in colours each cell alive (a digit not 0) in its part's colour, as Wild.
-// The number its link's (pop=formula.16/9, formula.sqrt(7)) and its result's
+const zoneParts = (zone, K) => (zone === 'wild' ? (wildParts(K) ?? []) : huntParts(zoneRadius(zone), K)); // (Wild's parts, Seed's patches)
+// The zone: each colour's part (see huntParts). Returns the cells chosen [cell, colour], the cells of a colour, how dense the
+// random starts are, and how many starts when few enough to try them all.
+// Digits' hunt: a number, a fraction p/q (q from 2 to 999, p under it, in its lowest terms: 303,791) or a root √n (n from 2
+// to 9,999, no square: 9,900), the hunt trying each once (see nthNumber); its digits laid as Digits lays a number's (in base
+// 2, a digit a cell in turn, see digitsOn); in colours each cell alive (a digit not 0) in its part's colour. A result played:
+// the Number's
 // a start's live cells painted, each its colour (own: its part's, or Mixed's at random); the dead ones dead
 const paintOwn = (seed, own) => {
   for (let t = 0; t < seed.length; t++) seed[t] = seed[t] ? own[t] : 0;
 };
-const mixSeed = () => (plane.start === 'digits' || hunt.zone === 'numbers' ? 7 : plane.seed + 7); // (Mixed's colours: a soup's from its seed; a number's fixed, its link with none)
+const mixSeed = () => (plane.start === 'digits' ? 7 : plane.seed + 7); // (Mixed's colours: a soup's from its seed; a number's fixed, its link with none)
 const huntOwn = () => {
   const K = lifeParts(),
     own = new Uint8Array(walk.life.seed.length);
@@ -34579,17 +34214,12 @@ const nthNumber = (k) => {
   const j = (k * 104729) % DRAWN;
   return j < DRAWN_FRACTIONS.length ? DRAWN_FRACTIONS[j] : DRAWN_ROOTS[j - DRAWN_FRACTIONS.length];
 }; // (104,729, a prime not dividing DRAWN: every k under it a j of its own)
-const drawNumber = (random) => nthNumber(Math.floor(random() * DRAWN));
-const NUMBER_DRAWN = /^(\d+)\/(\d+)$|^sqrt\((\d+)\)$/; // (p/q, sqrt(n): a link's)
 const NUMBER_START_BASE = 2; // (a Life start's number, Digits' or Formula's, laid in base 2: alive or dead, a colour each its part's)
 function numberSeed(x, own) {
   const n = walk.life.seed.length,
     seed = new Uint8Array(n);
   digitsOn(seed, exactDigits(x, NUMBER_START_BASE, n));
-  const sym = startSymmetry();
-  if (sym !== 'none') for (let t = 0; t < n; t++) if (firstCopy(t, sym) !== t) seed[t] = 0; // (its first copies only, the others theirs, as Wild's soup: see symmetricStart)
   if (lifeParts() > 1) paintOwn(seed, own);
-  symmetricStart(seed);
   seed.number = x;
   return seed;
 }
@@ -34598,12 +34228,10 @@ function huntPlan(zone = startZone()) {
     r = zoneRadius(zone),
     cellsIn = new Set(),
     mine = new Map(); // mine: each cell's colour; K: the start's teams (Newcomer's none, see lifeParts)
-  if (zone === 'custom') return { cells: [], copies: [], perColour: 0, density: 0, all: 0 };
   if (zone === 'numbers') {
     const own = huntOwn();
     return {
       cells: [],
-      copies: [],
       nth: (k) => numberSeed(nthNumber(k), own),
       perColour: 0,
       density: 0,
@@ -34611,14 +34239,13 @@ function huntPlan(zone = startZone()) {
       space: [DRAWN, 1],
     };
   } // (its starts: p/q, √n, each once)
-  if (patternsZone(zone) || isIcon(zone)) {
+  if (zone === 'patterns' || isIcon(zone)) {
     // (patterns, icons: their choices, one a colour)
-    const choices = isIcon(zone) ? iconChoices(iconSize(zone), iconSet(zone)) : patternChoices(zone === 'patterns'),
+    const choices = isIcon(zone) ? iconChoices(iconSize(zone), iconSet(zone)) : patternChoices(true),
       count = choices.reduce((m, c) => m * c.length, 1);
     const space = choices.every((c) => c.length === choices[0].length) ? [choices[0].length, K] : [count, 1]; // (its starts: a choice a colour)
     return {
       cells: [],
-      copies: [],
       choices,
       perColour: choices[0].length,
       density: 0,
@@ -34632,27 +34259,14 @@ function huntPlan(zone = startZone()) {
       if (!mine.has(t)) mine.set(t, i + 1);
     }
   });
-  const cells = [],
-    copies = [];
-  const sym = startSymmetry();
-  if (sym !== 'none') {
-    for (const t of [...cellsIn]) for (const c of startCopies(t, sym)) cellsIn.add(c);
-    const partOf = new Map(); // a copy outside the patches: its part's colour
-    huntParts(0, K).forEach((p, i) => p.forEach((t) => partOf.set(t, i + 1)));
-    const colourOf = (t) => mine.get(t) ?? partOf.get(t);
-    for (const t of cellsIn) {
-      const first = firstCopy(t, sym);
-      if (first === t) cells.push([t, colourOf(t)]);
-      else copies.push([t, first, colourOf(t)]);
-    }
-  } else for (const t of cellsIn) cells.push([t, mine.get(t)]);
-  const count = K === 1 && r ? 2 ** cells.length : Infinity,
+  const cells = [...cellsIn].map((t) => [t, mine.get(t)]),
+    count = K === 1 && r ? 2 ** cells.length : Infinity,
     space = [2, cells.length]; // (its starts: each cell dead or alive)
-  return { cells, copies, perColour: Math.round(cellsIn.size / K), all: count <= 20000 ? count : 0, space };
+  return { cells, perColour: Math.round(cellsIn.size / K), all: count <= 20000 ? count : 0, space };
 }
-// the zone a start lays its random cells by (see huntPlan): Hunt's picked, else its own tab's (Seed, Icons' picture)
-const startZone = () => (plane.start === 'random' ? hunt.zone : plane.start === 'icons' ? plane.icon : plane.start);
-const HUNTED_STARTS = ['random', 'seed', 'icons', 'wild', 'patterns']; // (the starts drawn at random: the hunt's, see huntPlan)
+// the zone a start lays its random cells by (see huntPlan): its tab's (Seed, Icons' picture, Wild, Patterns), Digits' numbers
+const startZone = () => (plane.start === 'icons' ? plane.icon : plane.start === 'digits' ? 'numbers' : plane.start);
+const HUNTED_STARTS = ['seed', 'icons', 'wild', 'patterns', 'digits']; // (the starts drawn at random, Digits' numbers: the hunt's, see huntPlan)
 const huntOn = () =>
   !!walk.life &&
   playsLife(tabVariant()) && // (a rule played: Explore's cells coloured once, no hunt)
@@ -34663,19 +34277,19 @@ const huntOn = () =>
 function huntFits() {
   const K = lifeParts(),
     laid = `${gridKey()}|${K}|${walk.life.ruleText}|${placementKey()}`, // (its parts' places too: where a picture or a pattern is laid)
-    key = `${laid}|${lifeParts() === 1 ? hunt.goal : teamsMixed('full')}|${plane.seedRadius}`; // (Seed's radius; Mixed as it counts in the soups' zones: their places)
+    key = `${laid}|${lifeParts() === 1 ? hunt.goal : teamsMixed()}|${plane.seedRadius}`; // (Seed's radius; Mixed as it counts in Seed: its places)
   if (hunt.laidKey !== laid) {
     hunt.laidKey = laid;
     hunt.laid = {};
-  } // (Patterns, Anywhere: whether some fit, once a grid, its colours and rule)
+  } // (Patterns: whether some fit, once a grid, its colours and rule)
   if (hunt.fitKey === key) return hunt.fits;
   // (its key kept once its fits are made: before v0.3.98 kept first, a throw on the way left them none for every call after, the page
   // stuck: the globe in Nonet)
   hunt.fits = Object.fromEntries(
-    Object.keys(HUNT_ZONES).map((zone) => [
+    Object.keys(ZONE_NAMES).map((zone) => [
       zone,
-      patternsZone(zone) ? (hunt.laid[zone] ??= zoneFits(zone, K)) : zoneFits(zone, K),
-    ]), // (Patterns, Anywhere: once a grid, its colours, rule and places)
+      zone === 'patterns' ? (hunt.laid[zone] ??= zoneFits(zone, K)) : zoneFits(zone, K),
+    ]), // (Patterns: once a grid, its colours, rule and places)
   );
   hunt.fitKey = key;
   return hunt.fits;
@@ -34683,41 +34297,17 @@ function huntFits() {
 // whether a zone's start is laid whole on the figure shown, its K colours each at its place (placeNow)
 function zoneFits(zone, K) {
   if (frameless(walk.surface) && isIcon(zone)) return false; // (a globe, Boy's surface: no frame to lay a picture on, see patternPlace; its patterns from a tile's heading, see headingHere; its patches round its parts' middles, see partMiddle)
-  if (patternsZone(zone)) return patternsOn() && laidChoices(zone === 'patterns', true).every((c) => c.length > 0); // (whether some, not them all)
+  if (zone === 'patterns') return patternsOn() && laidChoices(true, true).every((c) => c.length > 0); // (whether some, not them all)
   if (isIcon(zone)) return iconFits(iconSize(zone), iconSet(zone).P);
-  if (zone === 'full' && hullColours(VARIANTS[walk.variant].surface, K)) {
-    const p = huntParts(0, K, false, teamsMixed(zone)),
-      unlike = hullColours(VARIANTS[walk.variant].surface, K).unlike; // (unlike by choice, see hullColourings)
-    return !peakHunt() && (unlike || p.every((x) => x.length === p[0].length));
-  } // (a hull solid's Wild: its parts alike, else greyed)
-  if (!zoneRadius(zone)) return !peakHunt(); // (the whole grid: no peak to look for, a soup full already)
   return patchesApart(zoneParts(zone, K)); // (each its own cells, none without: a face for each colour)
-}
-// The judge of a start's place: whether its zone is laid whole there, the place judged as if picked (placeNow gives it
-// meanwhile); on the figure shown (a place's whyNot asks it of the setup shown only, see startPlace), each answer kept a grid
-let placeJudged = null,
-  placeFits = { grid: null };
-function fitsAtPlace(zone, k) {
-  placeJudged = k;
-  try {
-    if (placeFits.grid !== gridKey()) placeFits = { grid: gridKey() };
-    const key = `${lifeParts()}|${walk.life.ruleText}|${placementKey()}|${zone}`;
-    return (placeFits[key] ??= zoneFits(zone, lifeParts()));
-  } finally {
-    placeJudged = null;
-  }
 }
 // when a zone is greyed (as huntFits finds it), its tooltip's words
 const zoneGreyed = (zone) =>
   isIcon(zone)
     ? 'It cannot fit here.'
-    : patternsZone(zone)
+    : zone === 'patterns'
       ? 'The rule has no patterns, or they cannot fit.'
-      : zone === 'full'
-        ? "Not when hunting the highest peak (the soup is full already), nor on a solid of squares and triangles whose colours' parts differ."
-        : zone === 'numbers'
-          ? 'Not when hunting the highest peak or all reached (the grid is full already: a digit on each cell).'
-          : "Not where its patch cannot fit each colour's part, nor on a globe (its soup only, for now).";
+      : "Not where its patch cannot fit each colour's part, nor on a globe (its soup only, for now).";
 // blocks: the search for its return, whatever the start (see searchBack)
 function renderBack() {
   const L = walk.life;
@@ -34762,9 +34352,8 @@ function renderSeed() {
 function renderHunt() {
   huntAt(hunt, lifeHuntKey(), HUNT_FRESH, stopHunt);
   renderBack();
-  $('huntZones').hidden = !huntOn() || plane.start !== 'random';
-  $('huntRow').hidden = !huntOn() || !!walk.life.margolus; // (blocks: their zones' starts only, no hunt of their own)
-  if (!huntOn()) return; // (the zones drawn wherever they show, Rewind's too: its hunt hidden only)
+  $('huntRow').hidden = !huntOn() || !!walk.life.margolus; // (blocks: their starts only, no hunt of their own)
+  if ($('huntRow').hidden) return;
 
   const K = lifeParts(),
     { perColour, all } = huntPlan(),
@@ -34788,74 +34377,47 @@ function renderHunt() {
       enabledBy: 'lifeTeams',
     });
   } // (a battle's in teams)
-  renderPartTabs();
-  const fits = huntFits();
-  for (const b of $('huntZones').querySelectorAll(':scope > button')) {
-    b.dataset.choice = `zone:${b.dataset.zone}`; // (its choice's key, see choicesAt)
-    setTile(b, {
-      on: b.dataset.zone === hunt.zone,
-      again: true,
-      at: walk.variant,
-      judgedAt: walk.variant,
-      greyed: busy ? 'Not while a hunt runs.' : '',
-      whyNot: ({ w: v }) =>
-        v === walk.variant && (b.dataset.zone === 'seed' ? seedFits() : fits[b.dataset.zone])
-          ? ''
-          : zoneGreyed(b.dataset.zone),
-    }); // (its room known on the grid built only: another variant's, not judged)  // (picked: a click draws another start)
-    if (b.dataset.zone === 'custom') b.hidden = hunt.zone !== 'custom';
-  }
   // one line under the button: what the zone has put on the grid, and (Life) what a hunt will try; how far it got while it
   // runs, what it found after
   const L = walk.life,
-    life = !L.margolus,
     d = plane.density,
     z = startZone(),
     N = iconSize(z),
     r = zoneRadius(z),
     names = plane.icons.slice(0, K).map(iconSet(z).label).join(', ');
-  const shown =
-    z === 'custom'
-      ? `A start ${life ? 'found by a hunt, ' : ''}from a link (${formatNumber(L.seedAlive)} cells)`
-      : N
-        ? K === 1
-          ? `${iconSet(z).word[0].toUpperCase()}${iconSet(z).word.slice(1)} ${names}, ${N} cells wide`
-          : `${iconSet(z).word[0].toUpperCase()}${iconSet(z).word.slice(1)}s ${names}, ${N} cells wide, one a colour`
-        : z === 'anywhere'
-          ? `${K === 1 ? 'A pattern' : 'Patterns'} of the rule, anywhere${K > 1 ? ', one a colour' : ''} (${formatNumber(perColour)} ways and places)`
-          : z === 'patterns'
-            ? `${K === 1 ? 'A pattern of the rule, in the middle' : "Patterns of the rule, each at its colour's spot"} (${formatNumber(perColour)} of them)`
-            : r
-              ? `Random cells within ${r} step${r > 1 ? 's' : ''} of ${K === 1 ? 'the middle' : "each colour's spot"}, ${d} % of ${formatNumber(perColour)}${K > 1 ? ' each' : ''}`
-              : z === 'full' && soupOnFaces()
-                ? `Random cells on each colour's face, ${d} % of ${formatNumber(perColour)} each`
-                : z === 'numbers'
-                  ? `The binary digits of ${plane.number}, a digit a cell${K > 1 ? (teamsMixed() ? ', each live cell a colour at random' : ', each colour in its part') : ''}`
-                  : K === 1
-                    ? `A random soup, ${d} % alive`
-                    : `Each colour a soup of its part, ${d} % alive`;
-  const tried =
-    N || z === 'emoji'
-      ? 'pictures'
-      : patternsZone(z)
-        ? 'anywhere'
+  const shown = N
+    ? K === 1
+      ? `${capitalised(iconSet(z).word)} ${names}, ${N} cells wide`
+      : `${capitalised(iconSet(z).word)}s ${names}, ${N} cells wide, one a colour`
+    : z === 'patterns'
+      ? `${K === 1 ? 'A pattern of the rule, in the middle' : "Patterns of the rule, each at its colour's spot"} (${formatNumber(perColour)} of them)`
+      : r
+        ? `Random cells within ${r} step${r > 1 ? 's' : ''} of ${K === 1 ? 'the middle' : "each colour's spot"}, ${d} % of ${formatNumber(perColour)}${K > 1 ? ' each' : ''}`
         : z === 'numbers'
-          ? 'numbers'
-          : z === 'full' || z === 'wild'
-            ? 'soups'
-            : 'starts';
-  const hunts =
-    z === 'custom'
-      ? 'A start found by a hunt, from a link: pick a zone to hunt in'
-      : `${all ? `All its ${formatNumber(all)} ${tried} tried, each once, then done` : `On and on until stopped: ${tried} at random one in 3, the others tweaks of the best`}; a click on one found plays it`;
-  const zone = shown;
+          ? `The number's binary digits, a digit a cell${K > 1 ? (teamsMixed() ? ', each live cell a colour at random' : ', each colour in its part') : ''}`
+          : K === 1
+            ? `A random soup, ${d} % alive`
+            : `Each colour a soup of its part, ${d} % alive`;
+  const tried = N
+    ? 'pictures'
+    : z === 'patterns'
+      ? 'patterns'
+      : z === 'numbers'
+        ? 'numbers'
+        : z === 'wild'
+          ? 'soups'
+          : 'starts';
+  const hunts = `${all ? `All its ${formatNumber(all)} ${tried} tried, each once, then done` : `On and on until stopped: ${tried} at random one in 3, the others tweaks of the best`}; a click on one found plays it`;
   $('huntBtn').innerHTML = busy ? `${icon('stop')} Stop hunt and play` : `${icon('search')} ${capitalised(what)}`;
   setTile($('huntBtn'), {
     whyNot: busy
       ? null
-      : ({ zone = startZone() }) => (zone === 'custom' ? 'A start from a link: pick a zone to hunt in first.' : ''),
-  }); // (by the setup's zone: a click on it lights the zones that allow it, see enablersFor; running, Stop, never greyed)
-  $('huntBtn').title = `${hunts}\n${zone}`;
+      : ({ start = plane.start }) =>
+          peakHunt() && (start === 'wild' || start === 'digits')
+            ? 'Not from Wild nor Digits: the grid is full already, no peak to look for.'
+            : '',
+  }); // (by the setup's start: a click on it lights the starts that allow it, see enablersFor; running, Stop, never greyed)
+  $('huntBtn').title = `${hunts}\n${shown}`;
   $('huntBtn').dataset.limits =
     `Each start played up to ${formatNumber(HUNT_GENERATIONS[K === 1 ? 0 : 1])} gens${K === 1 ? '' : ' (a battle)'}` +
     `${z === 'numbers' ? `\nNumbers: the fractions p/q, q up to 999, and the roots √n, n up to 9,999 (${formatNumber(DRAWN)})` : ''}\nThe 8 best kept`;
@@ -34916,12 +34478,10 @@ function playHuntResult(r) {
     return;
   }
   if (r.number) {
-    plane.number = r.number;
-    layZone();
-    renderHunt();
+    pickFormula(r.number);
     return;
-  } // (Formula: its number, the link's: formula.16/9)
-  // (icons: by their names, pop=icon24.star.heart; an emoji's, pop=emoji.🙂)
+  } // (Digits: its number, the Number's)
+  // (icons: by their names, pop=icon24.star.heart)
   setLifeSeed(Object.assign(r.seed, { names: r.names }), walk.life.colours === 1 ? 'hunt' : 'battle'); // (Patterns: its patterns' names, its title's)
   renderHunt();
 }
@@ -34930,16 +34490,13 @@ function stopHunt() {
   hunt.run = null;
   renderHunt();
 }
-// a zone picked: one random start in it at once (the whole grid alone: the soup)
-// a random start in the zone (hunt.zone): patterns, one of each colour's; a radius, its patches half
-// alive; null for the whole grid (its soup, see startColours)
+// a random start in the start's zone: its pictures, one a colour; its patterns, one of each colour's; its patches, as dense as
+// drawn
 function zoneSeed(zone = startZone()) {
   if (isIcon(zone)) return iconCells(iconSize(zone), iconSet(zone));
-  if (zone === 'numbers') return numberSeed(plane.number, huntOwn()); // (its number: drawn by pickZone, a link's, a result's)
-  if (!zoneRadius(zone) && !patternsZone(zone)) return null; // (Found: the link's, once)
   const next = seededRandom(plane.seed),
     random = () => next() / 4294967296; // (as dense as plane.density, drawn from plane.seed: a link's pop=bloom.30.7 the same start again)
-  const { cells, copies, choices } = huntPlan(zone),
+  const { cells, choices } = huntPlan(zone),
     seed = new Uint8Array(walk.life.seed.length),
     d = plane.density / 100;
   if (choices) laidPicks(choices, seed);
@@ -34950,12 +34507,11 @@ function zoneSeed(zone = startZone()) {
       d,
       random,
     ).forEach((part, i) => part.forEach((t) => (seed[t] = colours[i])));
-    for (const [t, first, k] of copies) if (seed[first]) seed[t] = k;
   }
   return seed;
 }
 // each colour's pattern laid on seed, its pick (plane.picks: the link's, a menu's, else drawn now and kept: the link's from
-// then), from its choices (Start's Patterns, Hunt's Patterns and Anywhere)
+// then), from its choices (Start's Patterns, its hunt's)
 function laidPicks(choices, seed) {
   const picks = choices.map((list, i) => {
     const c = plane.picks?.[i] === undefined ? -1 : choiceOfWord(list, plane.picks[i]);
@@ -35038,7 +34594,7 @@ function wildParts(K) {
           ? null
           : K === 1
             ? new Uint8Array(g.n)
-            : row.parts(K, false, false);
+            : row.parts(K, false);
     known[key] = Array.from({ length: K }, () => []);
     for (let t = 0; t < g.n; t++) known[key][colours ? colours[t] : parts[g.cellFaces[t]]]?.push(t); // ('.' or -1, no one's)
   }
@@ -35048,21 +34604,7 @@ function wildParts(K) {
 function layZone() {
   const seed = new Uint8Array(walk.life.seed.length);
   startColours(seed);
-  setLifeSeed(seed, { zone: hunt.zone });
-}
-function pickZone(zone) {
-  hunt.zone = zone;
-  if (zone === 'seed' && !huntFits().seed) seedThatFits(plane.seedRadius); // (the widest radius up to the one picked that fits)
-  renderTeams(); // (Mixed: greyed or not in it)
-  plane.density = Math.round(100 * density()); // a new start each time, as dense as drawn (in whole percents), from a new seed
-  plane.seed = 1 + Math.floor(Math.random() * 999999999);
-  plane.picks = null; // (Patterns, Anywhere: drawn again as laid, see zoneSeed)
-  plane.number = drawNumber(Math.random); // (Formula: a number at random)
-  plane.icons = Array.from({ length: lifeParts() }, () => Math.floor(Math.random() * iconSet(hunt.zone).count())); // (an Icon or Punk zone: one at random a colour, as the hunt draws them)
-  if (zone === 'full')
-    lifeReseed(); // the whole grid: a soup, in colours each in its part
-  else layZone();
-  renderHunt();
+  setLifeSeed(seed, { zone: startZone() });
 }
 function huntClick() {
   if (hunt.run) {
@@ -35219,7 +34761,7 @@ function patternPlace(i, K) {
   if (cellsPlane()) return { on: 'plane' };
   if (g.torus) return { on: 'sheet' };
   if (frameless(g)) return null; // (a globe, Boy's surface: no frame to lay a pattern on, nor a middle; not the cube's last branch)
-  const hull = hullColours(surface, K, startOpposite()),
+  const hull = hullColours(surface, K),
     squares = (g.uncut ?? g).squareFaces?.length ?? 0; // (a hull solid's colour: its first face, see hullColourings; a cut's, its solid's)
   if (hull) {
     const f = hull.groups[i][0];
@@ -35399,7 +34941,7 @@ function patternFrame(i, K, place = patternPlace(i, K)) {
   if (place.on === 'plane') {
     const flat = cellsPlane(),
       { W, n, xy, at, torus } = flat,
-      disc = rosetteHalved(g, K) && i >= K / 2 ? g.south : 0; // (disc: its first cell, a south colour's its half's, see rosetteHalved)
+      disc = rosetteHalves(g, K) && i >= K / 2 ? g.south : 0; // (disc: its first cell, a south colour's its half's, see rosetteHalves)
     const mid = (u) => cellMiddle(kind, ...xy(u)),
       box = () => {
         // (its cells' middles' box's middle, once a grid: walk.plane a new one each)
@@ -36976,7 +36518,7 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
     step = (2 * Math.PI) / n;
   // Patterns (not centred): all of them, the middle's and those off it, every way the figure turns them, each copy whole in its
   // colour's part
-  const parts = !centred ? huntParts(0, K, undefined, false).map((p) => new Set(p)) : null,
+  const parts = !centred ? huntParts(0, K, false).map((p) => new Set(p)) : null,
     inPart = (cs, i) => !parts || cs.every((t, j) => j % 2 || parts[i].has(t));
   for (const [, , , name, cells] of figs) {
     const own = D.way(cells);
@@ -37086,7 +36628,7 @@ function laidChoices(centred, any = false) {
   // there) and its cells all on cells of that part; few enough moves (PATTERNS_ALL at most, as a hunt tries them all), those
   // kept; more (a big grid), every move, laid when drawn (a lazy list, null where it does not fit: see drawChoice)
   if (!centred)
-    return huntParts(0, K, undefined, false).map((part, i) => {
+    return huntParts(0, K, false).map((part, i) => {
       const here = new Set(part),
         laid = shapes.map((cells) => [cells, cells.name]),
         frames = new Map();
@@ -37294,8 +36836,8 @@ function setLifeSeed(seed, how) {
   const L = walk.life;
   if (how) forgetDrawing(); // another start: no Undo (the Start's own again, an edit's: its history kept, as the plane's)
   L.seed.set(seed);
-  const picked = seed.pick && patternsZone(startZone()); // (a hunt's Patterns or Anywhere start: its patterns, its link's)
-  if (picked) plane.picks = seed.pick.map((c, i) => choiceWord(patternChoices(startZone() === 'patterns')[i], c));
+  const picked = seed.pick && startZone() === 'patterns'; // (a hunt's Patterns start: its patterns, its link's)
+  if (picked) plane.picks = seed.pick.map((c, i) => choiceWord(patternChoices(true)[i], c));
   countSeed(L);
   championCode = how && !how.zone && !picked ? encodeCells(L.seed, L.colours + 1) : null; // a hunt's, a battle's, a saved start, in its shortest form (a zone's or the grid's own, its patterns too: its pop says it, see getSetup)
   lifeStart = how;
@@ -37396,29 +36938,14 @@ function decodeCells(code, n) {
 }
 
 /* ---- 10.2 The setup object ---------------------------------------------------------------- */
-// a random start's word in a link: random (the soup), or its zone's (seed3, patterns), with its density
-// and seed (pop=bloom.30.7); a zone from a link's word, else none
-const wordOfZone = (z) =>
-  z === 'seed' ? `seed${plane.seedRadius}` : (HUNT_ZONES[z][2] ?? HUNT_ZONES[z][1].toLowerCase().replace(/ /g, '')); // a zone's word in a link: its own, else its name's (Icon 24: icon24; Seed's with its radius, seed3)
-const zoneWord = () =>
-  lifeStart?.zone && HUNT_ZONES[lifeStart.zone] && lifeStart.zone !== 'full' ? wordOfZone(lifeStart.zone) : 'random';
-// a zone's start in a link: its word, its density and seed (pop=bloom.30.7); an Icon zone's, its icons' names (pop=icon24.star.heart;
-// a Punk zone's, their numbers: pop=punk24.7804)
-// a start's patterns in a link, each colour's: its word, then their names (pop=patterns.Glider.R-pentomino:2)
+// a zone's word in a link: its name's (Icon 24: icon24), Seed's with its radius (seed3); a zone from a link's word, else none
+const wordOfZone = (z) => (z === 'seed' ? `seed${plane.seedRadius}` : ZONE_NAMES[z].toLowerCase().replace(/ /g, ''));
+const zoneOfWord = (w) =>
+  /^seed[1-8]$/.test(w) ? 'seed' : Object.keys(ZONE_NAMES).find((z) => z !== 'seed' && wordOfZone(z) === w);
+// a start's pictures or patterns in a link, each colour's: its word, then their names (pop=icon24.star.heart, a punk's its
+// number's: pop=punk24.7804; pop=patterns.Glider.R-pentomino:2)
 const picksPop = (word) => `${word}.${plane.picks.join('.')}`;
 const iconsPop = (zone) => `${wordOfZone(zone)}.${plane.icons.map((i) => iconSet(zone).name(i)).join('.')}`;
-const zonePop = () =>
-  patternsZone(hunt.zone) && plane.picks
-    ? picksPop(wordOfZone(hunt.zone)) // (Patterns, Anywhere: its patterns, a hunt's too)
-    : isIcon(lifeStart?.zone ?? '')
-      ? iconsPop(lifeStart.zone) // (the icons laid, see iconCells: never the game's colours counted, another variant's while one is built)
-      : lifeStart?.zone === 'numbers'
-        ? `${zoneWord()}.${plane.number}`
-        : `${zoneWord()}.${plane.density}.${plane.seed}`; // (Formula: its number, formula.16/9)
-const zoneOfWord = (w) =>
-  /^seed[1-8]$/.test(w)
-    ? 'seed'
-    : Object.keys(HUNT_ZONES).find((z) => z !== 'full' && z !== 'custom' && z !== 'seed' && wordOfZone(z) === w);
 // The version a setup was made with (v=0.2.0, last in its link, kept in the Gallery and its files): a link's or a saved
 // one's, kept in the link while the setup in view is that one still, so that a link that fails says where it was made
 // (git log --grep "(v0.2.0)", its bundle, tools/at.sh 0.2.0); changed, the version now. Not read otherwise (no old links
@@ -37491,17 +37018,15 @@ function getSetup() {
     Object.assign(
       s,
       popWords(
-        plane.start === 'random'
-          ? zonePop()
-          : plane.start === 'text'
-            ? `text.${plane.text}`
-            : plane.start === 'icons'
-              ? iconsPop(plane.icon)
-              : plane.start === 'patterns' && plane.picks
-                ? picksPop('patterns')
-                : plane.start === 'wild' || plane.start === 'seed'
-                  ? `${plane.start === 'seed' ? wordOfZone('seed') : 'wild'}.${plane.density}.${plane.seed}`
-                  : plane.start,
+        plane.start === 'text'
+          ? `text.${plane.text}`
+          : plane.start === 'icons'
+            ? iconsPop(plane.icon)
+            : plane.start === 'patterns' && plane.picks
+              ? picksPop('patterns')
+              : plane.start === 'wild' || plane.start === 'seed'
+                ? `${plane.start === 'seed' ? wordOfZone('seed') : 'wild'}.${plane.density}.${plane.seed}`
+                : plane.start,
       ),
     ); // its start (a surface's no Draw)
   if (life && !variant.loops && plane.start === 'text') s.popFont = plane.font; // (its font)
@@ -37596,10 +37121,7 @@ function applySetup(s) {
     else startFromSetup(s); // (a surface's)
     lifeTeams = Number(readSetting(s, 'teams', (t) => Number(t) >= 1));
     teamsMix = Number(readSetting(s, 'popMixed')) === 1;
-    duelCut = Number(readSetting(s, 'duelCut')) === 1 ? 1 : 0;
-    teamsApart = Number(readSetting(s, 'teamsApart')) === 1 ? 1 : 0;
     torusCut = Number(readSetting(s, 'torusCut', (c) => TORUS_CUTS[Number(c)]));
-    startPlace = Number(readSetting(s, 'startPlace', (p) => START_PLACES[Number(p)]));
     newcomer = Number(readSetting(s, 'popNewcomer')) === 1;
     wildCut = Number(readSetting(s, 'popWildCut')) === 1 ? 1 : 0;
     if (s.playRule) {
@@ -37628,8 +37150,7 @@ function applySetup(s) {
   return true;
 }
 
-// Called when a walk has just been built: restore a loaded setup's champion, or place the chosen
-// hunt zone's start, then write the link
+// Called when a walk has just been built: restore a loaded setup's champion, then write the link
 function applyPendingView() {
   if (!$('numberPreview').hidden) {
     if ($('copyNumber').hidden) closeNumber();
@@ -37639,9 +37160,8 @@ function applyPendingView() {
   pendingChampion = null;
   const cells = championCells && walk.life ? decodeCells(championCells, walk.life.seed.length) : null;
   if (cells) {
-    // a start from a link: Custom in the hunt's zones
+    // a start from a link: its cells (Found)
     setLifeSeed(cells, 'saved');
-    hunt.zone = 'custom';
     renderHunt();
   } else if (championCells && walk.life)
     $('status').textContent = "This link's start (ch=) cannot be read: an old one; the start shown is the hunt's";
@@ -37650,7 +37170,7 @@ function applyPendingView() {
     seekTo(pendingAt);
     pendingAt = null;
   } // (a link's step shown: a walk's reached from its start, framed as it is there, as Begin does; not back from its end, its whole frame kept)
-  syncLink(); // with the start a setup's champion or hunt zone gave
+  syncLink(); // with the start a setup's champion gave
   builtWaiters.splice(0).forEach((ok) => ok()); // (whoever waits on it: see whenBuilt)
 }
 // a walk or a grid built, all of it shown (applyPendingView): what waits on it (the Gallery's thumbnails refreshed)
@@ -37920,13 +37440,8 @@ const readsNumber = (s) => {
   const m = VARIANTS[setupVariant(s)];
   return m.life ? popOf(s) === 'digits' : m.worm || ANTS[setupVariant(s)] ? ruleWords(s).byDigits : true;
 };
-// the base its start reads digits in, any: its number's, a Formula start's own number's (numberSeed), else none (0)
-const readBaseOf = (s) =>
-  readsNumber(s)
-    ? numberBaseOf(s)
-    : VARIANTS[setupVariant(s)].life && zoneOfWord(String(popOf(s)).split('.')[0]) === 'numbers'
-      ? NUMBER_START_BASE
-      : 0;
+// the base its start reads digits in, any: its number's, else none (0)
+const readBaseOf = (s) => (readsNumber(s) ? numberBaseOf(s) : 0);
 // a setup saved: its name its title's, one of its own in the list (a row is deleted by its name, see uniqueName)
 const savedOf = (setup, list) => {
   const x = { setup: { ...setup, numberBase: undefined }, saved: new Date().toISOString() }; // (Bases' base not saved: one card a number, opened on its default, All)
@@ -45197,17 +44712,11 @@ for (const [id, k] of [
   });
 }
 
-// Life's starts, one choice: a tab group of tiles, its pictures over its names (Hunt's and Random's, see renderPlaneRow)
+// Life's starts, one choice: a tab group of tiles, its pictures over its names (see renderPlaneRow)
 const START_TABS = [
   ['cell', 'zone1', 'One cell', 'One live cell in the middle of the first row'],
   ['two', 'twoCells', 'Two cells', 'Two live cells on the first row, half its width apart: their triangles meet'],
   ['half', 'halfRow', 'Half', 'The left half of the first row alive, the right half dead: one frontier'],
-  [
-    'random',
-    'search',
-    'Hunt',
-    'A soup to start, its cells drawn by chance, or a search among soups (its goal below); in a reversible rule, zones drawn by chance',
-  ],
   [
     'wild',
     'zoneAll',
@@ -45449,61 +44958,16 @@ $('huntGoals').replaceChildren(
   ),
 );
 $('animBar').addEventListener('mouseenter', () => requestAnimationFrame(drawActivity)); // the card opened: its curve  // turned on: it plays at once
-// a zone's tile, its picture, name and words (Hunt's zones, Start's Icons)
-function zoneTile(zone) {
-  const [pic, name] = HUNT_ZONES[zone],
-    b = tile({
-      pic: pic
-        ? icon(pic)
-        : zone === 'emoji'
-          ? icon('smiley')
-          : isIcon(zone)
-            ? zone.startsWith('punk')
-              ? pixelIcon(punkArt(PUNK_TILE), zone.endsWith('Max') ? 0 : 10)
-              : pixelIcon('.....,.o.o.,.....,o...o,.ooo.', zone.endsWith('Max') ? 0 : 2)
-            : pixelIcon(
-                zone === 'patterns'
-                  ? 'ooooooo,o.....o,o..o..o,o...o.o,o.ooo.o,o.....o,ooooooo'
-                  : '.....,..o..,...o.,.ooo.',
-              ),
-      text: name,
-    }); // Patterns: a glider (centred: in a frame); Icon: a face, as big as its size
-  b.dataset.zone = zone;
-  if (zone === 'full') b.dataset.default = 'yes'; // (see hunt)
-  b.title =
-    zone === 'custom'
-      ? 'A start found by a hunt, from a link'
-      : `${
-          zone === 'patterns'
-            ? "The rule's patterns, one for each colour at its spot, turned or mirrored"
-            : zone === 'anywhere'
-              ? "The rule's patterns, as Patterns, one for each colour anywhere in its part, turned or mirrored (on a disc, only pivoted round its middle: no move keeps a disc)"
-              : zone === 'numbers'
-                ? 'A number at random, its binary digits laid a digit a cell, 1 alive (in colours, each colour alive in its part, as Wild; Mixed, a colour at random): half the time a fraction p/q (q from 2 to 999, p under it), else a root √n (n from 2 to 9,999, no square). The hunt tries each once, in a mixed order, its results each with its number'
-                : zone === 'emoji'
-                  ? "An emoji at random, of Unicode's 1,923 (Emoji 18.0), as wide as fits, its outline and dark marks alive, in the middle of each colour's part"
-                  : isIcon(zone) && zone.startsWith('punk')
-                    ? `A punk at random, ${zone.endsWith('Max') ? 'as wide as fits, its width and height whole, cut off in its corners only (on squares 96, 72, 48 or 24 cells, elsewhere to the cell)' : '24 cells wide'}, one of ${formatNumber(PUNK_COUNT)} drawn from the CryptoPunks sprites (CC0, openpunkart): its layers' line drawings alive (each sprite's outline, dark marks and contrasts), in the middle of each colour's part`
-                    : isIcon(zone)
-                      ? `An icon at random, ${zone.endsWith('Max') ? 'as wide as fits, its width and height whole, cut off in its corners only (on squares 96, 72, 48 or 24 cells, elsewhere to the cell)' : '24 cells wide'}, one of the 1,036 of Pixelarticons (MIT), its pixels alive, in the middle of each colour's part`
-                      : zoneRadius(zone)
-                        ? `Random starts within ${zoneRadius(zone)} step${zoneRadius(zone) > 1 ? 's' : ''} of each spot (radius ${zoneRadius(zone)})`
-                        : 'The whole grid, random soups (a colour with two parts: side by side)'
-        } · Clicked again: another start`; // (picked: a click draws another, see renderHunt)
-  return b;
+// a picture's tile (Start's Icons): a face, as big as its size, or a punk; its name and words
+function iconTile(zone) {
+  const punk = zone.startsWith('punk'),
+    max = zone.endsWith('Max');
+  return tile({
+    pic: punk ? pixelIcon(punkArt(PUNK_TILE), max ? 0 : 10) : pixelIcon('.....,.o.o.,.....,o...o,.ooo.', max ? 0 : 2),
+    text: ZONE_NAMES[zone],
+    title: `${punk ? 'A punk' : 'An icon'} at random, ${max ? 'as wide as fits, its width and height whole, cut off in its corners only (on squares 96, 72, 48 or 24 cells, elsewhere to the cell)' : '24 cells wide'}, ${punk ? `one of ${formatNumber(PUNK_COUNT)} drawn from the CryptoPunks sprites (CC0, openpunkart): its layers' line drawings alive (each sprite's outline, dark marks and contrasts)` : 'one of the 1,036 of Pixelarticons (MIT), its pixels alive'}, in the middle of each colour's part`,
+  });
 }
-// the zones, one choice among them: tiles in a grid
-$('huntZones').replaceChildren(
-  ...Object.keys(HUNT_ZONES).map((zone) => {
-    const b = zoneTile(zone);
-    if (zone === 'custom') {
-      b.hidden = true;
-      return b;
-    } // shown, lit, for a start from a link
-    b.addEventListener('click', () => pickZone(zone));
-    return b;
-  }),
-);
 // Start's Icons: its pictures, one choice among them (Icon 24, Icon max, Punk 24, Punk max), and ⚄ Draw, others at random
 const ICON_ZONES = ['icon24', 'iconMax', 'punk24', 'punkMax'];
 $('startIcons').append(
@@ -45513,7 +44977,7 @@ $('startIcons').append(
 $('startIcons').firstChild.append(
   tileGroup(
     ICON_ZONES.map((zone) => {
-      const b = zoneTile(zone);
+      const b = iconTile(zone);
       b.addEventListener('click', () => {
         plane.icon = zone;
         plane.icons = []; // (drawn at random as laid, see iconCells)
@@ -45536,29 +45000,6 @@ $('iconsDraw').addEventListener('click', () => {
   plane.icons = [];
   compute();
 });
-// Emoji: an emoji at random, one this browser draws (in colours: a missing one is a box of one colour)
-let drawsMemo = null;
-function emojiDrawn(e) {
-  drawsMemo ??= (() => {
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 24;
-    const ctx = cv.getContext('2d', { willReadFrequently: true });
-    ctx.font = '20px system-ui, sans-serif';
-    ctx.textBaseline = 'middle';
-    return ctx;
-  })();
-  const ctx = drawsMemo;
-  ctx.clearRect(0, 0, 24, 24);
-  ctx.fillText(e, 0, 12);
-  const px = ctx.getImageData(0, 0, 24, 24).data;
-  for (let i = 0; i < px.length; i += 4)
-    if (px[i + 3] > 128 && Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]) > 40)
-      return true;
-  return false;
-}
-// the emojis this browser draws (Emoji's set, see ICON_SETS), looked for once
-let emojiList = null;
-const emojisDrawn = () => (emojiList ??= EMOJIS.filter(emojiDrawn));
 stage.addEventListener('pointerdown', (e) => {
   drawFrom = drawsHere() && !e.shiftKey && e.button === 0 ? [e.clientX, e.clientY] : null;
 }); // (its start's cells: at gen 0 only; with Shift, the view moves)
@@ -46093,7 +45534,7 @@ async function surprise() {
           : 1
         : randomOf(TEAM_COUNTS.filter((k) => !lifeTeamsWhyNot(k, w, size, lifeRuleAt(lifeRuleAsked(), w)))); // (its shape's rule)
     if (size === undefined || !teams) continue; // (none fits: another variant)
-    const start = walking ? {} : { popStart: 'random', popDraw: `30.${1 + Math.floor(Math.random() * 999)}` }; // (Life: a soup, Wild)
+    const start = walking ? {} : { popStart: 'wild', popDraw: `30.${1 + Math.floor(Math.random() * 999)}` }; // (Life: a soup, Wild)
     applySetup({
       ...variantWords(w),
       [walking ? 'walkNumberA' : 'popNumber']: number,
@@ -46896,7 +46337,7 @@ const BUILT_IN = [
       gridSize: 8,
       playRule: 'B3/S23',
       teams: 2,
-      popStart: 'random',
+      popStart: 'wild',
       popDraw: '69.711421864',
       popFound: 'v3.ASqAAgAAAAEBAgEAAQAAAAEAAQIAAQQAAAAAAAIAAAEBAAEBAQAAAAAAAAAA',
     },

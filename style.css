@@ -2,8 +2,8 @@
   --tile-width: 57px; /* a tile's width, every tile alike: .nav-shapes, as many a row as fit (4 in the settings' column) */
   --tile-height: 55px; /* a tile's height, every tile alike */
   --button-height: 34px; /* a button of one line (a stepper's − +, a field) or of an icon alone (see .icon-tabs) */
-  --short-gap: 4px; /* within a block: between two of its controls (tiles, rows, cards, a wide button) */
-  --middle-gap: 6px; /* between wide buttons laid in a line: a stepper's − and +, the player's, Draw's, the Gallery's */
+  --short-gap: 4px; /* within a block: between two of its controls (tiles, rows, cards, a wide button, a stepper's − and +) */
+  --middle-gap: 6px; /* between wide buttons laid in a line: the player's, Draw's, the Gallery's */
   --long-gap: 10px; /* between two blocks one under the other: grids of tiles, rows, fields */
   --section-gap: 10px; /* round a section's line, over it and under it (see .form-section) */
   --track-background: color-mix(
@@ -579,7 +579,7 @@ h3 {
 .stepper {
   display: flex;
   align-items: center;
-  gap: var(--middle-gap);
+  gap: var(--short-gap);
   margin-bottom: var(--long-gap);
 }
 /* a size among the usual ones, across: the browser's slider in the page's gold (as the old seek bar, Flat ↔ Rolled), its

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1218';
+const VERSION = '0.5.1219';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32958,7 +32958,7 @@ function huntRuns(L, { cells, all, choices, nth }, cap, goal, report) {
         }
       }
     }
-    return copy(seed);
+    return seed;
   };
   const runs = new Array(E.runs).fill(null),
     hunt = {
@@ -33459,8 +33459,8 @@ function planeSlices(K) {
     mid = shape ? turnPoint(shape.o, turn) : [(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2];
   // (in a circle, a hexagon or an octagon: from the left, a corner just over it, the same for any count: 2's edge one of
   // 4's and 8's, red's up and to the left; else red's middle up and to the left)
-  let from = across ? -Math.PI / 2 + 1e-3 : shape ? -Math.PI + 0.01 : -Math.PI / 2 - slice;
-  if (shape?.corner != null && !across) {
+  let from = shape ? -Math.PI + 0.01 : -Math.PI / 2 - slice;
+  if (shape?.corner != null) {
     const c = shape.corner + turn,
       step = shape.step ?? Math.PI / 3;
     from = c + Math.floor((from - c) / step) * step;
@@ -33475,7 +33475,7 @@ function planeSlices(K) {
   // the cells on the lines between them no one's either: all as many)
   const halves = shape && figureTurns(kind) % K !== 0,
     byCells = !shape || figureTurns(kind) === 1; // (no turns, a hat's, a spectre's, a pinwheel's: as many cells each, round its middle)
-  const byRings = shape?.rings && !across && 6 % K === 0,
+  const byRings = shape?.rings && 6 % K === 0,
     off = byRings && ((Math.round((from + 1e-4 - shape.corner) / (Math.PI / 3)) % 6) + 6) % 6;
   if (byRings) {
     // a hexagon's, by its rings (see planeShape): a slice its sixths' share of each, from the sixth from's corner starts (off)

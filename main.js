@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1243';
+const VERSION = '0.5.1244';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -41694,7 +41694,8 @@ stage.addEventListener('pointerleave', () => {
 // Draw's cards in LIFE_PATTERNS' order (by type, then cells: see LIFE_PATTERNS)
 // a pattern's name with its number (see PATTERN_ROWS): a methuselah's generation, a spreader's walls, else its period (not
 // twice: P2), none its cells (Methuselah 217, Oscillator p2, Glider · 5 cells)
-const patternLabel = (p) => {
+const patternLabel = (p) => `${patternTitle(p)}${discPattern(p) ? (p[7] ? ' ↗' : ' ◉') : ''}`; // (a disc's: at its middle ◉, found 6 off it ↗)
+const patternTitle = (p) => {
   const name = wikiWords(p[3]),
     n = p[8];
   if (n === null) return `${name} · ${formatNumber(patternCells(p))} cells`;

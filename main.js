@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1235';
+const VERSION = '0.5.1236';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23424,13 +23424,9 @@ function startParts(seed) {
     return;
   } // (Text: its word as a picture, each colour's, see iconLay)
   if (plane.start === 'wild') {
-    const parts = wildParts(lifeParts()),
-      next = seededRandom(plane.seed);
+    const parts = wildParts(lifeParts());
     seed.fill(0);
-    if (parts)
-      soupInParts(parts, plane.density / 100, () => next() / 4294967296).forEach((part, i) =>
-        part.forEach((t) => (seed[t] = i + 1)),
-      );
+    if (parts) soupInParts(parts, plane.density / 100).forEach((part, i) => part.forEach((t) => (seed[t] = i + 1)));
     return;
   }
   if (plane.start === 'patterns') {
@@ -34175,8 +34171,6 @@ function stopHunt() {
 // drawn
 function zoneSeed(zone = startZone()) {
   if (isIcon(zone)) return iconCells(iconSize(zone), iconSet(zone));
-  const next = seededRandom(plane.seed),
-    random = () => next() / 4294967296; // (as dense as plane.density, drawn from plane.seed: a link's pop=bloom.30.7 the same start again)
   const { cells, choices } = huntPlan(zone),
     seed = new Uint8Array(walk.life.seed.length),
     d = plane.density / 100;
@@ -34186,8 +34180,7 @@ function zoneSeed(zone = startZone()) {
     soupInParts(
       colours.map((k) => cells.filter((c) => c[1] === k).map(([t]) => t)),
       d,
-      random,
-    ).forEach((part, i) => part.forEach((t) => (seed[t] = colours[i])));
+    ).forEach((part, i) => part.forEach((t) => (seed[t] = colours[i]))); // (as dense as plane.density, drawn from plane.seed: a link's the same start again)
   }
   return seed;
 }
@@ -34204,11 +34197,21 @@ function laidPicks(choices, seed) {
     for (let q = 0; q < f.length; q += 2) seed[f[q]] = f[q + 1];
   });
 }
-// a soup in parts, every fighter alike: each part's cells alive as many, the density of the least part (one at least), drawn
-// from random in each (see shuffled)
-const soupInParts = (parts, d, random) => {
-  const c = Math.max(1, Math.round(d * Math.min(...parts.map((p) => p.length))));
-  return parts.map((part) => shuffled(part, c, random));
+// a soup in parts, every fighter alike: each cell its own draw from plane.seed by its place (see soupPlace), alive under the
+// density d; each part then kept to the least part's count, its lowest draws (one part, Solo's: all those, the soup a
+// link before v0.5.1205 laid as popStart=random, FINDINGS-LIFE.md's)
+const soupInParts = (parts, d) => {
+  const draw = (t) => cellRandom(plane.seed, soupPlace(t)),
+    alive = parts.map((part) => part.filter((t) => draw(t) < d).sort((u, v) => draw(u) - draw(v))),
+    c = Math.min(...alive.map((cells) => cells.length));
+  return alive.map((cells) => cells.slice(0, c));
+};
+// a cell's place for its soup's draw: the plane's by its place in rows, a surface's its tile (the same soup whichever way its
+// cells are read)
+const soupPlace = (t) => {
+  if (!walk.plane) return t;
+  const [x, y] = walk.plane.xy(t);
+  return y * walk.plane.row + x;
 };
 
 /* ---- Start's Wild: the regular solids' parts ----------------------------------------------------------------- */

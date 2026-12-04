@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1223';
+const VERSION = '0.5.1224';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28556,7 +28556,7 @@ function renderBrushes(kind) {
     if (!b.hidden) discCard(b, p);
     if (p[0] === 'cell' && kind && b.dataset.kind !== kind) {
       // the cell: one of this grid's (a hat: its drawing), at the patterns' scale
-      b.querySelector('.mode-icon').innerHTML = APERIODIC[kind] ? icon(kind) : cellsIcon(kind, 'A!');
+      b.querySelector('.mode-icon').innerHTML = APERIODIC[kind] ? icon(baseOf(kind)) : cellsIcon(kind, 'A!'); // (a grid that never repeats: its tile's drawing, the pinwheel's triangle's a pinwheel's)
       b.dataset.kind = kind;
     }
   }

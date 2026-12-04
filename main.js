@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1255';
+const VERSION = '0.5.1256';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6158,7 +6158,7 @@ const DISPLAY_BY_TAB = {
   '2D spirals': ['heatmap', 'fill', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'tiles', 'ocean'], // the 2D walks' menu, some of it greyed out
   Elementary: ['colours', 'mono', 'domain', 'entropy', 'gridFinish'], // (its cells never change once made: no Heatmap, no Trail; Domains its own)
   'Explore on the plane': ['gridFinish'],
-  'Explore on surfaces': ['shape', 'gridFinish', ...VIEW_3D, 'glass', 'shine', 'cut'], // (its view's only: its colours its own, see renderExplore)
+  'Explore on surfaces': ['shape', 'gridFinish', ...VIEW_3D, 'shine', 'cut'], // (its view's only: its colours its own, see renderExplore; no Glass: its tiles all painted, none seen through, see seen)
 };
 // The Display settings' defaults, one table: each its control (a box's id, or a function setting it; none: read where it is
 // used), its scope (the parts of the setup shown whose change brings its default back, see SCOPE_PARTS; none: the page's

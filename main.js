@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1233';
+const VERSION = '0.5.1234';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -8076,7 +8076,7 @@ const ICONS = (() => {
     smiley:
       '<circle cx="12" cy="12" r="9"/>' +
       svgPath('M8 14.5Q12 18 16 14.5') +
-      '<circle class="f" cx="9" cy="10" r="1.2"/><circle class="f" cx="15" cy="10" r="1.2"/>', // Emoji: a smiling face
+      '<circle class="f" cx="9" cy="10" r="1.2"/><circle class="f" cx="15" cy="10" r="1.2"/>', // a smiling face: Icons', the account's
     star: svgPath(pathOf(ngon(10, 1).map((_, k) => ngon(10, k % 2 ? 4.2 : 9.5)[k]))),
     check: svgPath('M5 12.5L10 17.5L19 7'),
     logo: `<path class="f" fill-rule="evenodd" d="${LOGO_PATH}"/>`, // (the app's, see LOGO_PATH)
@@ -28287,7 +28287,7 @@ const startWhyNot = (start, v) =>
             ? ''
             : TEXT_WHERE
         : '';
-const TEXT_WHERE = 'No picture can be laid here, as with Emoji (the grid too small, or a solid with no face for it).';
+const TEXT_WHERE = 'No word can be laid here: the grid too small, or a solid with no face for it.';
 // the Life grids an RLE file lays as rows of cells (Save RLE, Paste RLE, Import RLE): the plane's (its cells as its grid numbers
 // them, see lifeRle), a sheet's of squares straight, its rows the sheet's (a torus's, a Möbius strip's, a Klein bottle's, a
 // cell a place: see pictureCells; turned, its squares across its sheet's rows: no place of its own each)
@@ -33081,7 +33081,7 @@ const gridKey = () =>
 const isIcon = (zone) => /^(?:icon|punk)/.test(zone); // (a picture: an icon, a punk)
 // A picture laid two ways (each colour's: see iconLay, its part's cells sampled): on squares, an icon's or a punk's
 // 24 pixels each a whole count of cells, 24 × N wide (pixels whole); elsewhere, and an emoji or a word anywhere, its pixels
-// sampled by the cells, any width from 16 (a picture merged a little, its cross whole). Icon max, Punk max, an emoji, a word:
+// sampled by the cells, any width from 16 (a picture merged a little, its cross whole). Icon max, Punk max, a word (or an emoji):
 // the widest that fits: its room worked out (see iconRoom), then a step or two for the cells' rounding (wider fitting no less
 // not always: a triangle's cells let 36 in, not 32); 24 where none (greyed)
 let iconMaxMemo = null;

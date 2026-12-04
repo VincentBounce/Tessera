@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1244';
+const VERSION = '0.5.1245';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24199,14 +24199,20 @@ const discReach = (W) => 0.6 * W + 6; // (how far from its middle a disc of W² 
 const flatEach = (h, f) => {
   for (let i = 0; i < h.p.length; i += 2) f(h.p[i], h.p[i + 1]);
 }; // (an item's corners: its own, flat)
+// a disc's cells in their order, its numbering (see discCells, CENTRED): nearest its middle first, those as far (within
+// 10⁻⁶) by their angle round it from straight right, counterclockwise: by construction, never by a float's last bits
+const nearestFirst = (a, b) => (Math.abs(a.far - b.far) < 1e-6 ? a.turn - b.turn : a.far - b.far);
 function discPatch(items, W, mid, norm = Math.hypot, each = flatEach) {
   // walls in a circle: the items nearest the middle mid (norm: another way to measure, Ammann's octagon; each(item, f): f(x, y) for each of its corners)
   // by their distance (each its distance once), only those near it sorted (the patch, its hats' substitution's, up to 40 times
   // as big as wanted): all those within the W²-th's distance and 3 more (its walls'), the radius widened till so
-  for (const h of items) h.far = norm(h.m[0] - mid[0], h.m[1] - mid[1]);
+  for (const h of items) {
+    h.far = norm(h.m[0] - mid[0], h.m[1] - mid[1]);
+    h.turn = mod(Math.atan2(h.m[1] - mid[1], h.m[0] - mid[0]) + 1e-9, 2 * Math.PI); // (its angle, see nearestFirst)
+  }
   const far = (h) => h.far;
   for (let r = discReach(W); ; r *= 1.25) {
-    const near = items.filter((h) => h.far < r).sort((a, b) => a.far - b.far);
+    const near = items.filter((h) => h.far < r).sort(nearestFirst);
     if (near.length === items.length || (near.length > W * W && near[W * W - 1].far + 3 < r)) {
       items = near;
       break;

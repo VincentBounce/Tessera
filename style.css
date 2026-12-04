@@ -137,7 +137,7 @@ header.stage-box {
   display: flex;
   align-self: stretch;
   align-items: center;
-  gap: 12px;
+  gap: var(--long-gap);
 }
 .header-end .max-steps {
   margin: 0;

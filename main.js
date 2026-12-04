@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1219';
+const VERSION = '0.5.1220';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28321,13 +28321,11 @@ function renderPlaneRow() {
       on = s === plane.start;
     b.hidden = !!VARIANTS[tabVariant()].elementary !== ELEMENTARY_STARTS.includes(s) && s !== 'digits'; // (Elementary's starts, see elementaryRows)
     b.dataset.choice = `start:${s}`; // (its choice's key, see choicesAt)
-    if (s === 'draw' || s === 'text')
-      setTile(b, {
-        on,
-        whyNot: ({ w: v }) => startWhyNot(s, v),
-        judgedAt: s === 'text' ? tabVariant() : s === 'patterns' || s === 'wild' ? walk.variant : null,
-      }); // (Text's room: on the grid built only)  // (a picture's room known on the grid built only: another variant's not judged, not claimed)  // (its grid's, once built)
-    else setTile(b, { on });
+    setTile(b, {
+      on,
+      whyNot: ({ w: v }) => startWhyNot(s, v),
+      judgedAt: s === 'text' ? tabVariant() : s === 'patterns' || s === 'wild' ? walk.variant : null,
+    }); // (each start's own: Text's room, Patterns' and Wild's on the grid built only, another variant's not judged, not claimed)
   }
   $('startTextInput').value = plane.text; // (its words, on any grid)
   syncTextButtons();
@@ -34035,7 +34033,7 @@ function huntFits() {
 // whether a zone's start is laid whole on the figure shown, its K colours each at its place (placeNow)
 function zoneFits(zone, K) {
   if (frameless(walk.surface) && isIcon(zone)) return false; // (a globe, Boy's surface: no frame to lay a picture on, see patternPlace; its patterns from a tile's heading, see headingHere; its patches round its parts' middles, see partMiddle)
-  if (zone === 'patterns') return patternsOn() && laidChoices(true, true).every((c) => c.length > 0); // (whether some, not them all)
+  if (zone === 'patterns') return laidChoices(true, true).every((c) => c.length > 0); // (whether some, not them all)
   if (isIcon(zone)) return iconFits(iconSize(zone), iconSet(zone).P);
   return patchesApart(zoneParts(zone, K)); // (each its own cells, none without: a face for each colour)
 }
@@ -36315,6 +36313,7 @@ function laidChoices(centred, any = false) {
     kind = patternKind(),
     rule = L.ruleText,
     [cols, rows] = teamGrid(K);
+  if (!patternsOn()) return Array.from({ length: K }, () => []); // (no grid to lay them on: a solid in Pinwheel)
   const mine = !ruleCard(rule, tabVariant());
   if (onDisc()) return centredChoices(kind, K, rule, mine, any, centred);
   // a pattern's span and a part's room, each its short and long sides in its grid's lattice cells (a solid's face, a square:

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1208';
+const VERSION = '0.5.1209';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -5842,7 +5842,6 @@ const LINK_DEFAULTS = {
   battleStarts: 'symmetric',
   numberBase: 'all',
   popMixed: 0,
-  torusCut: 0,
   popNewcomer: 0,
   popWildCut: 0,
   gridWalls: 0,
@@ -10763,9 +10762,7 @@ const variantsUnder = (...place) => Object.keys(NAV).filter((u) => place.every((
 // The menu as a graph (the setup a node, a click an edge): a setup, what the app holds as a link does ({ w: the variant, size:
 // null for the one it opens at, its colours, a walk's teams, its battle rule, its starts' way, a Life's start, its hunt's
 // zone and its rule, as typed: the one a variant plays from it, lifeRuleAt; its look, colourMode's; Stacks on; a walk's rule, see
-// walkRuleAt; A's start's number, a variant's list's at most; Newcomer picked, see newcomerCan; the choices placing each colour's part, see
-// PART_CHOICES), the
-// one in use first
+// walkRuleAt; A's start's number, a variant's list's at most; Newcomer picked, see newcomerCan), the one in use first
 const setupNow = () => ({
   w: tabVariant(),
   exploreRule: exploreLook.rule, // (Explore's colouring: its link's, see choicesAt)
@@ -10783,7 +10780,6 @@ const setupNow = () => ({
   startNo: startNo(),
   newcomer,
   outline: `${plane.shape}|${plane.torus ? 1 : 0}`,
-  torusCut,
 });
 const SETUP_FIELDS = [
   'size',
@@ -10800,7 +10796,6 @@ const SETUP_FIELDS = [
   'startNo',
   'newcomer',
   'outline',
-  'torusCut',
 ];
 // a walk's rule at variant u from setup s: the setup's walk's (walkRule) where u keeps its rules under the same key (its network's,
 // see walkKey: a plane's grid and cells share theirs), else u's kept one
@@ -10917,11 +10912,6 @@ function choicesAt(s, reads = null) {
     for (const [shape, torus, text] of OUTLINES)
       if (outlineOf(m.plane, shape, torus) === shape)
         set(`outline:${shape}-${torus ? 'torus' : 'walled'}`, 'outline', `${shape}|${torus ? 1 : 0}`, '', text); // (its outline tiles)
-  // the torus's cut, drawn for the Life shown among Teams' zones (see renderTeams), each tab a click (see PART_CHOICES)
-  const huntShown = w === walk.variant && huntOn();
-  if (huntShown)
-    for (const [field, { list, whyNot }] of Object.entries(PART_CHOICES))
-      if (wants(field)) list.forEach(([name], k) => set(`${field}:${k}`, field, k, whyNot(s, k), name));
   const starts = wants('startNo') && w === tabVariant() && variantStarts(); // (a start's −, +: at the variant shown, its starts' list known there)
   if (starts) {
     set('startNo:-1', 'startNo', startStep(s.startNo, -1, starts.length), '', 'Previous start');
@@ -11953,7 +11943,6 @@ function buildGrid(variant) {
       ...planeGrid(kind, W),
       torus,
       polygons: planePolygons(kind, W, torus),
-      cut: TORUS_CUTS[torusCutNow()][0],
     };
   } else if (variant.surface) {
     const kind = surfaceOf(variant),
@@ -26003,11 +25992,8 @@ const widthForColours = (kind, x, K = partsPlayed()) => {
   // (x, its rows or its motifs a row: the nearest its colours' blocks' columns and rows divide; K: its colours)
   const [c, r] = TEAM_GRID[K] ?? [1, 1],
     l = lcm(c, r);
-  const u = planeTorus(kind) ? K : l, // (a torus's: its lattice's, see torusLattice; with walls, its blocks')
-    m =
-      K < 2 || APERIODIC[kind] || !(planeTorus(kind) || K === 2 || K === 4)
-        ? 1
-        : u * (baseOf(kind) === 'cairo' ? 2 : 1); // (Cairo's: its tiling repeats every other square, each way: its blocks' sides even)
+  const m =
+    K < 2 || APERIODIC[kind] || !(planeTorus(kind) || K === 2 || K === 4) ? 1 : l * (baseOf(kind) === 'cairo' ? 2 : 1); // (Cairo's: its tiling repeats every other square, each way: its blocks' sides even)
   return Math.max(m, Math.round(x / m) * m);
 };
 const blockWraps = new Map();
@@ -29730,7 +29716,6 @@ const lifeMark = (variant) =>
 // ("/Immigration", "/Colours4", see lifeRuleNow)
 let lifeTeams = LINK_DEFAULTS.teams,
   teamsMix = LINK_DEFAULTS.popMixed === 1,
-  torusCut = LINK_DEFAULTS.torusCut,
   newcomer = LINK_DEFAULTS.popNewcomer === 1; // the teams: a new figure's the nearest to those before (see teamsOn); teamsMix: Mixed, the colours mixed in one place (see huntParts)
 // Mixed as it counts in a start: on, colours to mix, and cells at random in one place (Seed's patch, Digits' numbers): the
 // others lay each colour's own picture or part (Icons, Wild, Patterns), Mixed greyed there, kept for later
@@ -29746,37 +29731,14 @@ let duelCut = LINK_DEFAULTS.popWildCut;
 const duelUpDown = (K) => K === 2 && duelCut === 0;
 const duelCutWhyNot = () => {
   const figure = walk.life && lifeParts() === 2 && figureOf(2);
-  return ['blocks', 'globe', 'rosette'].includes(figure) || (figure === 'lattice' && plane.start === 'wild')
+  return ['blocks', 'globe', 'rosette'].includes(figure)
     ? ''
     : 'Only in a Duel on a rectangle, a globe or a rosette sphere';
 };
 // what each colour's parts and spots hang on besides the grid and its colours, as picked (a torus's cut): one key for every
 // memo of them (planeSlices, patternChoices, middleCells, iconChoices), never one by hand each (iconChoices' had none of them
 // till v0.5.428); the choices themselves, never what they make
-const placementKey = () => `${torusCutNow()}|${duelCut}`;
-// a torus of the plane's teams, one choice of three (TORUS_CUTS, the link's torusCut: its place), shown among Teams' zones
-// (see ZONE_SHAPES): the grid cut along its sides in rows by columns, where its blocks take both (the first, the default);
-// its blocks a lattice's, the farthest apart (see torusLattice); or bands
-const TORUS_CUTS = [
-  [
-    'quarters',
-    'Quarters',
-    "Each team a block, the grid cut along its sides in rows and columns: a walled rectangle's (a Duel its halves, a Quartet its quarters), or a torus's",
-  ],
-  [
-    'lattice',
-    'Lattice',
-    "Each team a block of a lattice on the plane's torus, its blocks copies of each other, as far apart as can be",
-  ],
-  [
-    'stack',
-    'Stack',
-    "Each team a band, the bands stacked: round a torus's tube along its ring, or along the plane's torus, by its rows",
-  ],
-];
-// the cut in use: the one picked where allowed, else the first allowed (the lattice where the blocks make one row); off a
-// torus of the plane in a battle, the lattice (no choice there: PART_CHOICES' now, −1)
-const torusCutNow = () => [torusCut, 0, 1, 2].find((k) => !PART_CHOICES.torusCut.whyNot(setupNow(), k)) ?? 1;
+const placementKey = () => `${duelCut}`;
 // a plane's colour blocks, cols × rows (see TEAM_GRID): a Duel's up and down, one over the other, unless across (Wild's
 // Left / Right)
 const teamGrid = (K) => (duelUpDown(K) ? [1, 2] : TEAM_GRID[K]);
@@ -30020,7 +29982,7 @@ const colourMissing = (K, rule = lifeRuleAsked()) => {
   if (K < 3 || !r) return false;
   return countsOn(r, r.B).some((c) => c >= K - 1 && (K === 3 ? (c - 2) % 2 === 0 : c - (K - 1) !== 1));
 };
-// a choice among a few (a torus's cut, Start's Wild's Duel: [words, title] each, see PART_CHOICES), its tabs: the
+// a choice among a few (a Duel's cut: [words, title] each, see DUEL_CUTS), its tabs: the
 // one picked (now) on, its first the default, each its choice's key (field:k, see choicesAt), all greyed where whyNot(setup)
 // says why; a click on another picks it (pick), then plays the game again (then)
 const choiceTile = (field, [text, title], k, now, pick, whyNot, then = compute, enabledBy = null) =>
@@ -30030,7 +29992,7 @@ const choiceTile = (field, [text, title], k, now, pick, whyNot, then = compute, 
     on: now === k,
     byDefault: k ? '' : 'yes',
     choice: `${field}:${k}`,
-    whyNot: whyNot && ((s) => whyNot(s, k)), // (each tab its own: a start's place's three, see PART_CHOICES)
+    whyNot: whyNot && ((s) => whyNot(s, k)), // (each tab its own)
     enabledBy, // (the one field that greys it, out of the menu's graph: see setTile)
     click: () => {
       if (now !== k) {
@@ -30045,38 +30007,24 @@ const choiceTabs = (field, list, now, pick, whyNot, then) =>
 function renderTeams() {
   const w = tabVariant();
   if (devPage) debugTuning(); // (the debug panel's Solo or battle)
-  const zones = lifeTeams > 1 && walk.life && walk.variant === w ? zoneShapeOf(lifeTeams) : null, // (the walk shown's, built)
-    cut = PART_CHOICES.torusCut,
-    cutNow = cut.now(),
-    cuts = TORUS_CUTS.map(([key]) => key);
+  const zones = lifeTeams > 1 && walk.life && walk.variant === w ? zoneShapeOf(lifeTeams) : null; // (the walk shown's, built)
   $('teamsZones').replaceChildren(
     ...(!VARIANTS[w].life
       ? []
       : [
           textTabs(
             ZONE_SHAPES.map(([key, text, title]) =>
-              cutNow >= 0 && cuts.includes(key)
-                ? choiceTile(
-                    'torusCut',
-                    [text, title],
-                    cuts.indexOf(key),
-                    cutNow,
-                    cut.pick,
-                    cut.whyNot,
-                    compute,
-                    'lifeTeams',
-                  ) // (a torus of the plane's: its cut picked; shown on one only, greyed by its teams' count alone, which has no edge)
-                : tile({
-                    text,
-                    title,
-                    on: key === zones,
-                    can: key === zones,
-                    greyed: zones ? 'Not how this figure lays its teams.' : 'Solo: one team, no zones.',
-                  }),
+              tile({
+                text,
+                title,
+                on: key === zones,
+                can: key === zones,
+                greyed: zones ? 'Not how this figure lays its teams.' : 'Solo: one team, no zones.',
+              }),
             ),
           ),
         ]),
-  ); // (Life's only; shown only, out of the menu's graph: a torus of the plane's cut a choice, see TORUS_CUTS)
+  ); // (Life's only; shown only, out of the menu's graph)
   if (walkTeamsHere(w)) {
     $('colourBlocks').replaceChildren(...walkTeamTiles());
     $('teamsSwitches').replaceChildren(); // (a walk's teams: no switch)
@@ -33243,25 +33191,6 @@ const seedThatFits = (r) => {
   plane.seedRadius = 1;
   return false;
 };
-// The choice that places each colour's part on a torus of the plane (its cut), its link's field: its tabs, the setter of the
-// one picked, the one in use (none where greyed: its first) and its greyed words from a setup (see whyNot); its tabs drawn
-// among Teams' zones (see renderTeams), its edges by choicesAt
-const PART_CHOICES = {
-  torusCut: {
-    list: TORUS_CUTS.map(([, text, title]) => [text, title]),
-    pick: (k) => (torusCut = k),
-    now: () => (PART_CHOICES.torusCut.whyNot(setupNow(), 1) ? -1 : torusCutNow()), // (none off a torus of the plane in a battle: the lattice, there on any)
-    whyNot: (s, k) => {
-      const m = VARIANTS[s.w],
-        [c, r] = TEAM_GRID[s.lifeTeams] ?? [1, 1];
-      if (!m.life || !m.plane || APERIODIC[m.plane] || !s.outline.endsWith('|1') || s.lifeTeams < 2)
-        return 'Only in a battle on a torus of the plane (Square or Rhombus).';
-      if (k === 0 && (c === 1 || r === 1))
-        return "Only where the teams' blocks make rows and columns both: not 2, 3, 5 nor 7 blocks.";
-      return '';
-    },
-  },
-};
 OFF_GRAPH.add('duelCut:0').add('duelCut:1'); // (a Duel's halves, judged on the grid built)
 const COLOUR_PARTS = {
   2: '2 halves',
@@ -33695,13 +33624,6 @@ function planeFrame() {
   return (frameMemo = {
     key,
     block,
-    lattice: (K) =>
-      (middles[`lattice${K}${walk.plane.apart}${walk.plane.cut}`] ??= torusLattice(
-        walk.plane,
-        K,
-        walk.plane.apart,
-        walk.plane.cut,
-      )), // (its own pieces and cut, as built: the menu's may be the next walk's, see buildLifePlane)
     middle: (i, cols, rows) =>
       (middles[`${cols}x${rows}`] ??= (() => {
         // (a block's very middle, its cells' middles': an even block's, between them)
@@ -33735,133 +33657,6 @@ function planeFrame() {
         : W,
     down: RECTS[kind] ? (lr * W) / (W - 1) / Math.hypot(...latticeStep(RECTS[kind].base)) : xAcross ? W : row / per, // (the cells, or lattice cells, along each: a share's step)
   });
-}
-// A flat torus's K colours (see planeFrame): a group of K of its shifts by whole motifs, the one whose shifts lie the
-// farthest apart (its parts the roundest: 5 on squares by (2, 1) and (−1, 2), tilted squares; blocks a × b where those are),
-// each motif to its nearest shift of the first one's place (a hair off a motif's middle: no motif as near two). Alike by
-// construction, each part its first's shifted. A lattice of index K over the torus's (Hermite's form: a·d = K, 0 ≤ b < d,
-// its shifts (a, b)/K and (0, d)/K of the torus round each way), the motifs a row and the rows multiples of K (see
-// widthForColours); its shifts those that lay the grid on itself. { part: each cell's colour, middles: each colour's }; spread
-// (Teams' Apart): 2K blocks, each colour's two a shift of order 2 apart, the farthest
-function torusLattice(plane, K, spread = false, cut = 'lattice') {
-  if (spread) {
-    // (apart: 2K blocks, each colour two of them, a shift h of order 2 between them, the farthest: alike, shifted)
-    const L = torusLattice(plane, 2 * K, false, cut),
-      { kind, W, row } = plane,
-      sum = ([a, b], [c, d]) => [(a + c) % row, (b + d) % W], // (its shifts in cells along a row and rows, see below)
-      same = (p, q) => p[0] === q[0] && p[1] === q[1],
-      h = L.shifts
-        .filter((x) => !same(x, [0, 0]) && same(sum(x, x), [0, 0]))
-        .reduce((b, x) => (!b || L.far(x) > L.far(b) ? x : b), null),
-      colour = L.shifts.map(() => -1);
-    if (!h) return null;
-    L.shifts.forEach((x, i) => {
-      if (colour[i] >= 0) return;
-      const c = Math.max(-1, ...colour) + 1;
-      colour[i] = c;
-      colour[L.shifts.findIndex((y) => same(y, sum(x, h)))] = c;
-    });
-    return {
-      part: L.part.map((k) => colour[k]),
-      middles: Array.from({ length: K }, (_, c) => L.middles[colour.indexOf(c)]),
-    }; // (each colour's first block's middle)
-  }
-  const { kind, W, row, n, xy } = plane,
-    per = gridCells(kind),
-    cols = row / per,
-    m = (x, y) => cellMiddle(kind, x, y),
-    o = m(0, 0),
-    c1 = [0, 1].map((d) => (m(row - per, 0)[d] - o[d]) / (cols - 1)),
-    r1 = [0, 1].map((d) => (m(0, W - 1)[d] - o[d]) / (W - 1)),
-    at = (i, j) => [0, 1].map((d) => o[d] + i * c1[d] + j * r1[d]),
-    wrap = (v, k) => ((v % k) + k) % k,
-    [P, Q] = [m(row, 0), m(0, W)].map((e) => [0, 1].map((d) => e[d] - o[d])); // (its periods: the cell a row on, a column on, by construction; never a row's mean step times its motifs, Cairo's rows not straight)
-  // (the shortest way between two places round the torus, as a vector)
-  const apart = (p, q) => {
-    let best = null;
-    for (const a of [-1, 0, 1])
-      for (const b of [-1, 0, 1]) {
-        const v = [0, 1].map((d) => q[d] - p[d] + a * P[d] + b * Q[d]);
-        if (!best || Math.hypot(...v) < Math.hypot(...best)) best = v;
-      }
-    return best;
-  };
-  // (a shift by i motifs and j rows lays the grid on itself: every cell's middle moved as the first one's)
-  const fits = ([i, j]) => {
-    const w = apart(o, m(wrap(i * per, row), wrap(j, W))); // (the first cell's move)
-    return [...Array(n).keys()].every((t) => {
-      const [x, y] = xy(t),
-        v = apart(m(x, y), m(wrap(x + i * per, row), wrap(y + j, W)));
-      return Math.hypot(...apart(w, v)) < 1e-6; // (the same move round the torus: half a turn either way alike)
-    });
-  };
-  const far = ([c, j]) => Math.hypot(...apart(at(0, 0), at(c / per, j))); // (a shift by c cells along a row and j rows: how far it goes)
-  // (the cut asked, see TORUS_CUTS: any, the farthest; its blocks its grid's rows by its columns, b = 0 and a its rows of
-  // blocks; bands, a its blocks)
-  const asked = (a, b) => cut === 'lattice' || (b === 0 && a === (cut === 'quarters' ? TEAM_GRID[K]?.[1] : K));
-  const candidates = [];
-  for (let a = 1; a <= K; a++)
-    if (K % a === 0)
-      for (let b = 0; b < K / a; b++) {
-        // (its generators in cells along a row and rows, whole: a grid not made for K has none; their shifts closed in whole
-        // numbers, exactly, never a third added up as 0.999…)
-        const gens = [
-          [(a * row) / K, (b * W) / K],
-          [0, W / a],
-        ];
-        if (!asked(a, b) || !gens.flat().every(Number.isInteger)) continue;
-        const shifts = [[0, 0]];
-        for (let s = 0; s < shifts.length; s++)
-          for (const [c, j] of gens) {
-            const q = [wrap(shifts[s][0] + c, row), wrap(shifts[s][1] + j, W)];
-            if (!shifts.some(([x, y]) => x === q[0] && y === q[1])) shifts.push(q);
-          }
-        candidates.push({ gens, shifts, near: Math.min(...shifts.slice(1).map((q) => far(q))) });
-      }
-  // (the farthest that lays the grid on itself, the first of those as far: each checked on every cell, so the farthest first)
-  const best = candidates
-    .sort((p, q) => (q.near - p.near > 1e-9 ? 1 : p.near - q.near > 1e-9 ? -1 : 0))
-    .find(({ gens }) => gens.every(([c, j]) => fits([c / per, j])));
-  if (!best) return null; // (no lattice of K blocks: as Apart's none)
-  // (Quarters and Stack, see TORUS_CUTS: each cell its block by its motif's column and its row, bc × br blocks along the
-  // sides, by construction; the lattice: its motif's nearest place)
-  const [bc, br] = cut === 'quarters' ? TEAM_GRID[K] : [1, K],
-    shiftAt = new Map(best.shifts.map(([c, j], i) => [c * W + j, i])),
-    blockOf = (x, y) =>
-      shiftAt.get(Math.floor((Math.floor(x / per) * bc) / cols) * (row / bc) * W + Math.floor((y * br) / W) * (W / br));
-  // (each block's middle the first one's moved by its shift, as it moves the cells: the lattice's a motif's place, its first
-  // cell's middle; a block's along the sides its cells' middle. All by construction, so each block's motifs the first's
-  // moved, every colour as many)
-  const along = cut !== 'lattice',
-    own = along ? [...Array(n).keys()].filter((t) => blockOf(...xy(t)) === 0).map((t) => m(...xy(t))) : [],
-    first = along ? meanPoint(own) : at(0.01, 0.003),
-    places = best.shifts.map(([c, j]) => {
-      const move = apart(o, m(c, j));
-      return [first[0] + move[0], first[1] + move[1]];
-    }),
-    part = new Int32Array(n);
-  for (let t = 0; t < n; t++) {
-    const [x, y] = xy(t),
-      q = m(per * Math.floor(x / per), y); // (its motif's place: a motif's cells one colour)
-    let k = 0,
-      least = Infinity;
-    if (along) k = blockOf(x, y);
-    else
-      places.forEach((p, i) => {
-        const d = Math.hypot(...apart(p, q));
-        if (d < least) {
-          least = d;
-          k = i;
-        }
-      });
-    part[t] = k;
-  }
-  return {
-    part,
-    middles: places,
-    shifts: best.shifts,
-    far,
-  }; // (its shifts, in cells along a row and rows, and how far each goes, for its colours apart)
 }
 // a sheet's tiles where their colour units are: each its unit's middle on the sheet (a Möbius strip's on its loop, 2L, a side
 // a lattice cell), its tiles' middles the shortest way round from its first one's: its colours' blocks of whole units, as the plane's. A
@@ -33935,8 +33730,6 @@ const rosetteParts = (g, K, halves = rosetteHalves(g, K)) =>
 // (see middleCells); solo: its parts asked in one colour too (a globe's caps, a rosette sphere's poles: no one's). One way to
 // place a start on every figure (see partPlaces), its figure's row read, never a branch by figure in the starts
 const FIGURE_PARTS = {
-  // a flat torus: its lattice's blocks (see torusLattice)
-  lattice: { fits: () => true, parts: (K) => planeFrame().lattice(K).part }, // (its blocks of its side, see widthForColours)
   // a grid made of its pieces (the pinwheel's triangle: its first cut's 5, see PINWHEEL_TRIANGLE), a colour each: its cells
   // laid piece after piece (each piece's tiles together, the cut's order kept, see tilePatch), so many each
   pieces: {
@@ -34070,7 +33863,12 @@ const faceRuns = (K, g) => {
 // (see faceRuns); each [its key, its tab's words, its tooltip], as Teams shows them (see renderTeams: shown only, none a click)
 const ZONE_SHAPES = [
   ['angles', 'Angles', 'Each team a slice round the middle, as many cells each: a walled disc, a hexagon, a flower'],
-  ...TORUS_CUTS, // (Lattice, Quarters, Stack: a choice on a torus of the plane)
+  [
+    'quarters',
+    'Quarters',
+    "Each team a block, the grid cut along its sides in rows and columns: a rectangle's, walled or a torus (a Duel its halves, a Quartet its quarters)",
+  ],
+  ['stack', 'Stack', "Each team a band, the bands stacked round a torus's tube along its ring"],
   ['square', '~1:1', 'Each team a block as square as it can be: so many round the ring, so many round the tube'],
   ['runs', 'Runs', "Each team a run along the strip, or along a twisted Triangle's one face, one after the other"],
   ['lunes', 'Lunes', 'Each team a lune from pole to pole, its poles no one’s'],
@@ -34101,7 +33899,6 @@ const zoneShapeOf = (K, f = shownFigure()) => {
   if (row === 'globe') return duelUpDown(K) ? 'poles' : 'lunes'; // (see FIGURE_PARTS.globe)
   if (row === 'hull' && hullColours(f.variant.surface, K)?.unlike) return 'custom'; // (unlike by choice, see hullColourings)
   if (row === 'rosette') return rosetteHalves(f.g, K) ? 'poles' : 'lunes'; // (see rosetteParts)
-  if (row === 'lattice') return TORUS_CUTS[torusCutNow()][0]; // (the cut picked, see TORUS_CUTS)
   if (row !== 'sheet') return ZONE_OF_ROW[row];
   return faceRunsOn(K, f.g) ? 'runs' : torusBlocks(K, f.g)[1] === 1 ? 'stack' : 'square';
 };
@@ -34127,13 +33924,11 @@ const solidFits = (K, { variant }) => !!solidCounts(variant.surface)?.includes(K
 // grid, no Life surface): a solid's, its counts none (see solidFits)
 const figureOf = (K, { variant, g } = shownFigure()) =>
   variant.plane
-    ? g.torus
-      ? 'lattice'
-      : APERIODIC[variant.plane]?.pieces
-        ? 'pieces'
-        : wallSlices(K, g)
-          ? 'slices'
-          : 'blocks'
+    ? APERIODIC[variant.plane]?.pieces
+      ? 'pieces'
+      : wallSlices(K, g)
+        ? 'slices'
+        : 'blocks'
     : g?.mobius
       ? 'strip'
       : g?.torus
@@ -34172,7 +33967,7 @@ function partPlaces(r, K, mixed) {
   if (row.centre && K > 1) return Array.from({ length: K }, (_, i) => lifePatch(r, row.centre(i, K)));
   if (K === 1) return [lifePatch(r)];
   // (a rule whose colours meet only when they start side by side: on the plane's blocks, patches touching round the middle)
-  if ((row === FIGURE_PARTS.lattice || row === FIGURE_PARTS.blocks) && NEAR_RULES.includes(walk.life.ruleText)) {
+  if (row === FIGURE_PARTS.blocks && NEAR_RULES.includes(walk.life.ruleText)) {
     const [cols, rows] = teamGrid(K),
       F = planeFrame(),
       side = 2 * r + 1;
@@ -34577,8 +34372,7 @@ function wildParts(K) {
   const { g } = shownFigure(),
     surface = VARIANTS[walk.variant].surface,
     parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface]]?.[K],
-    figure = figureOf(K) === 'lattice' ? 'blocks' : figureOf(K), // (a torus: its walled rectangle's blocks)
-    row = g && WILD_ROWS.includes(figure) && FIGURE_PARTS[figure];
+    row = g && WILD_ROWS.includes(figureOf(K)) && FIGURE_PARTS[figureOf(K)];
   if (!g || K < 1 || (K > 1 && !(parts || row?.fits(K, shownFigure())))) return null; // (Solo: the whole figure)
   const known = (g.wildParts ??= {}),
     key = `${K}|${duelCut}`; // (a Duel by its cut)
@@ -34989,9 +34783,7 @@ function patternFrame(i, K, place = patternPlace(i, K)) {
           : !one && wallSlices(K)
             ? mid(planeSlices(K).spots[i])
             : !one
-              ? torus && !APERIODIC[kind] // (the grid shown's, as built: the menu's may be the next walk's, see planeTorus)
-                ? planeFrame().lattice(K).middles[i]
-                : planeFrame().middle(i, cols, rows)
+              ? planeFrame().middle(i, cols, rows)
               : APERIODIC[kind]
                 ? patchMiddle(kind, W)
                 : (planeShape(kind, W)?.o ?? box());
@@ -37004,7 +36796,6 @@ function getSetup() {
         .join(''); // (its starts' order: so=acb)
   }
   if (life && lifeTeams > 1) s.popMixed = teamsMix ? 1 : 0;
-  if (life) for (const [field, c] of Object.entries(PART_CHOICES)) if (c.now() >= 0) s[field] = c.now(); // (its place in its tabs, the first 0; none, -1: no place, off a solid)
   if (life && lifeTeams === 2) s.popWildCut = duelCut; // (a Duel's halves)
   if (life && lifeTeams > 1) s.popNewcomer = newcomerOn() ? 1 : 0; // (Newcomer)  // (Mixed, kept where its zone greys it: the other zones' fits by it, see huntFits)
   if (variant.plane) {
@@ -37123,7 +36914,6 @@ function applySetup(s) {
     else startFromSetup(s); // (a surface's)
     lifeTeams = Number(readSetting(s, 'teams', (t) => Number(t) >= 1));
     teamsMix = Number(readSetting(s, 'popMixed')) === 1;
-    torusCut = Number(readSetting(s, 'torusCut', (c) => TORUS_CUTS[Number(c)]));
     newcomer = Number(readSetting(s, 'popNewcomer')) === 1;
     duelCut = Number(readSetting(s, 'popWildCut')) === 1 ? 1 : 0;
     if (s.playRule) {

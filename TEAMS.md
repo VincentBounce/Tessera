@@ -3,15 +3,18 @@
 Each Life figure and the code in Start › Wild that gives each colour its part (`wildParts`). The figures are grouped
 by that code, with one table for each Grid tab: 2D boxed, 2D circles, 3D solids.
 
-- **Every start uses these parts.** Wild fills each part with a soup. Seed, Icons and Patterns lay their start at the
-  part's middle (`partPlaces`, `FIGURE_PARTS`).
-- **One exception: a flat torus.** Wild's colours take its rectangle's blocks. The other starts take the torus's lattice
-  (`TORUS_CUTS`, shown in Teams).
+- **Wild** fills each part with a soup. Where a count has neither parts written nor a row that fits (the Cube in Quartet,
+  a Sphere in a battle), its colours are **Mixed**: the whole figure's cells dealt out at random, from its seed
+  (`wildMixed`, `partPlaces`).
+- **The other starts** (Seed, Icons, Patterns, Digits) take their figure's row (`partPlaces`, `FIGURE_PARTS`): the same
+  as Wild's on the 2D tabs and the surfaces; on a solid, its colouring by its groups (`hull`, `solid`: `colouring`),
+  not Wild's written faces or points. Seed, Icons and Patterns lay their start at the part's middle.
 - **Solo** gives the whole figure, everywhere.
+- **The debug panel's Parts tab** lights the code of the figure shown, for the Start tab shown.
 - **A Duel's halves** come from Up / Down | Left / Right under Start's tabs (`DUEL_CUTS`, `duelUpDown`). They are used
   only where the table's Duel column says so; elsewhere the tabs are greyed.
-- **The counts** are those a part can be alike in (`FIGURE_PARTS`' `fits`, or the keys of `WILD_PARTS`). The Teams
-  tiles grey any other count.
+- **The counts** are those a part can be alike in (`FIGURE_PARTS`' `fits`, or the keys of `WILD_PARTS`); Wild's other
+  counts Mixed.
 
 The research this page held until v0.5.1206 (the group rule, measured counts, the plan of 2026-11-19, the placements of
 v0.5.422) is in its history: `git show v0.5.1206:TEAMS.md`.
@@ -55,4 +58,4 @@ v0.5.422) is in its history: `git show v0.5.1206:TEAMS.md`.
 | **Sheet** (`FIGURE_PARTS.sheet`: `torusBlocks`, `faceRuns`, `kleinLength`): blocks on the sheet, or runs of a tiling's own zones | Torus (35 tilings), Klein bottle (29 tilings) | blocks that fit (`teamBlocksFit`); a Klein bottle's slices along it, each one square | its blocks (no cut) |
 | **Strip** (`FIGURE_PARTS.strip`): K stretches, each 2L / K long, along the loop | Möbius strip (29 tilings) | any | — |
 | **Projective** (`FIGURE_PARTS.projective`): its solid's colours that its centre keeps | Boy's surface (Squares, Triangles, Hexagons, Kites, Tetrakis) | its solid's Opposite counts (`oppositeAllowed`) | — |
-| **None** (Solo only: no parts written; Wild greyed with `WILD_WHERE` for 2 or more) | Sphere (Icosa, Hexsphere, Twisted, Icosa Kites) | 1 | — |
+| **Mixed** (`wildMixed`: no parts written nor a row; the whole figure's cells dealt out at random) | Sphere (Icosa, Hexsphere, Twisted, Icosa Kites); any solid at a count not written (the Cube in 4 or 5) | any | — |

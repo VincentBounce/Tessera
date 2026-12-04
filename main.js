@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1237';
+const VERSION = '0.5.1238';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -4101,7 +4101,7 @@ const planeKind = (kind, outline = outlineOf(kind)) =>
 // one's (its cells as stored); else a rectangle (a grid that never repeats: its disc)
 const outlineOf = (kind, shape = plane.shape, torus = planeTorus(kind)) =>
   APERIODIC[kind]
-    ? (APERIODIC[kind].outline ?? 'disc') // (the pinwheel's triangle: its own, see PINWHEEL_TRIANGLE)
+    ? (APERIODIC[kind].outline ?? 'disc') // (the pinwheel's triangle: its own, see inDisc)
     : RECTS[kind]
       ? 'square'
       : shape === 'hex' && hexagonFits(kind) && !torus
@@ -26805,8 +26805,7 @@ const PINWHEEL_TRIANGLE = Object.assign(
   {
     outline: 'triangle',
     pieces: 5, // (its first cut's triangles: its colours' parts, see FIGURE_PARTS' pieces)
-    side: (side) => PINWHEEL_TRIANGLE.levelSide(Math.max(3, Math.round(Math.log(side * side) / Math.log(5)))), // (its W: one a k)
-    levelSide: (k) => Math.ceil(Math.sqrt(5 ** k)), // (its W at k cuts: its patterns' grid, see CENTRED)
+    side: (side) => Math.ceil(Math.sqrt(5 ** Math.max(3, Math.round(Math.log(side * side) / Math.log(5))))), // (its W: one a k)
     cells: (W) => 5 ** pinwheelLevel(W),
     // (its middle as laid, its incircle's: placed with its box's middle at the grid's, see tilePatch)
     middle: (W) => {
@@ -27262,6 +27261,7 @@ const APERIODIC = {
   ...Object.fromEntries(Object.entries(ROSETTES).map(([k, [, r]]) => [k, r])),
 }; // the grids that never repeat: a disc of them, walls round it (outline: its own, the pinwheel's triangle's), never a torus
 // a grid in a disc: one that never repeats, with no outline of its own (the pinwheel's triangle's, see outlineOf)
+const inDisc = (kind) => !!APERIODIC[kind] && !APERIODIC[kind].outline;
 // a grid that never repeats, its middle as laid at side W: a disc's the grid's (see discPatch), else its own (the pinwheel's
 // triangle's, its incircle's)
 const patchMiddle = (kind, W) => APERIODIC[kind].middle?.(W) ?? [(W - 1) / 2, (W - 1) / 2];
@@ -28620,7 +28620,7 @@ function renderDrawTools() {
 // a disc pattern's card: its picture (see discIcon; made as it first shows, not 535 at the start)
 function discCard(b, p) {
   if (!discPattern(p) || b.dataset.kind === p[1]) return;
-  b.querySelector('.mode-icon').innerHTML = discIcon(p);
+  b.querySelector('.mode-icon').innerHTML = discIcon(p[1], p[4]);
   b.dataset.kind = p[1];
 }
 // A grid's wall (dead edges): the cells just outside it that touch one of its cells, a cell thick whatever the tiling (its
@@ -29284,8 +29284,8 @@ const cellsIcon = (kind, rle) =>
   polysIcon(orientPattern(kind, rle, 0, false).map(([x, y, v]) => [planeCorners(kind, x, y), v]));
 // a disc's pattern (see LIFE_PATTERNS), on the disc shown (see cellsPlane): its cells as they lie at its middle
 const DISC_ICON_W = 48; // (a disc's pictures on a disc of its own this wide, whatever the one shown: its patterns found on it)
-const discIcon = ([, kind, , , cells, , , , level]) => {
-  const D = discCells(kind, level ? APERIODIC[kind].levelSide(level) : DISC_ICON_W); // (the triangle's: at its level)
+const discIcon = (kind, cells) => {
+  const D = discCells(kind, DISC_ICON_W);
   return polysIcon((D.laid(cells, 0) ?? []).map(([t, v]) => [D.corners(t), v]));
 };
 function polysIcon(polys) {
@@ -30063,7 +30063,7 @@ const ruleIcon = (rule, w) => {
   const v = VARIANTS[w],
     kind = v.plane ?? surfaceCells(v.surface),
     p = LIFE_PATTERNS.find((q) => q[2].includes(rule) && patternOn(q, kind));
-  if (p) return discPattern(p) ? discIcon(p) : cellsIcon(p[1], p[4]);
+  if (p) return discPattern(p) ? discIcon(p[1], p[4]) : cellsIcon(p[1], p[4]);
   return RULE_ICONS[rule] ? pixelIcon(RULE_ICONS[rule]) : gridIcon(w);
 };
 const RULE_ICONS = {}; // (the families' rules' pictures, see addLifeRule)
@@ -32995,7 +32995,7 @@ const ZONE_NAMES = {
   seed: 'Seed', // (patches of plane.seedRadius round each spot, its slider's, see renderSeed)
   patterns: 'Patterns', // the rule's patterns, each at its colour's spot (see patternChoices)
 };
-const onDisc = () => !!cellsPlane() && !!APERIODIC[patternKind()]; // (a grid that never repeats, a disc or the pinwheel's triangle: its patterns by their middles, see centredChoices)
+const onDisc = () => !!cellsPlane() && inDisc(patternKind()); // (a grid in a disc: its patterns by their middles, see centredChoices; the pinwheel's triangle none, its patterns its disc's cells)
 // a set of pictures by number, from its list of names: how many, a number's name (a link's word), a name's number (unknown:
 // the first)
 const listedSet = (list) => ({
@@ -35092,335 +35092,6 @@ function sheetIndex(g) {
 // middle (with colours: a copy a colour, in its slice); each grid's sorted as LIFE_PATTERNS (by type, then cells), Draw's
 // patterns (see LIFE_PATTERNS)
 const CENTRED = {
-  // the pinwheel's triangle: its own at each level of cuts (its middle's tiles differ from one to the next), the last field
-  // its level (pinwheelLevel; tools/tilings/pinwheel-triangle.js, 2026-12-04)
-  pinwheelTriangle: [
-    ['B3/S1v0.368', 'Infinite_growth', '80A33A94A30A79A42A17A98A', 'keeps spreading', 'Infinite_growth', false, 3],
-    ['B37/S016', 'Infinite_growth', '80A33A94A30A79A42A17A98A', 'keeps spreading', 'Infinite_growth', false, 3],
-    ['B389/S0168', 'Infinite_growth', '80A33A94A30A79A42A17A98A', 'keeps spreading', 'Infinite_growth', false, 3],
-    [
-      'B3v023/S014v135v26v27',
-      'Infinite_growth',
-      '80A33A94A30A79A42A17A98A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      3,
-    ],
-    [
-      'B3/S1v0.368',
-      'Infinite_growth',
-      '416A422A415A172A420A405A467A168A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      4,
-    ],
-    ['B37/S016', 'Infinite_growth', '416A422A415A172A420A405A467A168A', 'keeps spreading', 'Infinite_growth', false, 4],
-    [
-      'B389/S0168',
-      'Infinite_growth',
-      '407A423A408A415A171A458A173A169A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      4,
-    ],
-    [
-      'B3v023/S014v135v26v27',
-      'Infinite_growth',
-      '424A417A407A422A408A459A410A402A403A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      4,
-    ],
-    ['B37/S016', 'Oscillator', '405A455A459A', 'period 2', 'Oscillator', false, 4],
-    ['B389/S0168', 'Oscillator', '405A457A458A', 'period 4', 'Oscillator', false, 4],
-    ['B3v023/S014v135v26v27', 'Oscillator', '409A417A420A', 'period 2', 'Oscillator', false, 4],
-    ['B3/S1v0.368', 'Oscillator', '160A170A423A424A', 'period 2', 'Oscillator', false, 4],
-    [
-      'B3/S1v0.368',
-      'Infinite_growth',
-      '2099A2082A2086A2042A2093A2084A2045A2091A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      5,
-    ],
-    [
-      'B389/S0168',
-      'Infinite_growth',
-      '2092A2085A2032A2088A2042A2035A2084A2120A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      5,
-    ],
-    [
-      'B37/S016',
-      'Infinite_growth',
-      '2092A2042A2084A2045A2111A2120A2091A2038A2083A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      5,
-    ],
-    [
-      'B3v023/S014v135v26v27',
-      'Infinite_growth',
-      '2098A2092A2094A2086A2088A2124A2035A2084A2034A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      5,
-    ],
-    [
-      'B3/S1v0.368',
-      'Methuselah',
-      '2085A2121A2032A2088A2093A2124A2111A2110A2038A',
-      'settles at gen 375',
-      'Methuselah',
-      false,
-      5,
-    ],
-    [
-      'B3v023/S014v135v26v27',
-      'Methuselah',
-      '2121A2032A2123A2088A2042A2093A2124A2097A2119A2110A2038A2083A',
-      'settles at gen 307',
-      'Methuselah',
-      false,
-      5,
-    ],
-    [
-      'B37/S016',
-      'Methuselah',
-      '2098A2099A2096A2121A2032A2086A2042A2035A2084A2120A2091A2034A2119A2081A2110A2038A',
-      'settles at gen 277',
-      'Methuselah',
-      false,
-      5,
-    ],
-    [
-      'B389/S0168',
-      'Methuselah',
-      '2095A2092A2099A2085A2082A2094A2032A2086A2042A2124A2097A2035A2045A2091A2081A2038A',
-      'settles at gen 279',
-      'Methuselah',
-      false,
-      5,
-    ],
-    ['B3/S1v0.368', 'Oscillator', '2030A2083A2084A', 'period 2', 'Oscillator', false, 5],
-    ['B37/S016', 'Oscillator', '2030A2080A2084A', 'period 2', 'Oscillator', false, 5],
-    ['B389/S0168', 'Oscillator', '860A2113A2114A', 'period 2', 'Oscillator', false, 5],
-    ['B3v023/S014v135v26v27', 'Oscillator', '2034A2035A2082A', 'period 2', 'Oscillator', false, 5],
-    [
-      'B3/S1v0.368',
-      'Infinite_growth',
-      '10494A10461A10478A10464A10480A10414A10496A10427A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      6,
-    ],
-    [
-      'B37/S016',
-      'Infinite_growth',
-      '10494A10461A10463A10479A10484A10492A10471A10412A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      6,
-    ],
-    [
-      'B389/S0168',
-      'Infinite_growth',
-      '10497A10494A10462A10483A10498A10460A10429A10427A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      6,
-    ],
-    [
-      'B3v023/S014v135v26v27',
-      'Infinite_growth',
-      '10490A10478A10499A10484A10460A10480A10429A10412A10496A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      6,
-    ],
-    [
-      'B3v023/S014v135v26v27',
-      'Methuselah',
-      '10490A10461A10479A10462A10483A10477A10498A10484A10460A10480A10429A10492A10427A',
-      'settles at gen 334',
-      'Methuselah',
-      false,
-      6,
-    ],
-    [
-      'B3/S1v0.368',
-      'Methuselah',
-      '10493A10497A10476A10478A10463A10479A10484A10480A10429A10492A10414A10412A10470A10496A10482A',
-      'settles at gen 219',
-      'Methuselah',
-      false,
-      6,
-    ],
-    [
-      'B389/S0168',
-      'Methuselah',
-      '10490A10461A10478A10499A10479A10464A10475A10462A10498A10484A10460A10480A10492A10470A10427A',
-      'settles at gen 228',
-      'Methuselah',
-      false,
-      6,
-    ],
-    [
-      'B37/S016',
-      'Methuselah',
-      '10490A10493A10497A10491A10494A10461A10499A10463A10479A10464A10475A10498A10484A10480A10492A10471A10412A10496A10427A',
-      'settles at gen 301',
-      'Methuselah',
-      false,
-      6,
-    ],
-    ['B3/S1v0.368', 'Oscillator', '10428A10429A10478A', 'period 2', 'Oscillator', false, 6],
-    ['B37/S016', 'Oscillator', '10460A10467A10497A', 'period 2', 'Oscillator', false, 6],
-    ['B389/S0168', 'Oscillator', '10425A10429A10462A', 'period 2', 'Oscillator', false, 6],
-    ['B3v023/S014v135v26v27', 'Oscillator', '10414A10425A10462A', 'period 2', 'Oscillator', false, 6],
-    [
-      'B389/S0168',
-      'Infinite_growth',
-      '52468A52472A52384A52489A52474A52459A52382A52409A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      7,
-    ],
-    [
-      'B37/S016',
-      'Infinite_growth',
-      '52465A52466A52454A52486A52487A52489A52488A52383A52409A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      7,
-    ],
-    [
-      'B3/S1v0.368',
-      'Infinite_growth',
-      '52469A52487A52384A52489A52488A52455A52383A52307A52309A52380A52467A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      7,
-    ],
-    [
-      'B3v023/S014v135v26v27',
-      'Infinite_growth',
-      '52466A52469A52450A52452A52458A52488A52474A52459A52307A52473A52457A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      7,
-    ],
-    ['B3/S1v0.368', 'Oscillator', '52383A52450A52453A', 'period 2', 'Oscillator', false, 7],
-    ['B37/S016', 'Oscillator', '52305A52309A52485A', 'period 2', 'Oscillator', false, 7],
-    ['B389/S0168', 'Oscillator', '52382A52405A52408A', 'period 2', 'Oscillator', false, 7],
-    ['B3v023/S014v135v26v27', 'Oscillator', '52392A52405A52409A', 'period 2', 'Oscillator', false, 7],
-    [
-      'B3/S1v0.368',
-      'Infinite_growth',
-      '262328A262341A262330A262333A262325A262344A262334A262269A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      8,
-    ],
-    [
-      'B37/S016',
-      'Infinite_growth',
-      '262328A262341A262267A262347A262344A262362A262266A262268A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      8,
-    ],
-    [
-      'B389/S0168',
-      'Infinite_growth',
-      '262328A262257A262330A262325A262347A262344A262334A262255A262361A262280A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      8,
-    ],
-    [
-      'B3v023/S014v135v26v27',
-      'Infinite_growth',
-      '262328A262259A262333A262325A262267A262347A262344A262362A262255A262266A262269A262361A262270A262268A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      8,
-    ],
-    ['B3/S1v0.368', 'Oscillator', '262283A262284A262330A', 'period 2', 'Oscillator', false, 8],
-    ['B37/S016', 'Oscillator', '262258A262325A262328A', 'period 2', 'Oscillator', false, 8],
-    ['B389/S0168', 'Oscillator', '262280A262284A262330A', 'period 2', 'Oscillator', false, 8],
-    ['B3v023/S014v135v26v27', 'Oscillator', '262340A262363A262433A', 'period 2', 'Oscillator', false, 8],
-    [
-      'B3/S1v0.368',
-      'Infinite_growth',
-      '1311702A1311646A1311652A1311638A1311658A1311298A1311656A1311295A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      9,
-    ],
-    [
-      'B389/S0168',
-      'Infinite_growth',
-      '1311702A1311646A1311652A1311638A1311658A1311298A1311656A1311295A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      9,
-    ],
-    [
-      'B3v023/S014v135v26v27',
-      'Infinite_growth',
-      '1311635A1311296A1311658A1311639A1311704A1311298A1311643A1311709A1311633A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      9,
-    ],
-    [
-      'B37/S016',
-      'Infinite_growth',
-      '1311642A1311702A1311705A1311296A1311708A1311286A1311706A1311298A1311643A1311633A',
-      'keeps spreading',
-      'Infinite_growth',
-      false,
-      9,
-    ],
-    [
-      'B3v023/S014v135v26v27',
-      'Methuselah',
-      '1311645A1311702A1311646A1311705A1311655A1311652A1311636A1311296A1311708A1311634A1311704A1311656A1311641A1311633A',
-      'settles at gen 212',
-      'Methuselah',
-      false,
-      9,
-    ],
-    ['B3/S1v0.368', 'Oscillator', '1311630A1311634A1311700A', 'period 2', 'Oscillator', false, 9],
-    ['B37/S016', 'Oscillator', '1311642A1311655A1311708A', 'period 2', 'Oscillator', false, 9],
-    ['B389/S0168', 'Oscillator', '1311655A1311659A1311702A', 'period 2', 'Oscillator', false, 9],
-    ['B3v023/S014v135v26v27', 'Oscillator', '1311627A1311715A1311737A', 'period 2', 'Oscillator', false, 9],
-  ],
   pinwheel: [
     ['B37/S016', 'Infinite_growth', '113A151A152A69A204A216A164A', 'keeps spreading', 'Infinite_growth', true],
     ['B37/S016', 'Infinite_growth', '1A3A5A14A24A20A29A27A', 'keeps spreading', 'Infinite_growth'],
@@ -36430,17 +36101,14 @@ const CENTRED = {
 const discPatternCells = (words) =>
   [...words.matchAll(/(\d+)([A-Z])/g)].map(([, t, v]) => [Number(t), v.charCodeAt(0) - 64]);
 for (const [kind, list] of Object.entries(CENTRED))
-  list.forEach(([rule, name, cells, what, type, off = false, level], i) =>
-    LIFE_PATTERNS.push([`${kind}-${i}`, kind, [rule], name, discPatternCells(cells), what, type, off, level]),
+  list.forEach(([rule, name, cells, what, type, off = false], i) =>
+    LIFE_PATTERNS.push([`${kind}-${i}`, kind, [rule], name, discPatternCells(cells), what, type, off]),
   );
 const DRAW_BY_ID = new Map([BRUSH_CELL, ...LIFE_PATTERNS, BRUSH_PASTED].map((p) => [p[0], p]));
 const discPattern = (p) => Array.isArray(p[4]); // (a disc's: its cells by their numbers, see LIFE_PATTERNS)
-// whether pattern p lays on a grid of kind: one of its tiles' (see baseOf); a disc's (its cells by their numbers) on its own
-// grid only, the pinwheel's triangle's at its level of cuts (the grid shown's, see pinwheelLevel)
-const patternOn = (p, kind) =>
-  discPattern(p)
-    ? p[1] === kind && (p[8] === undefined || p[8] === pinwheelLevel(cellsPlane()?.W ?? 0))
-    : p[1] === baseOf(kind);
+// whether pattern p lays on a grid of kind: one of its tiles' (see baseOf), a disc's (its cells by their numbers) on a disc
+// only (the pinwheel's triangle none, see inDisc)
+const patternOn = (p, kind) => p[1] === baseOf(kind) && (!discPattern(p) || inDisc(kind));
 // A disc's cells (its disc of W, the shown one's by default, see cellsPlane), a disc pattern's by their numbers: a disc's cells
 // numbered from its middle out, nearest first, the same at every size (see discPatch). laid(cells, k): a pattern's cells
 // turned k of the figure's turns round the middle, [cell, state] (null if one is past the disc); way(cells), the way it lies
@@ -36477,7 +36145,6 @@ function discCells(kind, W = cellsPlane().W) {
     return rings.get(t);
   };
   const turned = (t, k) => {
-    k = mod(k, turns); // (a whole turn: none, a figure with no turn its only one)
     if (!k) return t;
     const { round, at, middle } = ringOf(t),
       m = round.length,
@@ -36521,7 +36188,7 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
     );
   if (K > 1 && n % K) return out;
   const figs = LIFE_PATTERNS.filter(
-    (p) => discPattern(p) && patternOn(p, kind) && (!centred || p[7] === K > 1) && (mine || p[2].includes(rule)),
+    (p) => p[1] === kind && discPattern(p) && (!centred || p[7] === K > 1) && (mine || p[2].includes(rule)),
   );
   const D = discCells(kind),
     laid = (cells, a, i) => D.laid(cells, a)?.flatMap(([t, v]) => [t, engineState(i + 1, v - 1)]); // (in colour i's states)

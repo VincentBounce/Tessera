@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1250';
+const VERSION = '0.5.1251';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17791,10 +17791,14 @@ function initShape(kind) {
     updateMorphButton();
     return;
   }
-  // the same surface (its other tilings, along the edges or on cells) keeps the form it had
+  // the same surface (its other tilings, along the edges or on cells) keeps the form picked by hand (not its default: each
+  // tiling then its own, see SHAPE_DEFAULTS)
   const surface = (w) => familyOf(w)?.F.name ?? VARIANTS[w].surface;
   const variant = digitsComputed.variant,
-    keep = previousShape && surface(previousShape.variant) === surface(variant);
+    keep =
+      previousShape &&
+      surface(previousShape.variant) === surface(variant) &&
+      previousShape.target !== defaultOf('shape', previousShape.variant);
   const g = walk.surface,
     m = keep ? previousShape.target : defaultOf('shape', variant),
     shape = shapeAt(g, m);

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1248';
+const VERSION = '0.5.1249';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6329,39 +6329,6 @@ const viewWhyNot = (item, w, stacked = spaceTime) =>
         .filter((g) => DISPLAY_BY_TAB[g].includes(item))
         .join(', ')}.`;
 const useful = (item, w) => shows(item, w) && !greyed(item, w);
-// The Display settings a link writes (see getSetup, applySetup): each with a box of its own (see DISPLAY_DEFAULTS), where the
-// view shows it and its own rule allows it (DISPLAY_WHY_NOT), by its box's words: a switch on or off, a menu its option's
-// words (its choice's name, DISPLAY_NAMES), a slider its value; its default too (links explicit). Not compared between setups
-// (see SETUP_LOOKS)
-const DISPLAY_IN_LINK = Object.keys(DISPLAY_DEFAULTS).filter((key) => typeof DISPLAY_DEFAULTS[key][0] === 'string');
-const DISPLAY_WHY_NOT = { shape: (w) => shapeWhyNot({ w }) };
-const DISPLAY_NAMES = {
-  shine: () => SHINES.map(([name]) => name),
-  gridFinish: () => [...GRID_LINES.map(([name]) => name), ...tilesPalettes()],
-}; // (a choice among several, its box its place: its names in that order)
-const displayHere = (key, w) => shows(key, w) && !DISPLAY_WHY_NOT[key]?.(w);
-const displayField = (key) => `display${capitalised(key)}`;
-const displayWord = (key) => {
-  const box = $(DISPLAY_DEFAULTS[key][0]);
-  return box.type === 'checkbox'
-    ? box.checked
-      ? 'on'
-      : 'off'
-    : (DISPLAY_NAMES[key]?.()[Number(box.value)] ?? box.value);
-};
-// a link's Display words on their boxes, over the defaults just set (see syncDefaults): each kept as picked in its scope
-function displayFromSetup(s, w) {
-  for (const key of DISPLAY_IN_LINK) {
-    const word = s[displayField(key)],
-      box = $(DISPLAY_DEFAULTS[key][0]);
-    if (word === undefined || !displayHere(key, w)) continue;
-    const names = DISPLAY_NAMES[key]?.();
-    if (box.type === 'checkbox') box.checked = word === 'on';
-    else if (!names) box.value = word;
-    else if (names.includes(word)) box.value = names.indexOf(word);
-    scopesSet[key] = DISPLAY_DEFAULTS[key][1].map((part) => SCOPE_PARTS[part](w)).join('|');
-  }
-}
 // a look greyed at a variant (Rainbow along a spiral, its Heatmap), its words; else ''
 const LOOK_WHERE = {
   gradient: 'On a spiral, the line tells nothing.',
@@ -17823,7 +17790,7 @@ function initShape(kind) {
   const variant = digitsComputed.variant,
     keep = previousShape && surface(previousShape.variant) === surface(variant);
   const g = walk.surface,
-    m = keep ? previousShape.target : Number($('shapeM').value), // (its box's: its default, or a link's, see syncDefaults)
+    m = keep ? previousShape.target : defaultOf('shape', variant),
     shape = shapeAt(g, m);
   // its flat and round forms' extents, once a mesh (the form shown one of them, mostly)
   const extents = (g.formExtents ??= {});
@@ -17878,11 +17845,6 @@ function applyShape() {
   updateMorphButton();
 }
 
-// Shape greyed: on the pits and the sponge (their holes: no form between), and where no form changes
-const shapeWhyNot = ({ w }) => {
-  const k = surfaceOf(VARIANTS[w]);
-  return MORPHABLE.includes(k) && !['pits', 'bumps', 'menger'].includes(k.replace(/Tetrakis$/, '')) ? '' : MORPH_WHERE;
-};
 // Flat | Inflated (Unrolled | Rolled for a torus) in the Display menu, for surfaces that can change
 // shape; the animation runs in tick (morphStep) and the walk or Life run goes on meanwhile
 function updateMorphButton() {
@@ -17896,7 +17858,12 @@ function updateMorphButton() {
   showShapeAt();
   // greyed on the pits and the sponge (their holes: no form between); its default, told in its tooltip, each shape's of
   // this tab (round: a sheet rolled up, a solid inflated)
-  greyInput($('shapeM'), $('shapeRow'), shapeWhyNot);
+  greyInput($('shapeM'), $('shapeRow'), ({ w: v }) => {
+    const k = surfaceOf(VARIANTS[v]);
+    return MORPHABLE.includes(k) && !['pits', 'bumps', 'menger'].includes(k.replace(/Tetrakis$/, ''))
+      ? ''
+      : MORPH_WHERE;
+  });
   const [kind, space] = NAV[walk.variant],
     sheet = ['Torus', 'Möbius strip', 'Klein bottle'],
     ways = { Inflated: [], Rolled: [], 'Half inflated': [], Flat: [] };
@@ -33934,14 +33901,10 @@ function getSetup() {
   if (variant.explore) s.explorePalette = linkWord(EXPLORE_PALETTES[exploreLook.palette][0]); // (by its name: abyss)
   if (variant.explore) s.exploreColours = exploreLook.colours;
   if (variant.explore) s.exploreFrom = exploreLook.from; // (Distance's From: 0 its faces' centres, 1 its corners)
-  for (const key of DISPLAY_IN_LINK) if (displayHere(key, w)) s[displayField(key)] = displayWord(key); // (see DISPLAY_IN_LINK)
-  s.theme = themeName();
   if (championCode) s.popFound = championCode;
   if (walk.variant === w && stepShown !== (lifeTime() ? 0 : firstShown())) s.step = stepShown; // (the step or generation shown, when not the one it opens at)
   lazyField(s, 'version', () =>
-    setupFrom && sameSetup(setupFrom.setup, s, ['version', 'step', 'theme', ...DISPLAY_IN_LINK.map(displayField)])
-      ? setupFrom.v
-      : VERSION,
+    setupFrom && sameSetup(setupFrom.setup, s, ['version', 'step']) ? setupFrom.v : VERSION,
   ); // (last: the version it was made with, see setupFrom; it compares the drawing's cells)
   return s;
 }
@@ -34042,9 +34005,7 @@ function applySetup(s) {
   // the display is not part of a setup: each setting by its scope (see syncDefaults), the link a fresh view of its variant
   // (its perspective, the view free and framed); within its tab, what was chosen stays
   viewsOpened++;
-  if (s.theme) applyTheme(s.theme); // (its theme first: some defaults are the theme's, Shine's)
   syncDefaults(w);
-  displayFromSetup(s, w);
   Object.assign(camera, CAMERA_START);
   pendingChampion = s.popFound || null;
   compute(); // a champion follows once the walk is built
@@ -43281,15 +43242,7 @@ const shapeAndTiles = (w) => {
 // the setup in use (its Gallery row lit, the ☆ lit): all of it the same (its number, walk, size, start, rule, teams,
 // symmetry, edges, cells drawn or found…) but its version, its length (its digits or generations: d) and how it is looked at
 // (Space-time, its step): one Gallery card a setup, a thumbnail, whatever its length
-const SETUP_LOOKS = [
-  'version',
-  'maxSteps',
-  'popStacked',
-  'step',
-  'numberBase',
-  'theme',
-  ...DISPLAY_IN_LINK.map(displayField),
-]; // (numberBase: Bases' page, never saved, see savedOf)
+const SETUP_LOOKS = ['version', 'maxSteps', 'popStacked', 'step', 'numberBase']; // (numberBase: Bases' page, never saved, see savedOf)
 const isInUse = (setup, inView = getSetup()) => sameSetup(setup, inView, SETUP_LOOKS); // (inView: a list's, read once for all its setups)
 // A setup's row, built-in or saved: the walk's icon, a name and a detail, its check (seen while selecting); a click shows it,
 // framed and still (Auto-fit on: a hand rotation or zoom may have turned it off, and the walk could be on the far side), or

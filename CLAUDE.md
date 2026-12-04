@@ -48,8 +48,8 @@ Never delete the bundles in `Tessera resources` (old versions included, the `Wal
 
 ## Format
 The code is Prettier's standard (`.prettierrc.json`: 120 columns, single quotes, semicolons, trailing commas), applied by
-`tools/ship.sh` to every `.js` and `.css` staged (`brew install prettier`); the generated data (`punkgen.js`,
-`pixelarticons.js`, `loops.js`) and the prototypes left out (`.prettierignore`). **Write the code to this standard from the
+`tools/ship.sh` to every `.js` and `.css` staged (`brew install prettier`); the data (`punkgen.js`,
+`pixelarticons.js`, `loops.js`, `patterns.js`: Life's patterns, a row each) and the prototypes left out (`.prettierignore`). **Write the code to this standard from the
 start**, as Prettier would leave it: one statement a line, never code squeezed to look shorter (see SIMPLER above and
 Line balance).
 

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1239';
+const VERSION = '0.5.1240';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -27534,7 +27534,8 @@ const drawChoice = (c, random) => {
   return -1;
 };
 // a pattern laid as a choice, its name with it (a Patterns start titled by its patterns, see startTitle)
-const patternNamed = (cells, name) => cells && Object.assign(cells, { name });
+// a choice's cells, named as its pattern (from: { name, pattern }, its pattern's or another choice's: see choiceWord, patternLabel)
+const patternNamed = (cells, { name, pattern }) => cells && Object.assign(cells, { name, pattern });
 const lazyList = (n, f) =>
   new Proxy([], {
     get: (a, k) =>
@@ -28405,31 +28406,42 @@ const PATTERNS_NONE = [
 // greyed; a pick laid at once, as Text's words (see laidPicks)
 function renderPatternMenus() {
   const choices = patternChoices(true),
-    names = [...new Set(rulePatterns(patternKind()).map((p) => p[3]))];
+    patterns = rulePatterns(patternKind()),
+    labels = patterns.map(patternLabel),
+    twice = (k) => labels.filter((l) => l === labels[k]).length > 1; // (two of a label: their cells too)
   const menus = document.createElement('div');
   menus.className = 'tool-block'; // (the menus one block, the draws under it: as Digits' cards and ⚄ All, ⚄ Digits)
   menus.append(
     ...choices.map((list, i) => {
       const menu = document.createElement('select');
       if (!list.length) {
-        const [words, why] = PATTERNS_NONE[names.length ? 1 : 0];
+        const [words, why] = PATTERNS_NONE[patterns.length ? 1 : 0];
         menu.add(new Option(words));
         menu.disabled = true;
         menu.dataset.greyed = why; // (its words why, see tipOf)
         return menu;
       }
-      for (const name of names) {
-        const option = new Option(wikiWords(name), name);
-        option.disabled = list.firstOf(name) === undefined;
+      // (a pattern a line, its label: its first choice's word, see choiceWord; none here, greyed)
+      const firstOf = (p) => [...list.keys()].find((c) => list[c].pattern === p) ?? -1,
+        picked = list[choiceOfWord(list, plane.picks?.[i] ?? '')]?.pattern;
+      patterns.forEach((p, k) => {
+        const c = firstOf(p),
+          option = new Option(
+            twice(k) && !labels[k].endsWith(`cells`)
+              ? `${labels[k]} · ${formatNumber(patternCells(p))} cells`
+              : labels[k],
+            c < 0 ? p[0] : choiceWord(list, c),
+          );
+        option.disabled = c < 0;
+        option.selected = p === picked;
         menu.add(option);
-      }
-      menu.value = plane.picks?.[i]?.split(':')[0] ?? '';
+      });
       menu.addEventListener('change', () => {
         plane.picks[i] = menu.value;
         compute();
       });
       // its way round: the pattern's choices (turned, mirrored: see laidChoices), the one laid its number, a click the next
-      const ways = [...list.keys()].filter((c) => list[c].name === menu.value),
+      const ways = [...list.keys()].filter((c) => list[c].pattern === picked),
         k = Math.max(0, ways.indexOf(choiceOfWord(list, plane.picks?.[i] ?? ''))),
         way = document.createElement('button'),
         row = document.createElement('div');
@@ -36182,7 +36194,7 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
         centredChoices(kind, 1, rule, mine, any, centred)[0].map((cs) =>
           patternNamed(
             cs.map((v, j) => (j % 2 ? engineState(i + 1, engineParts(v)[1]) : v + i * walk.surface.south)),
-            cs.name,
+            cs,
           ),
         ), // (its name kept: a link's choice by it, see choiceWord)
     );
@@ -36210,15 +36222,16 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
   // colour's part
   const parts = !centred ? huntParts(0, K).map((p) => new Set(p)) : null,
     inPart = (cs, i) => !parts || cs.every((t, j) => j % 2 || parts[i].has(t));
-  for (const [, , , name, cells] of figs) {
-    const own = D.way(cells);
+  for (const pattern of figs) {
+    const [, , , name, cells] = pattern,
+      own = D.way(cells);
     for (let k = 0; k < (centred && K > 1 ? 1 : n); k++) {
       const per = Array.from(
         { length: K },
         (_, i) => lay(cells, centred && K > 1 ? Math.round((mids[i] - own) / step) : k + (n / K) * i, i), // (K divides its turns)
       );
       if (per.every((cs, i) => cs && inPart(cs, i))) {
-        per.forEach((cs, i) => out[i].push(patternNamed(cs, name)));
+        per.forEach((cs, i) => out[i].push(patternNamed(cs, { name, pattern })));
         if (any) break;
       }
     }
@@ -36310,7 +36323,7 @@ function laidChoices(centred, any = false) {
             .join(' ');
         if (fits(span(p[4], t, f)) && !seen.has(k)) {
           seen.add(k);
-          shapes.push(Object.assign(cells, { name: p[3] }));
+          shapes.push(Object.assign(cells, { name: p[3], pattern: p }));
         }
       }
   }
@@ -36321,7 +36334,6 @@ function laidChoices(centred, any = false) {
   if (!centred)
     return huntParts(0, K).map((part, i) => {
       const here = new Set(part),
-        laid = shapes.map((cells) => [cells, cells.name]),
         frames = new Map();
       const frameOf = (t) => {
         const pl = cellPlace(t),
@@ -36329,7 +36341,7 @@ function laidChoices(centred, any = false) {
         if (pl && !frames.has(key)) frames.set(key, patternFrame(i, K, pl));
         return pl && frames.get(key);
       };
-      const lay = ([cells, name], t) => {
+      const lay = (cells, t) => {
         const F = frameOf(t),
           at = (F || frameless(g)) && patternOnCell(F, cells, t); // (a globe's, Boy's: from the tile's heading, see headingHere)
         if (!at || at[0] !== t || (byHeading(kind) && !keepsShape(cells, at))) return null; // (its shape kept: see keepsShape)
@@ -36339,12 +36351,12 @@ function laidChoices(centred, any = false) {
           if (c < 0 || !here.has(c)) return null;
           cs.push(c, engineState(i + 1, cells[k][2] - 1));
         }
-        return patternNamed(Int32Array.from(cs), name);
+        return patternNamed(Int32Array.from(cs), cells);
       };
       const spots = frameless(g) ? part : part.filter((t) => frameOf(t)), // (the part's cells on a frame: a pit's walls, none, see cellPlace)
         moves = laid.length * spots.length,
-        move = (k) => lay(laid[Math.floor(k / spots.length)], spots[k % spots.length]),
-        anyMove = (k) => lay(laid[k % laid.length], spots[Math.floor(k / laid.length)]), // (whether any: cell by cell, every shape at each, so one too big for every cell is not tried on all of them first)
+        move = (k) => lay(shapes[Math.floor(k / spots.length)], spots[k % spots.length]),
+        anyMove = (k) => lay(shapes[k % shapes.length], spots[Math.floor(k / shapes.length)]), // (whether any: cell by cell, every shape at each, so one too big for every cell is not tried on all of them first)
         out = [];
       for (let k = 0; k < moves && !((any || moves > PATTERNS_ALL) && out.length); k++) {
         const f = (any ? anyMove : move)(k);
@@ -36365,13 +36377,11 @@ function laidChoices(centred, any = false) {
   for (const cells of shapes) {
     const per = frames.map((F, i) => patternAt(i, K, cells, false, null, true, F));
     if (!per.every((cs) => cs.length)) continue;
-    laid.push(Object.assign(per, { name: cells.name }));
+    laid.push(Object.assign(per, { name: cells.name, pattern: cells.pattern }));
     if (any) break;
   }
   return Array.from({ length: K }, (_, i) =>
-    laid.map((per) =>
-      patternNamed(Int32Array.from(per[i].flatMap(([t, v]) => [t, engineState(i + 1, v - 1)])), per.name),
-    ),
+    laid.map((per) => patternNamed(Int32Array.from(per[i].flatMap(([t, v]) => [t, engineState(i + 1, v - 1)])), per)),
   );
 }
 
@@ -44525,6 +44535,21 @@ stage.addEventListener('pointerleave', () => {
   }
 });
 // Draw's cards in LIFE_PATTERNS' order (by type, then cells: see LIFE_PATTERNS)
+// a pattern's name with its type's figure, from its words (one source, see LIFE_PATTERNS): a methuselah's generation it
+// settles at, a spreader's walls reached (see WALL_GENS), what repeats its period; else its cells (Methuselah 217, Oscillator p2)
+const patternLabel = (p) => {
+  const gen = p[5].match(/gen ([\d,]+)/)?.[1],
+    period = p[5].match(/period (\d+)/)?.[1];
+  return p[6] === 'Methuselah' && gen
+    ? `${wikiWords(p[3])} ${gen}`
+    : p[6] === 'Infinite_growth' && WALL_GENS[p[0]]
+      ? `${wikiWords(p[3])} ${formatNumber(WALL_GENS[p[0]])}`
+      : period
+        ? wikiWords(p[3]).toLowerCase().split(' ').includes(`p${period}`)
+          ? wikiWords(p[3]) // (its name its period already: P2)
+          : `${wikiWords(p[3])} p${period}`
+        : `${wikiWords(p[3])} · ${formatNumber(patternCells(p))} cells`;
+};
 // a spreader's generation when it first comes within 5 cells of the walls, alone in the middle of its grid walled at 256
 // (played in the app, 2026-12-04), by its id (see LIFE_PATTERNS)
 const WALL_GENS = {

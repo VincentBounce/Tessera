@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1221';
+const VERSION = '0.5.1222';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -29996,8 +29996,7 @@ function renderTeams() {
   const w = tabVariant();
   if (devPage) debugTuning(); // (the debug panel's Solo or battle)
   if (walkTeamsHere(w)) {
-    $('colourBlocks').replaceChildren(...walkTeamTiles());
-    $('teamsSwitches').replaceChildren(); // (a walk's teams: no switch)
+    $('colourBlocks').replaceChildren(...walkTeamTiles()); // (a walk's teams: no Newcomer)
     return;
   }
   $('colourBlocks').replaceChildren(
@@ -30019,13 +30018,10 @@ function renderTeams() {
         },
       }),
     ),
-  );
-  $('teamsSwitches').replaceChildren(
-    // Newcomer, a switch (see newcomerCan)
+    // Newcomer, a switch (see newcomerCan), after the counts
     tile({
       pic: teamBlock(Math.max(3, lifeTeams), true),
       text: 'Newcomer',
-      row: true,
       toggle: true,
       byDefault: 'off',
       choice: 'newcomer',
@@ -45012,7 +45008,6 @@ document.addEventListener('click', (e) => {
             'ruleChips',
             'watchRule',
             'colourBlocks',
-            'teamsSwitches',
             'statesRow',
             'ruleBirth',
             'ruleSurvive',

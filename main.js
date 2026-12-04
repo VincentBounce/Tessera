@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1240';
+const VERSION = '0.5.1241';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28406,9 +28406,7 @@ const PATTERNS_NONE = [
 // greyed; a pick laid at once, as Text's words (see laidPicks)
 function renderPatternMenus() {
   const choices = patternChoices(true),
-    patterns = rulePatterns(patternKind()),
-    labels = patterns.map(patternLabel),
-    twice = (k) => labels.filter((l) => l === labels[k]).length > 1; // (two of a label: their cells too)
+    patterns = rulePatterns(patternKind());
   const menus = document.createElement('div');
   menus.className = 'tool-block'; // (the menus one block, the draws under it: as Digits' cards and ⚄ All, ⚄ Digits)
   menus.append(
@@ -28424,14 +28422,9 @@ function renderPatternMenus() {
       // (a pattern a line, its label: its first choice's word, see choiceWord; none here, greyed)
       const firstOf = (p) => [...list.keys()].find((c) => list[c].pattern === p) ?? -1,
         picked = list[choiceOfWord(list, plane.picks?.[i] ?? '')]?.pattern;
-      patterns.forEach((p, k) => {
+      patterns.forEach((p) => {
         const c = firstOf(p),
-          option = new Option(
-            twice(k) && !labels[k].endsWith(`cells`)
-              ? `${labels[k]} · ${formatNumber(patternCells(p))} cells`
-              : labels[k],
-            c < 0 ? p[0] : choiceWord(list, c),
-          );
+          option = new Option(patternLabel(p), c < 0 ? p[0] : choiceWord(list, c));
         option.disabled = c < 0;
         option.selected = p === picked;
         menu.add(option);
@@ -44538,17 +44531,13 @@ stage.addEventListener('pointerleave', () => {
 // a pattern's name with its type's figure, from its words (one source, see LIFE_PATTERNS): a methuselah's generation it
 // settles at, a spreader's walls reached (see WALL_GENS), what repeats its period; else its cells (Methuselah 217, Oscillator p2)
 const patternLabel = (p) => {
-  const gen = p[5].match(/gen ([\d,]+)/)?.[1],
-    period = p[5].match(/period (\d+)/)?.[1];
-  return p[6] === 'Methuselah' && gen
-    ? `${wikiWords(p[3])} ${gen}`
-    : p[6] === 'Infinite_growth' && WALL_GENS[p[0]]
-      ? `${wikiWords(p[3])} ${formatNumber(WALL_GENS[p[0]])}`
-      : period
-        ? wikiWords(p[3]).toLowerCase().split(' ').includes(`p${period}`)
-          ? wikiWords(p[3]) // (its name its period already: P2)
-          : `${wikiWords(p[3])} p${period}`
-        : `${wikiWords(p[3])} · ${formatNumber(patternCells(p))} cells`;
+  const name = wikiWords(p[3]),
+    period = p[5].match(/period (\d+)/)?.[1],
+    figure =
+      (p[6] === 'Methuselah' && p[5].match(/gen ([\d,]+)/)?.[1]) ||
+      (WALL_GENS[p[0]] && formatNumber(WALL_GENS[p[0]])) ||
+      (period && !name.includes(`P${period}`) && `p${period}`); // (P2: its name its period already)
+  return figure ? `${name} ${figure}` : period ? name : `${name} · ${formatNumber(patternCells(p))} cells`;
 };
 // a spreader's generation when it first comes within 5 cells of the walls, alone in the middle of its grid walled at 256
 // (played in the app, 2026-12-04), by its id (see LIFE_PATTERNS)

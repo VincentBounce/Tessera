@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1211';
+const VERSION = '0.5.1212';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -44702,8 +44702,8 @@ function iconTile(zone) {
     title: `${punk ? 'A punk' : 'An icon'} at random, ${max ? 'as wide as fits, its width and height whole, cut off in its corners only (on squares 96, 72, 48 or 24 cells, elsewhere to the cell)' : '24 cells wide'}, ${punk ? `one of ${formatNumber(PUNK_COUNT)} drawn from the CryptoPunks sprites (CC0, openpunkart): its layers' line drawings alive (each sprite's outline, dark marks and contrasts)` : 'one of the 1,036 of Pixelarticons (MIT), its pixels alive'}, in the middle of each colour's part`,
   });
 }
-// Start's Icons: its pictures, one choice among them (Icon 24, Icon max, Punk 24, Punk max), and ⚄ Draw, others at random
-const ICON_ZONES = ['icon24', 'iconMax', 'punk24', 'punkMax'];
+// Start's Icons: its pictures, one choice among them (Punk 24, Punk max, Icon 24, Icon max), and ⚄ Draw, others at random
+const ICON_ZONES = ['punk24', 'punkMax', 'icon24', 'iconMax'];
 $('startIcons').append(
   Object.assign(document.createElement('div'), { className: 'nav-shapes' }),
   Object.assign(document.createElement('div'), { className: 'nav-shapes' }),

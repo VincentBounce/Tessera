@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1249';
+const VERSION = '0.5.1250';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6178,6 +6178,8 @@ const SHAPE_DEFAULTS = {
   Globe: { inflated: 1 },
   Sphere: { inflated: 1 },
   Dodecahedron: { inflated: 0.5 },
+  penroseSphere: { inflated: 1 },
+  kitesDartsSphere: { inflated: 1 }, // (Dode sph's Penrose and Kites & darts: their own, by their surface, before their shape's)
   Rosettes: { inflated: 1 },
   Torus: { inflated: 1, perspective: true },
   'Möbius strip': { inflated: 1, perspective: true },
@@ -6206,7 +6208,11 @@ const DISPLAY_DEFAULTS = {
   autoRotate: ['autoRotate', ['tab'], false],
   autoFit: ['autoFit', ['variant'], true],
   upright: ['upright', ['variant'], false],
-  shape: ['shapeM', ['variant'], (variant, w) => SHAPE_DEFAULTS[NAV[w][2]]?.inflated ?? 0], // (Flat 0 ── Inflated 1: by its shape, see SHAPE_DEFAULTS)
+  shape: [
+    'shapeM',
+    ['variant'],
+    (variant, w) => (SHAPE_DEFAULTS[variant.surface] ?? SHAPE_DEFAULTS[NAV[w][2]])?.inflated ?? 0,
+  ], // (Flat 0 ── Inflated 1: by its shape, see SHAPE_DEFAULTS)
   perspective: [
     'perspective',
     ['variant'],

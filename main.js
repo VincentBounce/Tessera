@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1205';
+const VERSION = '0.5.1206';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28421,10 +28421,8 @@ function showStartPanel() {
     const none = walk.life && wildParts(lifeParts()) ? '' : WILD_WHERE; // (its parts the grid built's)
     setTile($('wildAll'), { on: plane.density === 100, greyed: none });
     setTile($('wildDraw'), { greyed: none });
-    $('startWild').lastChild.replaceWith(
-      tabRow(choiceTabs('wildCut', WILD_CUTS, wildCut, (k) => (wildCut = k), wildCutWhyNot)),
-    );
   }
+  $('duelCut').replaceChildren(tabRow(choiceTabs('duelCut', DUEL_CUTS, duelCut, (k) => (duelCut = k), duelCutWhyNot)));
 }
 // a colour's menu with nothing to pick: its words, and why (none known for the rule on the grid; none fits its part)
 const PATTERNS_NONE = [
@@ -29738,20 +29736,24 @@ let lifeTeams = LINK_DEFAULTS.teams,
 // others lay each colour's own picture or part (Icons, Wild, Patterns), Mixed greyed there, kept for later
 const mixable = (variant = VARIANTS[tabVariant()], start = plane.start) =>
   !!variant.life && !variant.loops && (start === 'digits' || start === 'seed'); // (by the variant, not its game: a link opened cold, before its game, mixes as the page did)
-// Start's Wild's own Duel on a rectangle, walled or a torus (see wildParts): the others' a Duel up and down
-const WILD_CUTS = [
-  ['Up / Down', "The two colours one over the other: a walled rectangle's or a torus's top and bottom halves"],
-  ['Left / Right', "The two colours side by side: a walled rectangle's or a torus's left and right halves"],
+// a Duel's two halves, every start's: a rectangle's (walled, or a torus's in Wild, see wildParts) top and bottom or left and
+// right, a globe's or a rosette sphere's poles or two lunes (see duelUpDown)
+const DUEL_CUTS = [
+  ['Up / Down', "The two colours one over the other: a rectangle's top and bottom halves, a globe's two hemispheres"],
+  ['Left / Right', "The two colours side by side: a rectangle's left and right halves, a globe's two lunes"],
 ];
-let wildCut = LINK_DEFAULTS.popWildCut;
-const wildCutWhyNot = () =>
-  walk.plane && walk.life && lifeParts() === 2 && ['blocks', 'lattice'].includes(figureOf(2))
+let duelCut = LINK_DEFAULTS.popWildCut;
+const duelUpDown = (K) => K === 2 && duelCut === 0;
+const duelCutWhyNot = () => {
+  const figure = walk.life && lifeParts() === 2 && figureOf(2);
+  return ['blocks', 'globe', 'rosette'].includes(figure) || (figure === 'lattice' && plane.start === 'wild')
     ? ''
-    : 'Only in a Duel on a rectangle, walled or a torus';
+    : 'Only in a Duel on a rectangle, a globe or a rosette sphere';
+};
 // what each colour's parts and spots hang on besides the grid and its colours, as picked (a torus's cut): one key for every
 // memo of them (planeSlices, patternChoices, middleCells, iconChoices), never one by hand each (iconChoices' had none of them
 // till v0.5.428); the choices themselves, never what they make
-const placementKey = () => `${torusCutNow()}`;
+const placementKey = () => `${torusCutNow()}|${duelCut}`;
 // a torus of the plane's teams, one choice of three (TORUS_CUTS, the link's torusCut: its place), shown among Teams' zones
 // (see ZONE_SHAPES): the grid cut along its sides in rows by columns, where its blocks take both (the first, the default);
 // its blocks a lattice's, the farthest apart (see torusLattice); or bands
@@ -29777,7 +29779,7 @@ const TORUS_CUTS = [
 const torusCutNow = () => [torusCut, 0, 1, 2].find((k) => !PART_CHOICES.torusCut.whyNot(setupNow(), k)) ?? 1;
 // a plane's colour blocks, cols × rows (see TEAM_GRID): a Duel's up and down, one over the other, unless across (Wild's
 // Left / Right)
-const teamGrid = (K, across = false) => (K === 2 && !across ? [1, 2] : TEAM_GRID[K]);
+const teamGrid = (K) => (duelUpDown(K) ? [1, 2] : TEAM_GRID[K]);
 const teamsMixed = () => teamsMix && lifeTeams > 1 && mixable();
 // Newcomer, a switch: the teams below's start (Trio's: Duel's, laid as Duel lays them), the last colour none at first, born only
 // of a tie between the others (the colour missing, see colourMissing); where a start lays teams (Seed, Icons, Wild, Patterns, Text); at
@@ -33260,7 +33262,7 @@ const PART_CHOICES = {
     },
   },
 };
-OFF_GRAPH.add('wildCut:0').add('wildCut:1'); // (Start's Wild's Duel, judged on the grid built)
+OFF_GRAPH.add('duelCut:0').add('duelCut:1'); // (a Duel's halves, judged on the grid built)
 const COLOUR_PARTS = {
   2: '2 halves',
   3: '3 thirds',
@@ -33901,7 +33903,11 @@ function huntParts(r, K, mixed = teamsMixed()) {
 const rosetteTurns = (g) => g.turns ?? figureTurns(g.disc.kind);
 // a rosette sphere's K colours in its two halves, each its disc's K / 2 lunes (its half turn about the equator swapping its
 // discs, its turns round its axis its lunes): K even, K / 2 dividing its turns; Duel's, its two discs (see poleColours)
-const rosetteHalves = (g, K) => !!g?.rosette && K % 2 === 0 && rosetteTurns(g) % (K / 2) === 0;
+const rosetteHalves = (g, K) =>
+  !!g?.rosette &&
+  K % 2 === 0 &&
+  rosetteTurns(g) % (K / 2) === 0 &&
+  !(K === 2 && duelCut === 1 && rosetteTurns(g) % 2 === 0); // (a Duel's Left / Right: its two lunes where they fit)
 // a rosette sphere's two colours (Duel): its two discs, each round its pole (the north's cells first, then the south's,
 // the same cells g.south on: see rosetteSphereMesh), each colour's start at its pole as on the plane at its middle
 const poleColours = (g, K) => rosetteHalves(g, K) && K === 2;
@@ -33948,8 +33954,8 @@ const FIGURE_PARTS = {
   // a walled rectangle: its blocks, cols × rows (see teamGrid)
   blocks: {
     fits: (K, { variant }) => wallFits(K, variant.plane),
-    parts: (K, asked = true) => {
-      const [cols, rows] = teamGrid(K, !asked && wildCut === 1),
+    parts: (K) => {
+      const [cols, rows] = teamGrid(K),
         F = planeFrame();
       return typedOf(Int32Array, walk.life.seed.length, (t) => F.block(t, cols, rows));
     },
@@ -33988,17 +33994,16 @@ const FIGURE_PARTS = {
   globe: {
     fits: () => true, // (each count its own, its bands all multiples of it, see globeMesh)
     centre: (i, K) => [partMiddle(i, K)], // (no frame: its lune's or hemisphere's cell nearest its middle)
-    parts: (K, asked = true) => {
-      const g = walk.surface,
-        up = asked && K === 2;
-      return typedOf(Int32Array, g.n, (t) => (up ? globeHalf(g, t) : globeLune(g, t, K)));
+    parts: (K) => {
+      const g = walk.surface;
+      return typedOf(Int32Array, g.n, (t) => (duelUpDown(K) ? globeHalf(g, t) : globeLune(g, t, K)));
     },
     solo: true,
   },
   // a rosette sphere: its lunes, or its halves' (see rosetteParts)
   rosette: {
-    fits: (K, { g }, asked = true) => rosetteTurns(g) % K === 0 || (asked && rosetteHalves(g, K)), // (its turns' lunes, or its two discs' each)
-    parts: (K, asked = true) => rosetteParts(walk.surface, K, asked && rosetteHalves(walk.surface, K)),
+    fits: (K, { g }) => rosetteTurns(g) % K === 0 || rosetteHalves(g, K), // (its turns' lunes, or its two discs' each)
+    parts: (K) => rosetteParts(walk.surface, K),
     solo: true,
   },
   // Boy's surface: its solid's colours that its centre keeps (Opposite's: a colour's two opposite pieces, one tile here), each
@@ -34093,7 +34098,7 @@ const ZONE_OF_ROW = {
 // the shape the zones of K teams take on the figure shown (see ZONE_SHAPES)
 const zoneShapeOf = (K, f = shownFigure()) => {
   const row = figureOf(K, f);
-  if (row === 'globe') return K === 2 ? 'poles' : 'lunes'; // (see FIGURE_PARTS.globe)
+  if (row === 'globe') return duelUpDown(K) ? 'poles' : 'lunes'; // (see FIGURE_PARTS.globe)
   if (row === 'hull' && hullColours(f.variant.surface, K)?.unlike) return 'custom'; // (unlike by choice, see hullColourings)
   if (row === 'rosette') return rosetteHalves(f.g, K) ? 'poles' : 'lunes'; // (see rosetteParts)
   if (row === 'lattice') return TORUS_CUTS[torusCutNow()][0]; // (the cut picked, see TORUS_CUTS)
@@ -34557,13 +34562,10 @@ const WILD_PARTS = {
     4: ['+++', '+--', '-+-', '--+'],
     6: ['+00', '-00', '0+0', '0-0', '00+', '00-'],
   }, // (2026-12-03; 2 and 6: by its faces' middles, its tunnels' walls too; 3: two opposite faces' middles each; 4: a corner in two)
-  globe: { 2: ['00+', '00-'] }, // (its Duel by its poles, its two hemispheres: no cell on its equator; 2026-12-03)
-  rosette: { 2: '01' }, // (every rosette sphere's: its Duel by its poles, its two discs, its faces by construction; 2026-12-03)
   pyramid: { 2: '01111', 4: '.0123', 5: '01234' }, // (2: its square, its 4 triangles; 4: its triangles, its square no one's; 5: a face each; by hand, 2026-12-03)
 };
 WILD_PARTS.frame = WILD_PARTS.menger; // (the frame the sponge's: its points, its walls inside alike)
-// the figures' rows Start's Wild takes (FIGURE_PARTS: the surfaces', 2D circles' slices and pieces), their choices not
-// asked (asked false: never Up / Down's halves nor Apart's pieces)
+// the figures' rows Start's Wild takes (FIGURE_PARTS: the surfaces', 2D circles' slices and pieces)
 const WILD_ROWS = ['globe', 'rosette', 'sheet', 'strip', 'projective', 'slices', 'pieces', 'blocks'];
 // the parts of K colours on the grid shown, once a grid; null where none. A shape's own share-out, else its base's (FACE_BASE:
 // the sponge's, the cube's; every rosette sphere's, rosette), else its figure's row (WILD_ROWS: a globe's or a rosette
@@ -34574,12 +34576,12 @@ const WILD_ROWS = ['globe', 'rosette', 'sheet', 'strip', 'projective', 'slices',
 function wildParts(K) {
   const { g } = shownFigure(),
     surface = VARIANTS[walk.variant].surface,
-    parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface] ?? (g?.rosette && 'rosette')]?.[K],
+    parts = WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface]]?.[K],
     figure = figureOf(K) === 'lattice' ? 'blocks' : figureOf(K), // (a torus: its walled rectangle's blocks)
     row = g && WILD_ROWS.includes(figure) && FIGURE_PARTS[figure];
-  if (!g || K < 1 || (K > 1 && !(parts || row?.fits(K, shownFigure(), false)))) return null; // (Solo: the whole figure)
+  if (!g || K < 1 || (K > 1 && !(parts || row?.fits(K, shownFigure())))) return null; // (Solo: the whole figure)
   const known = (g.wildParts ??= {}),
-    key = `${K}|${wildCut}`; // (a rectangle's Duel by its cut)
+    key = `${K}|${duelCut}`; // (a Duel by its cut)
   if (!(key in known)) {
     const points = Array.isArray(parts) && parts.flatMap((entry, i) => entry.split(' ').map((p) => [p, i])),
       colours = points
@@ -34594,7 +34596,7 @@ function wildParts(K) {
           ? null
           : K === 1
             ? new Uint8Array(g.n)
-            : row.parts(K, false);
+            : row.parts(K);
     known[key] = Array.from({ length: K }, () => []);
     for (let t = 0; t < g.n; t++) known[key][colours ? colours[t] : parts[g.cellFaces[t]]]?.push(t); // ('.' or -1, no one's)
   }
@@ -37003,7 +37005,7 @@ function getSetup() {
   }
   if (life && lifeTeams > 1) s.popMixed = teamsMix ? 1 : 0;
   if (life) for (const [field, c] of Object.entries(PART_CHOICES)) if (c.now() >= 0) s[field] = c.now(); // (its place in its tabs, the first 0; none, -1: no place, off a solid)
-  if (life && plane.start === 'wild') s.popWildCut = wildCut; // (Start's Wild's Duel)
+  if (life && lifeTeams === 2) s.popWildCut = duelCut; // (a Duel's halves)
   if (life && lifeTeams > 1) s.popNewcomer = newcomerOn() ? 1 : 0; // (Newcomer)  // (Mixed, kept where its zone greys it: the other zones' fits by it, see huntFits)
   if (variant.plane) {
     // the grid's side, dead edges (e=1), its start ("random.30.7", "draw" with p=, "digits")
@@ -37123,7 +37125,7 @@ function applySetup(s) {
     teamsMix = Number(readSetting(s, 'popMixed')) === 1;
     torusCut = Number(readSetting(s, 'torusCut', (c) => TORUS_CUTS[Number(c)]));
     newcomer = Number(readSetting(s, 'popNewcomer')) === 1;
-    wildCut = Number(readSetting(s, 'popWildCut')) === 1 ? 1 : 0;
+    duelCut = Number(readSetting(s, 'popWildCut')) === 1 ? 1 : 0;
     if (s.playRule) {
       ruleFittedTo = w;
       $('lifeRule').value = ruleBody(s.playRule);
@@ -45151,7 +45153,7 @@ $('startSeed').firstChild.append(
   }),
 );
 // Start's Wild: ⚄ Draw, another soup (its density as Hunt draws one, a new seed); All, each part whole (its check)
-$('startWild').append(Object.assign(document.createElement('div'), { className: 'nav-shapes' }), tabRow()); // (its tiles; its Duel's cut, see showStartPanel)
+$('startWild').append(Object.assign(document.createElement('div'), { className: 'nav-shapes' })); // (its tiles)
 $('startWild').firstChild.append(
   tile({
     id: 'wildDraw',

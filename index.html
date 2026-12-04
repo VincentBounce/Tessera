@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1205">
+  <link rel="stylesheet" href="style.css?v=0.5.1206">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -151,6 +151,7 @@
             </div>
           </div>
           <div id="startDigits" class="start-panel" hidden></div>  <!-- Digits: the number whose digits lay the cells (see numberPicker) -->
+          <div id="duelCut"></div>  <!-- every start's Duel: Up / Down, Left / Right (see DUEL_CUTS) -->
         </div>
       </section>
 
@@ -362,10 +363,10 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1205"></script>
-  <script src="punkgen.js?v=0.5.1205"></script>
-  <script src="loops.js?v=0.5.1205"></script>
-  <script src="debug.js?v=0.5.1205"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1205"></script>
+  <script src="pixelarticons.js?v=0.5.1206"></script>
+  <script src="punkgen.js?v=0.5.1206"></script>
+  <script src="loops.js?v=0.5.1206"></script>
+  <script src="debug.js?v=0.5.1206"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1206"></script>
 </body>
 </html>

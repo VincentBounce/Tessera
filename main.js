@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1238';
+const VERSION = '0.5.1239';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -44525,11 +44525,36 @@ stage.addEventListener('pointerleave', () => {
   }
 });
 // Draw's cards in LIFE_PATTERNS' order (by type, then cells: see LIFE_PATTERNS)
+// a spreader's generation when it first comes within 5 cells of the walls, alone in the middle of its grid walled at 256
+// (played in the app, 2026-12-04), by its id (see LIFE_PATTERNS)
+const WALL_GENS = {
+  'snowflakes-seed': 117,
+  'mazectric-seed': 337,
+  'meth-meth': 189,
+  'few-meth': 196,
+  'maze-meth': 362,
+  'swarm-meth': 523,
+  'b3s23-seed2': 800,
+  'highlife-meth': 965,
+  'brian-meth': 121,
+  'callahan-meth': 479,
+  'starwars-meth': 122,
+  'smeth-meth': 189,
+  'longcairo-meth': 171,
+  'twin-meth': 2910,
+  'cairowars-meth': 171,
+  'tbrink-meth': 171,
+  'b3s23-seed3': 555,
+};
 const patternCells = (p) => (discPattern(p) ? p[4].length : orientPattern(p[1], p[4], 0, false).length),
-  // a pattern's words on its card and in its tooltip: what it does (its own), its cells counted, its type (LifeWiki's, in
-  // italics); Paint's and Paste's their own words only (no cells of their own)
+  // a pattern's words on its card and in its tooltip: what it does (its own), a spreader's walls reached (see WALL_GENS), its
+  // cells counted, its type (LifeWiki's, in italics); Paint's and Paste's their own words only (no cells of their own)
   patternWords = (p) =>
-    [htmlText(p[5]), ...(p[1] ? [`${formatNumber(patternCells(p))} cells`, `<i>${wikiWords(p[6])}</i>`] : [])]
+    [
+      htmlText(p[5]),
+      WALL_GENS[p[0]] && `the walls of 256 at gen ${formatNumber(WALL_GENS[p[0]])}`,
+      ...(p[1] ? [`${formatNumber(patternCells(p))} cells`, `<i>${wikiWords(p[6])}</i>`] : []),
+    ]
       .filter(Boolean)
       .join(' · '); // (a still life no words of its own: its cells and its type say it)
 $('brushCards').replaceChildren(

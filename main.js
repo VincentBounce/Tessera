@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1232';
+const VERSION = '0.5.1233';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28266,32 +28266,27 @@ function startFromSetup(s) {
 const setupParts = ({ w, lifeTeams: teams = lifeTeams, newcomer: n = newcomer, size = null, start, rule }) =>
   teams - (n && newcomerCan(teams, w, size, start ?? plane.start, rule) ? 1 : 0);
 const DRAW_WHERE = 'On a reversible surface, a block rule has no patterns to show or draw.';
-// why a Life's start (its tab, see START_TABS) cannot be at variant v: Draw on a surface (its rule's patterns:
+// why a Life's start (its tab, see START_TABS) cannot be at variant v (Wild on any: its parts, else Mixed's): Draw on a surface (its rule's patterns:
 // none for blocks); Text where no picture fits (its room known on the grid built only: another variant's or other colours' not judged, not claimed)
 const startWhyNot = (start, v) =>
-  start === 'wild'
-    ? v === walk.variant && walk.life && wildParts(lifeParts()) // (its parts on the grid built, see WILD_PARTS)
+  start === 'patterns'
+    ? v === walk.variant && walk.life && huntFits().patterns // (as Hunt's Patterns: on the Life built, see zoneFits)
       ? ''
-      : WILD_WHERE
-    : start === 'patterns'
-      ? v === walk.variant && walk.life && huntFits().patterns // (as Hunt's Patterns: on the Life built, see zoneFits)
-        ? ''
-        : zoneGreyed('patterns')
-      : start === 'draw'
-        ? !VARIANTS[v].plane && VARIANTS[v].margolus
-          ? DRAW_WHERE
-          : ''
-        : start === 'text'
-          ? v !== tabVariant()
-            ? TEXT_WHERE
-            : !walk.life ||
-                digitsComputed?.variant !== v ||
-                lifeParts() !== setupParts(setupNow()) || // (the grid built not yet the setup's: its colours picked a moment ago)
-                setFits(iconMax(textSet()), textSet())
-              ? ''
-              : TEXT_WHERE
-          : '';
-const WILD_WHERE = "Only where its parts are written: a solid's faces or points, a surface's or a plane's parts";
+      : zoneGreyed('patterns')
+    : start === 'draw'
+      ? !VARIANTS[v].plane && VARIANTS[v].margolus
+        ? DRAW_WHERE
+        : ''
+      : start === 'text'
+        ? v !== tabVariant()
+          ? TEXT_WHERE
+          : !walk.life ||
+              digitsComputed?.variant !== v ||
+              lifeParts() !== setupParts(setupNow()) || // (the grid built not yet the setup's: its colours picked a moment ago)
+              setFits(iconMax(textSet()), textSet())
+            ? ''
+            : TEXT_WHERE
+        : '';
 const TEXT_WHERE = 'No picture can be laid here, as with Emoji (the grid too small, or a solid with no face for it).';
 // the Life grids an RLE file lays as rows of cells (Save RLE, Paste RLE, Import RLE): the plane's (its cells as its grid numbers
 // them, see lifeRle), a sheet's of squares straight, its rows the sheet's (a torus's, a Möbius strip's, a Klein bottle's, a
@@ -28323,8 +28318,8 @@ function renderPlaneRow() {
     setTile(b, {
       on,
       whyNot: ({ w: v }) => startWhyNot(s, v),
-      judgedAt: s === 'text' ? tabVariant() : s === 'patterns' || s === 'wild' ? walk.variant : null,
-    }); // (each start's own: Text's room, Patterns' and Wild's on the grid built only, another variant's not judged, not claimed)
+      judgedAt: s === 'text' ? tabVariant() : s === 'patterns' ? walk.variant : null,
+    }); // (each start's own: Text's room, Patterns' on the grid built only, another variant's not judged, not claimed)
   }
   $('startTextInput').value = plane.text; // (its words, on any grid)
   syncTextButtons();
@@ -28400,10 +28395,6 @@ function showStartPanel() {
       .forEach((b, i) =>
         setTile(b, { on: ICON_ZONES[i] === plane.icon, greyed: huntFits()[ICON_ZONES[i]] ? '' : zoneGreyed('icon24') }),
       ); // (a picture that cannot fit here greyed, as Hunt's)
-  if (plane.start === 'wild') {
-    const none = walk.life && wildParts(lifeParts()) ? '' : WILD_WHERE; // (its parts the grid built's)
-    setTile($('wildDraw'), { greyed: none });
-  }
   $('duelCut').replaceChildren(tabRow(choiceTabs('duelCut', DUEL_CUTS, duelCut, (k) => (duelCut = k), duelCutWhyNot)));
 }
 // a colour's menu with nothing to pick: its words, and why (none known for the rule on the grid; none fits its part)

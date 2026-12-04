@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1226';
+const VERSION = '0.5.1227';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23844,10 +23844,10 @@ function renderExplore() {
   pillRow(
     $('exploreFrom'),
     'From',
-    'Where Distance counts its steps from, the cells Sides colours round',
+    'What Distance counts its steps from, and Sides colours round',
     [
-      ['Centres', "The faces' centres"],
-      ['Corners', "The solid's corners"],
+      ['Centres', "Each face's centre"],
+      ['Corners', 'Each corner of the solid'],
     ],
     exploreLook.from,
     0,

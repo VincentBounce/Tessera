@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1227';
+const VERSION = '0.5.1228';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28274,7 +28274,7 @@ const startWhyNot = (start, v) =>
       ? ''
       : WILD_WHERE
     : start === 'patterns'
-      ? v === walk.variant && huntFits().patterns // (as Hunt's Patterns: on the grid built, see zoneFits)
+      ? v === walk.variant && walk.life && huntFits().patterns // (as Hunt's Patterns: on the Life built, see zoneFits)
         ? ''
         : zoneGreyed('patterns')
       : start === 'draw'

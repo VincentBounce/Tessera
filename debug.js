@@ -492,9 +492,11 @@ const partsCodeOf = (K) => {
 function debugPartsTab(tabs) {
   const K = walk.life && walk.variant === tabVariant() ? lifeParts() : 0, // (the walk shown's, built)
     code = K > 1 && partsCodeOf(K),
-    start = START_TABS.find(([key]) => key === plane.start)?.[2];
+    start = START_TABS.find(([key]) => key === plane.start)?.[2],
+    wild = plane.start === 'wild' && K && wildParts(K),
+    whole = !!wild && wild.every((part) => part.every((t) => walk.life.seed[t])); // (All on: every part's cells alive)
   debugPanel({
-    key: `parts|${walk.variant}|${K}|${code}|${start}|${plane.density}`,
+    key: `parts|${walk.variant}|${K}|${code}|${start}|${whole}`,
     tabs,
     title: `Parts › Start › ${start}`,
     numbers: {},
@@ -511,18 +513,22 @@ function debugPartsTab(tabs) {
           }),
         ),
       ),
-      // Wild's All: each part whole, its soup's density 100 (off: a soup again, its seed kept)
+      // Wild's All: each part laid whole at gen 0, to see the parts (off: its soup again)
       tile({
         row: true,
         pic: icon('zoneAll'),
         text: 'All',
         title: 'Each part whole, to see the parts',
         toggle: true,
-        on: plane.start === 'wild' && plane.density === 100,
-        greyed: plane.start === 'wild' && K ? '' : 'Only in Start › Wild, on the Life shown',
+        on: whole,
+        can: !!wild,
+        greyed: wild ? '' : 'Only in Start › Wild, on the Life shown',
         click: () => {
-          plane.density = plane.density === 100 ? Math.round(100 * density()) : 100;
-          compute();
+          if (whole) return compute();
+          const seed = new Uint8Array(walk.life.seed.length);
+          wild.forEach((part, i) => part.forEach((t) => (seed[t] = i + 1)));
+          setLifeSeed(seed, { zone: 'wild' });
+          debugTuning();
         },
       }),
     ],

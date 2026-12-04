@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1229';
+const VERSION = '0.5.1230';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23428,9 +23428,9 @@ function startParts(seed) {
       next = seededRandom(plane.seed);
     seed.fill(0);
     if (parts)
-      (plane.density === 100 ? parts : soupInParts(parts, plane.density / 100, () => next() / 4294967296)).forEach(
-        (part, i) => part.forEach((t) => (seed[t] = i + 1)),
-      ); // (All: each part whole, to see it)
+      soupInParts(parts, plane.density / 100, () => next() / 4294967296).forEach((part, i) =>
+        part.forEach((t) => (seed[t] = i + 1)),
+      );
     return;
   }
   if (plane.start === 'patterns') {
@@ -44843,7 +44843,7 @@ $('startSeed').lastChild.append(
     title: "Another soup in each colour's patch, as dense as drawn",
   }),
 );
-// Start's Wild: ⚄ Draw, another soup (its density as Hunt draws one, a new seed); All, each part whole, in debug.js's Parts
+// Start's Wild: ⚄ Draw, another soup (its density as Hunt draws one, a new seed)
 $('startWild').append(Object.assign(document.createElement('div'), { className: 'nav-shapes' })); // (its tiles)
 $('startWild').firstChild.append(
   tile({

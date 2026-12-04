@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1251';
+const VERSION = '0.5.1252';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6179,7 +6179,8 @@ const SHAPE_DEFAULTS = {
   Sphere: { inflated: 1 },
   Dodecahedron: { inflated: 0.5 },
   penroseSphere: { inflated: 1 },
-  kitesDartsSphere: { inflated: 1 }, // (Dode sph's Penrose and Kites & darts: their own, by their surface, before their shape's)
+  kitesDartsSphere: { inflated: 1 },
+  rhombicTriacontaPinwheel: { inflated: 1 }, // (Dode sph's Penrose and Kites & darts, RhTria's Pinwheel: their own, by their surface, before their shape's)
   Rosettes: { inflated: 1 },
   Torus: { inflated: 1, perspective: true },
   'Möbius strip': { inflated: 1, perspective: true },

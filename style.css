@@ -1469,6 +1469,9 @@ button.active .bubble.active {
 .start-panel > .field {
   margin-bottom: var(--short-gap);
 } /* (Text's lines, over their Cancel and OK: the gap of How it works over its list) */
+.start-panel > .notch-field {
+  margin-bottom: var(--long-gap);
+} /* (Seed's radius, over its Draw: the long gap between two blocks, as Icons' pictures over theirs) */
 .colour-blocks button svg {
   border-radius: 3px;
 } /* 1 to 7 colours: a block each, as the shapes' tiles */

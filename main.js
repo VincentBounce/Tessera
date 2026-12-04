@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1220';
+const VERSION = '0.5.1221';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -5841,7 +5841,6 @@ const LINK_DEFAULTS = {
   battleWays: () => BATTLE_RULES[0][2].replaceAll(' ', '.'),
   battleStarts: 'symmetric',
   numberBase: 'all',
-  popMixed: 0,
   popNewcomer: 0,
   popWildCut: 0,
   gridWalls: 0,
@@ -27559,7 +27558,7 @@ const iconCellsOf = (K) => {
   const key = `${gridKey()}|${K}|${placementKey()}`; // (its parts' place with it: a torus's cut)
   if (iconCellsMemo?.key === key) return iconCellsMemo;
   const part = new Int32Array(walk.life.seed.length).fill(-1);
-  huntParts(0, K, false).forEach((p, k) => {
+  huntParts(0, K).forEach((p, k) => {
     for (const t of p) part[t] = k;
   });
   const of = Array.from({ length: K }, (_, i) => {
@@ -29713,12 +29712,7 @@ const lifeMark = (variant) =>
 // rule's dying stages), or 2 to 6 civilisations (k= in a link). The engine reads them as the rule's tail
 // ("/Immigration", "/Colours4", see lifeRuleNow)
 let lifeTeams = LINK_DEFAULTS.teams,
-  teamsMix = LINK_DEFAULTS.popMixed === 1,
-  newcomer = LINK_DEFAULTS.popNewcomer === 1; // the teams: a new figure's the nearest to those before (see teamsOn); teamsMix: Mixed, the colours mixed in one place (see huntParts)
-// Mixed as it counts in a start: on, colours to mix, and cells at random in one place (Seed's patch, Digits' numbers): the
-// others lay each colour's own picture or part (Icons, Wild, Patterns), Mixed greyed there, kept for later
-const mixable = (variant = VARIANTS[tabVariant()], start = plane.start) =>
-  !!variant.life && !variant.loops && (start === 'digits' || start === 'seed'); // (by the variant, not its game: a link opened cold, before its game, mixes as the page did)
+  newcomer = LINK_DEFAULTS.popNewcomer === 1; // the teams: a new figure's the nearest to those before (see teamsOn)
 // a Duel's two halves, every start's: a rectangle's (walled, or a torus's in Wild, see wildParts) top and bottom or left and
 // right, a globe's or a rosette sphere's poles or two lunes (see duelUpDown)
 const DUEL_CUTS = [
@@ -29740,7 +29734,6 @@ const placementKey = () => `${duelCut}`;
 // a plane's colour blocks, cols × rows (see TEAM_GRID): a Duel's up and down, one over the other, unless across (Wild's
 // Left / Right)
 const teamGrid = (K) => (duelUpDown(K) ? [1, 2] : TEAM_GRID[K]);
-const teamsMixed = () => teamsMix && lifeTeams > 1 && mixable();
 // Newcomer, a switch: the teams below's start (Trio's: Duel's, laid as Duel lays them), the last colour none at first, born only
 // of a tie between the others (the colour missing, see colourMissing); where a start lays teams (Seed, Icons, Wild, Patterns, Text); at
 // variant w and size, its figure made only when its teams' fit is asked (a mesh: the graph's search asks every variant round)
@@ -29751,9 +29744,6 @@ const newcomerCan = (teams = lifeTeams, w, size = null, start = plane.start, rul
   teamsFit(teams - 1, pickedFigure(w, size), rule);
 const newcomerWhere = (teams) =>
   `Not in Solo, Duel, Digits or Draw, nor where the teams picked have no birth of the missing colour (no mark in their corner)${teams > 2 && !teamsFit(teams - 1) ? `; ${TEAM_NAMES[teams - 1] ?? `${teams - 1} teams`} does not fit here` : ''}.`;
-// Mixed's greyed words (see mixable)
-const MIXED_WHERE =
-  'Only with Seed or Digits, in a battle: not in Replicators, nor where each colour lays its own picture or part (Icons, Wild, Patterns, Text, Draw).';
 const newcomerOn = () => newcomer && newcomerCan(lifeTeams, tabVariant());
 // a rule that turns an empty block full (Critters, Tron): every other generation shown negative, its dead cells alive (as
 // Margolus showed Critters: its picture then the same way round, its cells as particles that keep their count)
@@ -30031,37 +30021,6 @@ function renderTeams() {
     ),
   );
   $('teamsSwitches').replaceChildren(
-    // Mixed, a switch: the colours' cells mixed at random in one place, as one colour's (greyed in one colour and where no zone mixes, see mixable)
-    tile({
-      pic: `<svg viewBox="0 0 4 4" aria-hidden="true">${[
-        [0, 0],
-        [2, 0],
-        [1, 1],
-        [3, 1],
-        [0, 2],
-        [2, 2],
-        [1, 3],
-        [3, 3],
-      ]
-        .map(
-          ([x, y], i) =>
-            `<rect x="${x}" y="${y}" width="1" height="1" fill="${LIFE_COLOURS[(3 * i) % LIFE_COLOURS.length]}"/>`, // (a stride prime to their count: each colour once, the first again last)
-        )
-        .join('')}</svg>`,
-      text: 'Mixed',
-      row: true,
-      title: 'The teams placed as one is (one patch, a soup), each cell a team at random',
-      enabledBy: 'lifeTeams',
-      toggle: true,
-      byDefault: 'off',
-      on: teamsMixed(),
-      whyNot: ({ w, lifeTeams: teams = lifeTeams, start = plane.start }) =>
-        teams > 1 && mixable(VARIANTS[w], start) ? '' : MIXED_WHERE,
-      click: () => {
-        teamsMix = !teamsMix;
-        compute();
-      },
-    }),
     // Newcomer, a switch (see newcomerCan)
     tile({
       pic: teamBlock(Math.max(3, lifeTeams), true),
@@ -33669,7 +33628,7 @@ function colourUnitPlaces(g) {
   return (g.colourUnitPlaces = out);
 }
 // each colour's part: its places' open cells only (a wall's, on a surface, no one's: the plane has none, see planeGrid)
-function huntParts(r, K, mixed = teamsMixed()) {
+function huntParts(r, K, mixed = false) {
   // (mixed: Mixed's, else each colour's own place)
   const { start } = walk.life.nbr;
   return partPlaces(r, K, mixed).map((part) => part.filter((t) => start[t] < start[t + 1]));
@@ -33882,7 +33841,7 @@ const figureOf = (K, { variant, g } = shownFigure()) =>
 // colour, the whole figure or a patch at its middle); Mixed's, one colour's place dealt out at random; a reversible sheet's
 // one colour, Trio's second, in view (a torus's middle square, see lifeParts, patternFrame)
 function partPlaces(r, K, mixed) {
-  if (K === 1 && walk.life?.margolus && walk.surface?.torus) return [huntParts(r, 3, false)[1]];
+  if (K === 1 && walk.life?.margolus && walk.surface?.torus) return [huntParts(r, 3)[1]];
   if (mixed && K > 1) {
     // Mixed: one colour's place, its cells shuffled (by its seed) and dealt out in turn: each colour as many, give or take one
     const parts = Array.from({ length: K }, () => []);
@@ -33933,7 +33892,7 @@ const zoneParts = (zone, K) => (zone === 'wild' ? (wildParts(K) ?? []) : huntPar
 const paintOwn = (seed, own) => {
   for (let t = 0; t < seed.length; t++) seed[t] = seed[t] ? own[t] : 0;
 };
-const mixSeed = () => (plane.start === 'digits' ? 7 : plane.seed + 7); // (Mixed's colours: a soup's from its seed; a number's fixed, its link with none)
+const mixSeed = () => plane.seed + 7; // (Mixed's colours: Wild's soup's, from its seed)
 const huntOwn = () => {
   const K = lifeParts(),
     own = new Uint8Array(walk.life.seed.length);
@@ -34013,7 +33972,7 @@ const huntOn = () =>
 function huntFits() {
   const K = lifeParts(),
     laid = `${gridKey()}|${K}|${walk.life.ruleText}|${placementKey()}`, // (its parts' places too: where a picture or a pattern is laid)
-    key = `${laid}|${lifeParts() === 1 ? hunt.goal : teamsMixed()}|${plane.seedRadius}`; // (Seed's radius; Mixed as it counts in Seed: its places)
+    key = `${laid}|${lifeParts() === 1 ? hunt.goal : ''}|${plane.seedRadius}`; // (Seed's radius)
   if (hunt.laidKey !== laid) {
     hunt.laidKey = laid;
     hunt.laid = {};
@@ -34130,7 +34089,7 @@ function renderHunt() {
       : r
         ? `Random cells within ${r} step${r > 1 ? 's' : ''} of ${K === 1 ? 'the middle' : "each colour's spot"}, ${d} % of ${formatNumber(perColour)}${K > 1 ? ' each' : ''}`
         : z === 'numbers'
-          ? `The number's binary digits, a digit a cell${K > 1 ? (teamsMixed() ? ', each live cell a colour at random' : ', each colour in its part') : ''}`
+          ? `The number's binary digits, a digit a cell${K > 1 ? ', each colour in its part' : ''}`
           : K === 1
             ? `A random soup, ${d} % alive`
             : `Each colour a soup of its part, ${d} % alive`;
@@ -34309,11 +34268,19 @@ const wildWritten = (K) => {
   const surface = VARIANTS[walk.variant].surface;
   return WILD_PARTS[surface]?.[K] ?? WILD_PARTS[FACE_BASE[surface]]?.[K];
 };
+// its figure's row, where Wild takes it (WILD_ROWS) and its K colours fit; none if not
+const wildRow = (K) =>
+  WILD_ROWS.includes(figureOf(K)) && FIGURE_PARTS[figureOf(K)].fits(K, shownFigure())
+    ? FIGURE_PARTS[figureOf(K)]
+    : null;
+// K colours with neither: Mixed's, the whole figure's cells dealt out at random (see partPlaces)
+const wildMixed = (K) => K > 1 && !wildWritten(K) && !wildRow(K);
 function wildParts(K) {
   const { g } = shownFigure(),
-    parts = wildWritten(K),
-    row = g && WILD_ROWS.includes(figureOf(K)) && FIGURE_PARTS[figureOf(K)];
-  if (!g || K < 1 || (K > 1 && !(parts || row?.fits(K, shownFigure())))) return null; // (Solo: the whole figure)
+    parts = wildWritten(K);
+  if (!g || K < 1) return null;
+  if (wildMixed(K)) return huntParts(0, K, true); // (its seed's: never kept)
+  const row = wildRow(K);
   const known = (g.wildParts ??= {}),
     key = `${K}|${duelCut}`; // (a Duel by its cut)
   if (!(key in known)) {
@@ -36252,7 +36219,7 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
     step = (2 * Math.PI) / n;
   // Patterns (not centred): all of them, the middle's and those off it, every way the figure turns them, each copy whole in its
   // colour's part
-  const parts = !centred ? huntParts(0, K, false).map((p) => new Set(p)) : null,
+  const parts = !centred ? huntParts(0, K).map((p) => new Set(p)) : null,
     inPart = (cs, i) => !parts || cs.every((t, j) => j % 2 || parts[i].has(t));
   for (const [, , , name, cells] of figs) {
     const own = D.way(cells);
@@ -36363,7 +36330,7 @@ function laidChoices(centred, any = false) {
   // there) and its cells all on cells of that part; few enough moves (PATTERNS_ALL at most, as a hunt tries them all), those
   // kept; more (a big grid), every move, laid when drawn (a lazy list, null where it does not fit: see drawChoice)
   if (!centred)
-    return huntParts(0, K, false).map((part, i) => {
+    return huntParts(0, K).map((part, i) => {
       const here = new Set(part),
         laid = shapes.map((cells) => [cells, cells.name]),
         frames = new Map();
@@ -36736,9 +36703,8 @@ function getSetup() {
         .map((i) => String.fromCharCode(97 + i))
         .join(''); // (its starts' order: so=acb)
   }
-  if (life && lifeTeams > 1) s.popMixed = teamsMix ? 1 : 0;
   if (life && lifeTeams === 2) s.popWildCut = duelCut; // (a Duel's halves)
-  if (life && lifeTeams > 1) s.popNewcomer = newcomerOn() ? 1 : 0; // (Newcomer)  // (Mixed, kept where its zone greys it: the other zones' fits by it, see huntFits)
+  if (life && lifeTeams > 1) s.popNewcomer = newcomerOn() ? 1 : 0; // (Newcomer)
   if (variant.plane) {
     // the grid's side, dead edges (e=1), its start ("random.30.7", "draw" with p=, "digits")
     if (!variant.elementary) s.gridSize = plane.side; // (Elementary's: none, see elementaryRows)
@@ -36854,7 +36820,6 @@ function applySetup(s) {
     if (VARIANTS[w].plane) planeFromSetup(s);
     else startFromSetup(s); // (a surface's)
     lifeTeams = Number(readSetting(s, 'teams', (t) => Number(t) >= 1));
-    teamsMix = Number(readSetting(s, 'popMixed')) === 1;
     newcomer = Number(readSetting(s, 'popNewcomer')) === 1;
     duelCut = Number(readSetting(s, 'popWildCut')) === 1 ? 1 : 0;
     if (s.playRule) {

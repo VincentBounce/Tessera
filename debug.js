@@ -477,14 +477,17 @@ const PARTS_CODES = [
   ['projective', 'FIGURE_PARTS.projective: its solid’s colours its centre keeps'],
   ['hull', 'FIGURE_PARTS.hull: a hull solid’s colourings, a colour’s faces its own (hullColourings)'],
   ['solid', 'FIGURE_PARTS.solid: its colouring by its groups, a cell to its nearest spot (colouring, spotColours)'],
-  ['none', 'No parts written: Solo only (WILD_WHERE)'],
+  [
+    'mixed',
+    'Wild with no parts written nor its row: the whole figure’s cells dealt out at random (wildMixed, partPlaces)',
+  ],
 ];
-// the code of the figure shown at K colours: Wild's (see wildParts: its written parts first, then its figure's row, none
-// off WILD_ROWS), the other starts' its figure's row (see partPlaces)
+// the code of the figure shown at K colours: Wild's (see wildParts: its written parts first, then its figure's row, else
+// Mixed's), the other starts' its figure's row (see partPlaces)
 const partsCodeOf = (K) => {
   const written = plane.start === 'wild' && wildWritten(K);
   if (written) return Array.isArray(written) ? 'points' : 'faces';
-  return plane.start !== 'wild' || WILD_ROWS.includes(figureOf(K)) ? figureOf(K) : 'none';
+  return plane.start === 'wild' && wildMixed(K) ? 'mixed' : figureOf(K);
 };
 function debugPartsTab(tabs) {
   const K = walk.life && walk.variant === tabVariant() ? lifeParts() : 0, // (the walk shown's, built)

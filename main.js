@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1228';
+const VERSION = '0.5.1229';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -28402,7 +28402,6 @@ function showStartPanel() {
       ); // (a picture that cannot fit here greyed, as Hunt's)
   if (plane.start === 'wild') {
     const none = walk.life && wildParts(lifeParts()) ? '' : WILD_WHERE; // (its parts the grid built's)
-    setTile($('wildAll'), { on: plane.density === 100, greyed: none });
     setTile($('wildDraw'), { greyed: none });
   }
   $('duelCut').replaceChildren(tabRow(choiceTabs('duelCut', DUEL_CUTS, duelCut, (k) => (duelCut = k), duelCutWhyNot)));
@@ -44844,7 +44843,7 @@ $('startSeed').lastChild.append(
     title: "Another soup in each colour's patch, as dense as drawn",
   }),
 );
-// Start's Wild: ⚄ Draw, another soup (its density as Hunt draws one, a new seed); All, each part whole (its check)
+// Start's Wild: ⚄ Draw, another soup (its density as Hunt draws one, a new seed); All, each part whole, in debug.js's Parts
 $('startWild').append(Object.assign(document.createElement('div'), { className: 'nav-shapes' })); // (its tiles)
 $('startWild').firstChild.append(
   tile({
@@ -44853,14 +44852,6 @@ $('startWild').firstChild.append(
     pic: icon('dice'),
     text: 'Draw',
     title: 'Another soup in each part, as dense as drawn',
-  }),
-  tile({
-    id: 'wildAll',
-    row: true,
-    pic: icon('zoneAll'),
-    text: 'All',
-    title: 'Each part whole, to see the parts',
-    toggle: true,
   }),
 );
 // another soup: its density as Hunt draws one, a new seed (Seed's, Wild's)
@@ -44871,10 +44862,6 @@ const drawSoup = () => {
 };
 $('seedDraw').addEventListener('click', drawSoup);
 $('wildDraw').addEventListener('click', drawSoup);
-$('wildAll').addEventListener('click', () => {
-  plane.density = plane.density === 100 ? Math.round(100 * density()) : 100; // (off: a soup again, its seed kept)
-  compute();
-});
 const pickDrawn = (f) => {
   numberShown = presetOf(f).id;
   pickFormula(f);

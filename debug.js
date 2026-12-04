@@ -494,7 +494,7 @@ function debugPartsTab(tabs) {
     code = K > 1 && partsCodeOf(K),
     start = START_TABS.find(([key]) => key === plane.start)?.[2];
   debugPanel({
-    key: `parts|${walk.variant}|${K}|${code}|${start}`,
+    key: `parts|${walk.variant}|${K}|${code}|${start}|${plane.density}`,
     tabs,
     title: `Parts › Start › ${start}`,
     numbers: {},
@@ -511,6 +511,20 @@ function debugPartsTab(tabs) {
           }),
         ),
       ),
+      // Wild's All: each part whole, its soup's density 100 (off: a soup again, its seed kept)
+      tile({
+        row: true,
+        pic: icon('zoneAll'),
+        text: 'All',
+        title: 'Each part whole, to see the parts',
+        toggle: true,
+        on: plane.start === 'wild' && plane.density === 100,
+        greyed: plane.start === 'wild' && K ? '' : 'Only in Start › Wild, on the Life shown',
+        click: () => {
+          plane.density = plane.density === 100 ? Math.round(100 * density()) : 100;
+          compute();
+        },
+      }),
     ],
   });
 }

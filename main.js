@@ -20,7 +20,7 @@
  *   4. A setup (Part 10) — number, variant, surface, rule, Life start — lives in its link (Share link's, the tab's history
  *      entry's), in the Gallery and in its JSON files. Display choices are never part of it.
  *
- * Words: the plane is the menu's 2D (2D boxed, 2D circles: walk.plane, plane…), a surface its 3D
+ * Words: the plane is the menu's 2D (2D boxed, 2D discs: walk.plane, plane…), a surface its 3D
  * (3D solids: a solid, a torus, a sphere…: walk.surface, surface…); flat means flattened (Shape's
  * Flat ── Inflated), never 2D; a walk in 3D space, not on a surface, is a lattice's (Walk › Lattice).
  *
@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1245';
+const VERSION = '0.5.1246';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10116,7 +10116,7 @@ const MODE_TABS = [
 const SPACES = {
     '2D': ['2D infinite', 'onEdges', 'An endless plane, the walk going as far as its digits take it'],
     '2D boxed': ['2D boxed', 'zoneAll', 'A flat grid, its edges walls or wrapping round'],
-    '2D circles': ['2D circles', 'ring12', 'Grids of rings round a middle, as flowers'],
+    '2D discs': ['2D discs', 'ring12', 'Grids of rings round a middle, as flowers'],
     '3D solids': [
       '3D solids',
       'cube',
@@ -10162,7 +10162,7 @@ function tilingIcon(kind) {
     .join(''); // (y down, as the grids are drawn)
 }
 for (const kind of Object.keys(TILINGS)) ICONS[`tiling-${kind}`] = tilingIcon(kind);
-// The 2D grids in groups, each its title, in this order: the circles (none repeating, round walls) by how they are built, the
+// The 2D grids in groups, each its title, in this order: the discs (none repeating, round walls) by how they are built, the
 // aperiodic tilings, Sugimoto's flowers, the coned rosettes by their family (CONED), the rings round a hole; the others by their natural
 // shape, a square lattice (quarter turns), a parallelogram (half turns only), else a lattice of 60° rhombi (sixth turns)
 const SHAPE_GROUPS = [
@@ -10292,7 +10292,7 @@ function shapeGroupsOf(kind, space) {
       );
   const groups =
     flat && shapes.length > 8
-      ? SHAPE_GROUPS.map(([g]) => [g, (sh) => shapeGroup(planeOf(sh)) === g]) // (in their order: the circles' four, squares, parallelograms, rhombi)
+      ? SHAPE_GROUPS.map(([g]) => [g, (sh) => shapeGroup(planeOf(sh)) === g]) // (in their order: the discs' four, squares, parallelograms, rhombi)
       : solid
         ? [
             ['Regular polyhedra', (sh) => !sheet(sh) && !CARVED.includes(sh) && !mixed(sh)], // (their faces all alike)
@@ -23638,7 +23638,7 @@ const tilesOn = () =>
 // Explore's colouring that fits a grid, its first (a link's default): Distance's rings on the spheres whose rings go round
 // them (rosettes, the globe, the icosahedron's and the dodecahedron's: bands), the cube's pits and bumps (round each), Menger's
 // sponge (the same squares alternating; Distance a breadth-first pass, where Tiles' DSatur, for each next cell, walks past
-// every one already taken out of its Sets: 7 s on its 336,384 cells) and the 2D circles, but those
+// every one already taken out of its Sets: 7 s on its 336,384 cells) and the 2D discs, but those
 // whose Tiles the user keeps (Hexa 3k, Flower 4k, Hats, Spectre, Pinwheel and its triangle); else Tiles
 const DISTANCE_GRIDS = [
     'rosettes',
@@ -23649,14 +23649,14 @@ const DISTANCE_GRIDS = [
     'cubeBumps',
     'cubeMengerSponge',
   ],
-  TILES_CIRCLES = ['hats', 'spectre', 'pinwheel', 'pinwheelTriangle'];
+  TILES_DISCS = ['hats', 'spectre', 'pinwheel', 'pinwheelTriangle'];
 const exploreRuleOf = (w) => {
   const { shape = '', tiling = shape } = variantWords(w), // (Bases none, see variantWords; a ball of rosettes its tiling's)
     [, family, n] = tiling.match(/^(hexa|flower)(\d+)$/) ?? [], // (a rosette by its family and its turns, flat or on a ball)
     tiles = family
       ? n % { hexa: 3, flower: 4 }[family] === 0
-      : NAV[w][1] === '2D circles'
-        ? TILES_CIRCLES.includes(shape)
+      : NAV[w][1] === '2D discs'
+        ? TILES_DISCS.includes(shape)
         : !DISTANCE_GRIDS.includes(shape);
   return tiles ? 'tiles' : 'distance';
 };
@@ -25434,7 +25434,7 @@ const patchMiddle = (kind, W) => APERIODIC[kind].middle?.(W) ?? [(W - 1) / 2, (W
 for (const [w, n] of Object.entries(NAV))
   if (n[1] === 'Surfaces')
     n[1] = '3D solids'; // (the solids and the round surfaces, one space: its groups, see shapeGroupsOf)
-  else if (n[1] === '2D' && VARIANTS[w].life) n[1] = APERIODIC[VARIANTS[w].plane] ? '2D circles' : '2D boxed'; // (a grid that never repeats, a disc's or the pinwheel's triangle, among the circles)
+  else if (n[1] === '2D' && VARIANTS[w].life) n[1] = APERIODIC[VARIANTS[w].plane] ? '2D discs' : '2D boxed'; // (a grid that never repeats, a disc's or the pinwheel's triangle, among the circles)
 // the plane cells lie on: the plane's own; a rosette sphere's, its disc's (its north half's cells numbered as the plane's: a start
 // laid on it as on the plane, see rosetteSphereMesh)
 function cellsPlane() {
@@ -32414,7 +32414,7 @@ const WILD_PARTS = {
   pyramid: { 2: '01111', 4: '.0123', 5: '01234' }, // (2: its square, its 4 triangles; 4: its triangles, its square no one's; 5: a face each; by hand, 2026-12-03)
 };
 WILD_PARTS.frame = WILD_PARTS.menger; // (the frame the sponge's: its points, its walls inside alike)
-// the figures' rows Start's Wild takes (FIGURE_PARTS: the surfaces', 2D circles' slices and pieces)
+// the figures' rows Start's Wild takes (FIGURE_PARTS: the surfaces', 2D discs' slices and pieces)
 const WILD_ROWS = ['globe', 'rosette', 'sheet', 'strip', 'projective', 'slices', 'pieces', 'blocks'];
 // the parts of K colours on the grid shown, once a grid; null where none. A shape's own share-out, else its base's (FACE_BASE:
 // the sponge's, the cube's; every rosette sphere's, rosette), else its figure's row (WILD_ROWS: a globe's or a rosette
@@ -36227,7 +36227,7 @@ const GRID_LINES = [
   ['Medium', 'The lines as the theme draws them', 1],
   ['Strong', "The lines marked four times as much: they show over strong colours (Explore's)", 4],
 ];
-// (past the lines a ground: Tiles', no lines; Distance's on the rosettes' tilings, 2D circles and the Rosettes balls, Faint
+// (past the lines a ground: Tiles', no lines; Distance's on the rosettes' tilings, 2D discs and the Rosettes balls, Faint
 // ones, its rings' cells alike side by side; a thumbnail's frame: none)
 const gridLineAlpha = () =>
     thumbnailWanted
@@ -36235,7 +36235,7 @@ const gridLineAlpha = () =>
       : EDGE_ALPHA *
         (GRID_LINES[Number($('gridFinish').value)]?.[2] ??
           (walk.variant &&
-          (NAV[walk.variant][1] === '2D circles' || NAV[walk.variant][2] === 'Rosettes') &&
+          (NAV[walk.variant][1] === '2D discs' || NAV[walk.variant][2] === 'Rosettes') &&
           exploreRuleOf(walk.variant) === 'distance'
             ? GRID_LINES[1][2]
             : 0)),
@@ -43230,7 +43230,7 @@ const BUILT_IN = [
 const walkName = (w) => splitModeLabel(VARIANTS[w] ? variantLabel(w) : w).name;
 // a variant's shape and its tiles, as the Grid's menu names them: a surface of a family (a torus, a strip, a bottle, the
 // rosettes' spheres) and its tiles there (Torus · Kites, Rosettes · Flower 9); else its space and its shape, its tiles in its
-// name (2D circles · Flower 9, 3D solids · Cube)
+// name (2D discs · Flower 9, 3D solids · Cube)
 const shapeAndTiles = (w) => {
   const f = familyOf(w),
     t = f?.F.tabs.find(([m]) => m === f.m);

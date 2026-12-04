@@ -22,7 +22,7 @@ Its research until v0.5.1206: `git show v0.5.1206:TEAMS.md`.
 
 <p align="center"><br>* * *</p>
 
-## 2D circles
+## 2D discs
 
 | code | figures | counts | Duel |
 |---|---|---|---|

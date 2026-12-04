@@ -63,7 +63,7 @@ function grid(k, R = 26) {
       return [a, ...on.sort((x, y) => x[0] - y[0]).map(([, q]) => q)];
     }),
   );
-  const m = tris.map((T) => [0, 1].map((d) => (T[0][d] + T[1][d] + T[2][d]) / 3 - o[d]));
+  const m = polys.map((p) => [0, 1].map((d) => p.reduce((sum, q) => sum + q[d], 0) / p.length - o[d])); // (a cell's middle its corners' mean, its neighbours' on its sides too: main.js's meanPoint)
   // (its sides: the legs y = 0 and x = 0, the hypotenuse x + 2y = 2L; a cell's room, its middle's distance to the nearest)
   const edge = m.map(([x, y]) => Math.min(y + o[1], x + o[0], (2 * L - (x + o[0]) - 2 * (y + o[1])) / Math.sqrt(5)));
   const n = tris.length,

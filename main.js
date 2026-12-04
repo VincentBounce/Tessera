@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1252';
+const VERSION = '0.5.1253';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6276,10 +6276,18 @@ const SCOPE_PARTS = {
 // each setting whose scope changed since it was last set: its default again (a box set, checked or valued; a function
 // called); the others as picked
 let scopesSet = {};
+const scopeOf = (key, w) => DISPLAY_DEFAULTS[key][1].map((part) => SCOPE_PARTS[part](w)).join('|'); // (its scope's parts at w)
+// The Display settings a link writes where the view shows them (see shows), each [its link's word, its setting]: its box's
+// value (a choice by its place, see A choice's number in a link; a switch 1 or 0), read over the defaults (see applySetup)
+const LINK_DISPLAY = [
+  ['displayGrid', 'gridFinish'],
+  ['displayShine', 'shine'],
+  ['displayEarth', 'ocean'],
+];
 function syncDefaults(w = tabVariant()) {
   let changed = false;
-  for (const [key, [id, scope]] of Object.entries(DISPLAY_DEFAULTS)) {
-    const at = scope.map((part) => SCOPE_PARTS[part](w)).join('|');
+  for (const [key, [id]] of Object.entries(DISPLAY_DEFAULTS)) {
+    const at = scopeOf(key, w);
     if (!id || scopesSet[key] === at) continue;
     scopesSet[key] = at;
     changed = true;
@@ -33912,10 +33920,17 @@ function getSetup() {
   if (variant.explore) s.explorePalette = linkWord(EXPLORE_PALETTES[exploreLook.palette][0]); // (by its name: abyss)
   if (variant.explore) s.exploreColours = exploreLook.colours;
   if (variant.explore) s.exploreFrom = exploreLook.from; // (Distance's From: 0 its faces' centres, 1 its corners)
+  s.theme = themeName();
+  for (const [field, key] of LINK_DISPLAY) {
+    const box = $(DISPLAY_DEFAULTS[key][0]);
+    if (shows(key, w)) s[field] = box.type === 'checkbox' ? Number(box.checked) : Number(box.value);
+  }
   if (championCode) s.popFound = championCode;
   if (walk.variant === w && stepShown !== (lifeTime() ? 0 : firstShown())) s.step = stepShown; // (the step or generation shown, when not the one it opens at)
   lazyField(s, 'version', () =>
-    setupFrom && sameSetup(setupFrom.setup, s, ['version', 'step']) ? setupFrom.v : VERSION,
+    setupFrom && sameSetup(setupFrom.setup, s, ['version', 'step', 'theme', ...LINK_DISPLAY.map(([field]) => field)])
+      ? setupFrom.v
+      : VERSION,
   ); // (last: the version it was made with, see setupFrom; it compares the drawing's cells)
   return s;
 }
@@ -34016,7 +34031,15 @@ function applySetup(s) {
   // the display is not part of a setup: each setting by its scope (see syncDefaults), the link a fresh view of its variant
   // (its perspective, the view free and framed); within its tab, what was chosen stays
   viewsOpened++;
+  if (s.theme) applyTheme(s.theme); // (its theme first: some defaults are the theme's, Shine's)
   syncDefaults(w);
+  for (const [field, key] of LINK_DISPLAY) {
+    const box = $(DISPLAY_DEFAULTS[key][0]);
+    if (s[field] === undefined || !shows(key, w)) continue;
+    if (box.type === 'checkbox') box.checked = Number(s[field]) === 1;
+    else box.value = Number(s[field]);
+    scopesSet[key] = scopeOf(key, w); // (picked: kept in its scope)
+  }
   Object.assign(camera, CAMERA_START);
   pendingChampion = s.popFound || null;
   compute(); // a champion follows once the walk is built
@@ -43253,7 +43276,15 @@ const shapeAndTiles = (w) => {
 // the setup in use (its Gallery row lit, the ☆ lit): all of it the same (its number, walk, size, start, rule, teams,
 // symmetry, edges, cells drawn or found…) but its version, its length (its digits or generations: d) and how it is looked at
 // (Space-time, its step): one Gallery card a setup, a thumbnail, whatever its length
-const SETUP_LOOKS = ['version', 'maxSteps', 'popStacked', 'step', 'numberBase']; // (numberBase: Bases' page, never saved, see savedOf)
+const SETUP_LOOKS = [
+  'version',
+  'maxSteps',
+  'popStacked',
+  'step',
+  'numberBase',
+  'theme',
+  ...LINK_DISPLAY.map(([field]) => field),
+]; // (numberBase: Bases' page, never saved, see savedOf)
 const isInUse = (setup, inView = getSetup()) => sameSetup(setup, inView, SETUP_LOOKS); // (inView: a list's, read once for all its setups)
 // A setup's row, built-in or saved: the walk's icon, a name and a detail, its check (seen while selecting); a click shows it,
 // framed and still (Auto-fit on: a hand rotation or zoom may have turned it off, and the walk could be on the far side), or

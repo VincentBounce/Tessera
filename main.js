@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1242';
+const VERSION = '0.5.1243';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -33357,7 +33357,7 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
     );
   if (K > 1 && n % K) return out;
   const figs = LIFE_PATTERNS.filter(
-    (p) => p[1] === kind && discPattern(p) && (!centred || p[7] === K > 1) && (mine || p[2].includes(rule)),
+    (p) => p[1] === kind && discPattern(p) && (!centred || K === 1 || p[7]) && (mine || p[2].includes(rule)), // (Solo: those at the middle and those 6 off it, each where found; colours: those off it, a copy a colour)
   );
   const D = discCells(kind),
     laid = (cells, a, i) => D.laid(cells, a)?.flatMap(([t, v]) => [t, engineState(i + 1, v - 1)]); // (in colour i's states)

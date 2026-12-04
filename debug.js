@@ -334,7 +334,7 @@ let ALIVE_FIRST = null; // (the live cell's colours as the palettes have them: m
 // the debug panel open (Credits › Actions' switch, or D) and its tab: Cells (wherever Cells shows) or Light
 // (a 3D view), the first allowed where the tab picked has nothing to tune
 let debugOpen = false,
-  debugTab = 'Shine';
+  debugTab = 'Parts';
 // Credits › Actions' switch (main.js's debugSwitch): the panel opened or closed, its new state
 function debugToggle() {
   debugOpen = !debugOpen;

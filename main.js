@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1253';
+const VERSION = '0.5.1254';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -33920,7 +33920,7 @@ function getSetup() {
   if (variant.explore) s.explorePalette = linkWord(EXPLORE_PALETTES[exploreLook.palette][0]); // (by its name: abyss)
   if (variant.explore) s.exploreColours = exploreLook.colours;
   if (variant.explore) s.exploreFrom = exploreLook.from; // (Distance's From: 0 its faces' centres, 1 its corners)
-  s.theme = themeName();
+  s.displayTheme = themeName();
   for (const [field, key] of LINK_DISPLAY) {
     const box = $(DISPLAY_DEFAULTS[key][0]);
     if (shows(key, w)) s[field] = box.type === 'checkbox' ? Number(box.checked) : Number(box.value);
@@ -33928,7 +33928,8 @@ function getSetup() {
   if (championCode) s.popFound = championCode;
   if (walk.variant === w && stepShown !== (lifeTime() ? 0 : firstShown())) s.step = stepShown; // (the step or generation shown, when not the one it opens at)
   lazyField(s, 'version', () =>
-    setupFrom && sameSetup(setupFrom.setup, s, ['version', 'step', 'theme', ...LINK_DISPLAY.map(([field]) => field)])
+    setupFrom &&
+    sameSetup(setupFrom.setup, s, ['version', 'step', 'displayTheme', ...LINK_DISPLAY.map(([field]) => field)])
       ? setupFrom.v
       : VERSION,
   ); // (last: the version it was made with, see setupFrom; it compares the drawing's cells)
@@ -34031,7 +34032,7 @@ function applySetup(s) {
   // the display is not part of a setup: each setting by its scope (see syncDefaults), the link a fresh view of its variant
   // (its perspective, the view free and framed); within its tab, what was chosen stays
   viewsOpened++;
-  if (s.theme) applyTheme(s.theme); // (its theme first: some defaults are the theme's, Shine's)
+  if (s.displayTheme) applyTheme(s.displayTheme); // (its theme first: some defaults are the theme's, Shine's)
   syncDefaults(w);
   for (const [field, key] of LINK_DISPLAY) {
     const box = $(DISPLAY_DEFAULTS[key][0]);
@@ -43282,7 +43283,7 @@ const SETUP_LOOKS = [
   'popStacked',
   'step',
   'numberBase',
-  'theme',
+  'displayTheme',
   ...LINK_DISPLAY.map(([field]) => field),
 ]; // (numberBase: Bases' page, never saved, see savedOf)
 const isInUse = (setup, inView = getSetup()) => sameSetup(setup, inView, SETUP_LOOKS); // (inView: a list's, read once for all its setups)

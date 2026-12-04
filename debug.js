@@ -456,8 +456,8 @@ function debugTuning() {
 }
 
 /* ---- Parts ------------------------------------------------------------------------------------ */
-// The panel's Parts: the code that lays Start › Wild's parts on the figure shown (main.js's wildParts, TEAMS.md's tables),
-// one tab a code, by its name, the figure's on; shown only
+// The panel's Parts: the code that lays the parts of the Start tab shown on the figure shown (Wild's: main.js's wildParts,
+// TEAMS.md's tables; the others': its figure's row, see partPlaces), one tab a code, by its name, the figure's on; shown only
 const PARTS_CODES = [
   ['faces', "WILD_PARTS: a colour a face, in cellFaces' order (a solid's, its base's: FACE_BASE)"],
   ['points', 'WILD_PARTS: points by their signs, each cell its nearest point’s colour (spotColours)'],
@@ -475,21 +475,25 @@ const PARTS_CODES = [
   ],
   ['strip', 'FIGURE_PARTS.strip: stretches along its loop, 2L / K each'],
   ['projective', 'FIGURE_PARTS.projective: its solid’s colours its centre keeps'],
+  ['hull', 'FIGURE_PARTS.hull: a hull solid’s colourings, a colour’s faces its own (hullColourings)'],
+  ['solid', 'FIGURE_PARTS.solid: its colouring by its groups, a cell to its nearest spot (colouring, spotColours)'],
   ['none', 'No parts written: Solo only (WILD_WHERE)'],
 ];
-// the code of the figure shown at K colours (see wildParts: its written parts first, then its figure's row)
+// the code of the figure shown at K colours: Wild's (see wildParts: its written parts first, then its figure's row, none
+// off WILD_ROWS), the other starts' its figure's row (see partPlaces)
 const partsCodeOf = (K) => {
-  const written = wildWritten(K);
+  const written = plane.start === 'wild' && wildWritten(K);
   if (written) return Array.isArray(written) ? 'points' : 'faces';
-  return WILD_ROWS.includes(figureOf(K)) ? figureOf(K) : 'none';
+  return plane.start !== 'wild' || WILD_ROWS.includes(figureOf(K)) ? figureOf(K) : 'none';
 };
 function debugPartsTab(tabs) {
   const K = walk.life && walk.variant === tabVariant() ? lifeParts() : 0, // (the walk shown's, built)
-    code = K > 1 && partsCodeOf(K);
+    code = K > 1 && partsCodeOf(K),
+    start = START_TABS.find(([key]) => key === plane.start)?.[2];
   debugPanel({
-    key: `parts|${walk.variant}|${K}|${code}`,
+    key: `parts|${walk.variant}|${K}|${code}|${start}`,
     tabs,
-    title: 'Parts › Start › Wild',
+    title: `Parts › Start › ${start}`,
     numbers: {},
     onNumbers() {},
     controls: [

@@ -343,6 +343,7 @@ function debugToggle() {
 }
 // the debug panel's tabs, each greyed where it has nothing to tune (allowed: true where it has)
 const DEBUG_TABS = [
+  ['Parts', (w) => !!VARIANTS[w].life], // (the code laying Start › Wild's parts on the figure shown: see debugPartsTab)
   ['Shine', (w) => shows('shine', w)], // (Display › Shine: their light's numbers, the live cell's colour; Glow's)
   ['Light', (w) => shows('glint', w)], // (a 3D view's light: its glint)
   ['Pose', (w) => shows('glint', w)], // (a 3D view's shape turned: see debug.js's debugPoseTab)
@@ -370,6 +371,7 @@ function debugTuning() {
   // (none allowed: its tabs greyed)
   if (!allowed.length) return debugPanel({ key: 'none', tabs, title: '', numbers: {}, onNumbers() {} });
   if (tab === 'Pose') return debugPoseTab(tabs);
+  if (tab === 'Parts') return debugPartsTab(tabs);
   if (tab === 'Light')
     return debugPanel({
       key: `light|${SCOPE_PARTS.tab(tabVariant())}|${allowed}`, // (its mode's default, again at each tab: see syncDefaults)
@@ -450,6 +452,59 @@ function debugTuning() {
       ? 'The battles’ colours, the teams’'
       : `A colour: ${lightColour ? 'its light' : 'the live cell’s'}, till the page is opened again`,
     more: sizes && { title: `Klein bottle › ${KLEIN_SHAPES[shapeOn('klein')][0]}`, numbers: sizes, onNumbers: compute }, // (its shape's sizes, its meshes kept by them: see kleinShapeKey)
+  });
+}
+
+/* ---- Parts ------------------------------------------------------------------------------------ */
+// The panel's Parts: the code that lays Start › Wild's parts on the figure shown (main.js's wildParts, TEAMS.md's tables),
+// one tab a code, by its name, the figure's on; shown only
+const PARTS_CODES = [
+  ['faces', "WILD_PARTS: a colour a face, in cellFaces' order (a solid's, its base's: FACE_BASE)"],
+  ['points', 'WILD_PARTS: points by their signs, each cell its nearest point’s colour (spotColours)'],
+  [
+    'blocks',
+    'FIGURE_PARTS.blocks: a rectangle, walled or a torus, cut in columns × rows (teamGrid, planeFrame().block)',
+  ],
+  ['slices', 'FIGURE_PARTS.slices: slices of one angle each round the middle (planeSlices)'],
+  ['pieces', 'FIGURE_PARTS.pieces: its first cut’s pieces, a colour each'],
+  ['globe', 'FIGURE_PARTS.globe: lunes between meridians, or a Duel’s hemispheres (globeLune, globeHalf)'],
+  ['rosette', 'FIGURE_PARTS.rosette: its lunes, or its two discs in lunes (rosetteParts, rosetteHalves)'],
+  [
+    'sheet',
+    'FIGURE_PARTS.sheet: blocks on the sheet, or runs of its tiling’s zones (torusBlocks, faceRuns, kleinLength)',
+  ],
+  ['strip', 'FIGURE_PARTS.strip: stretches along its loop, 2L / K each'],
+  ['projective', 'FIGURE_PARTS.projective: its solid’s colours its centre keeps'],
+  ['none', 'No parts written: Solo only (WILD_WHERE)'],
+];
+// the code of the figure shown at K colours (see wildParts: its written parts first, then its figure's row)
+const partsCodeOf = (K) => {
+  const written = wildWritten(K);
+  if (written) return Array.isArray(written) ? 'points' : 'faces';
+  return WILD_ROWS.includes(figureOf(K)) ? figureOf(K) : 'none';
+};
+function debugPartsTab(tabs) {
+  const K = walk.life && walk.variant === tabVariant() ? lifeParts() : 0, // (the walk shown's, built)
+    code = K > 1 && partsCodeOf(K);
+  debugPanel({
+    key: `parts|${walk.variant}|${K}|${code}`,
+    tabs,
+    title: 'Parts › Start › Wild',
+    numbers: {},
+    onNumbers() {},
+    controls: [
+      textTabs(
+        PARTS_CODES.map(([name, title]) =>
+          tile({
+            text: name,
+            title,
+            on: name === code,
+            can: name === code,
+            greyed: code ? 'Not the code of the figure shown' : 'Solo: the whole figure',
+          }),
+        ),
+      ),
+    ],
   });
 }
 

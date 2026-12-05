@@ -1245,24 +1245,23 @@
       if (S.columns) continue;
       const counts = solidTeamCounts(kind);
       if (counts.some.every((K) => counts.any.includes(K))) continue; // (any start: none depends on it)
-      const kindOfStart = (size) => {
+      // each count K a group may set start 1's walkers apart for, judged on the mesh of the size itself, as battleFits
+      // judges it on its class's least mesh (start 1 may be another kind of point there: Tetra, Triangles, Edges at 12 to 72,
+      // the user's call 2026-12-01, see startList's sort; what matters is the counts offered alike)
+      const fitsAt = (size, K) => {
         const g = S.mesh(size),
-          P = variant.edges ? g.verts : g.cen,
-          v = walkStart(g, variant, 1)[0],
-          p = [P[3 * v], P[3 * v + 1], P[3 * v + 2]];
-        return solidRotations(solidCorners(g)).filter((M) => pointsApart([p, matTimesPoint(M, p)]) < 1e-7).length;
+          apart = startSpread(g, !!variant.edges, walkStart(g, variant, 1));
+        return battleGroups(g, K, 1, (G) => apart(G) > 1e-9).length > 0;
       };
-      // (known, left as it is, the user's call 2026-12-01: Tetra, Triangles, Edges at 12, 24, 48, 72, start 1 on the face's
-      // axis, another kind than at 8: see startList's sort)
       const sizes = sizesOf(kind, variant).filter((size) => S.tiles(size) <= 30000);
       for (const size of sizes) {
-        const least = startClassLeast(kind, size);
-        if (least === size) continue;
+        if (startClassLeast(kind, size) === size) continue;
         checked++;
-        if (kindOfStart(size) !== kindOfStart(least))
-          fail(
-            `${w} at ${size}: start 1 another kind of point than at ${least} (battleFits judges it on its class's least mesh)`,
-          );
+        for (const K of counts.some.filter((K) => !counts.any.includes(K)))
+          if (fitsAt(size, K) !== battleFits(w, K, size, 1))
+            fail(
+              `${w} at ${size}: ${K} walkers ${battleFits(w, K, size, 1) ? '' : 'not '}offered, its own mesh says otherwise`,
+            );
       }
     }
     return checked;

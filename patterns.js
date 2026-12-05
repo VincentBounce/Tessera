@@ -119,7 +119,7 @@ const PATTERN_ROWS = [
   ['b3s23-block-laying-switch-engine-predecessor', 'square', ['B3/S23'], 'Block-laying_switch_engine_predecessor', '11.A.A$2A8.A$2A9.A2.A$13.3A!', 'Puffer', 288, 'flies, period #, leaving a trail of debris'], // (LifeWiki blocklayingswitchenginepredecessor.cells)
   ['b3s23-glider-producing-switch-engine-predecessor', 'square', ['B3/S23'], 'Glider-producing_switch_engine_predecessor', '.A.A$A$.A2.A$3.3A$26.2A$26.2A!', 'Puffer', 384, 'flies, period #, leaving a trail of debris'], // (LifeWiki gliderproducingswitchenginepredecessor.rle)
   ['b3s23-noah-s-ark', 'square', ['B3/S23'], 'Noah\'s_ark', '10.A.A$9.A$10.A2.A$12.3A6$.A$A.A2$A2.A$2.2A$3.A!', 'Puffer', 1344, 'flies, period #, leaving a trail of debris'], // (LifeWiki noahsark.cells)
-  ['comets-puffer', 'hex', ['B2345/S134/C5'], 'Puffer', 'A.A$A.2A$2.A.A$5A$3.2A$3.2A!', 'Puffer', 48, 'flies at half speed, period #, leaving a trail of debris'],
+  ['comets-puffer', 'hex', ['B2345/S134/C5'], 'Puffer', 'A.A$A.2A$2.A.A$5A$3.2A$3.2A!', 'Puffer', 96, 'flies at half speed, period #, leaving a trail of debris'], // (its engine's core back every 48, the puffer whole with what it leaves every 96: tools/patternsearch.js, FS.pufferPeriod),
   ['b3s23-puffer1', 'square', ['B3/S23'], 'Puffer_train', '3.A$4.A$A3.A$.4A4$A$.2A$2.A$2.A$.A3$3.A$4.A$A3.A$.4A!', 'Puffer', 140, 'flies, period #, leaving a trail of debris'], // (Golly Life/Puffers/puffer-train.rle)
   ['b3s23-coe-ship', 'square', ['B3/S23'], 'Coe_ship', '4.6A$2.2A5.A$2A.A5.A$4.A3.A$6.A$6.2A$5.4A$5.2A.2A$7.2A!', 'Puffer', 16, 'flies, period #, leaving a trail of debris'], // (LifeWiki coeship.cells)
   ['snowflakes-seed', 'hex', ['B1/S0123456'], 'Infinite_growth', 'A!', 'Infinite_growth', 117, 'grows a snowflake'],

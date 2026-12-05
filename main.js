@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1281';
+const VERSION = '0.5.1282';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -26643,13 +26643,20 @@ function renderPatternMenus() {
 }
 // Start's Patterns' draws, as Digits' ⚄ All and ⚄ Digits: each colour's pattern at random among those that fit, of the types
 // that grow at first (Spreaders: Draw's tabs from Guns to Replicators) or of all; greyed where a colour has none
-const SPREADER_TYPES = ['Gun', 'Puffer', 'Infinite_growth', 'Methuselah', 'Replicator'];
+const SPREADER_TYPES = ['Gun', 'Puffer', 'Infinite_growth', 'Methuselah', 'Replicator'],
+  spreads = (type) => SPREADER_TYPES.includes(type);
+// each colour's choices (see patternChoices) of the types kept, and a draw of one each among them (Start's draws, Surprise me!'s)
+const patternsAmong = (choices, kept) => {
+  const typeOf = new Map(rulePatterns(patternKind()).map((p) => [p[3], p[6]]));
+  return choices.map((list) => [...list.keys()].filter((c) => kept(typeOf.get(list[c].name))));
+};
+const drawnPicks = (choices, among) =>
+  among.map((a, i) => choiceWord(choices[i], a[Math.floor(Math.random() * a.length)]));
 function patternDraws(choices) {
-  const typeOf = new Map(rulePatterns(patternKind()).map((p) => [p[3], p[6]])),
-    draws = document.createElement('div');
+  const draws = document.createElement('div');
   draws.className = 'nav-shapes';
   const draw = (text, title, kept) => {
-    const among = choices.map((list) => [...list.keys()].filter((c) => kept(typeOf.get(list[c].name)))),
+    const among = patternsAmong(choices, kept),
       b = tile({ row: true, pic: icon('dice'), text, title });
     setTile(b, {
       greyed: !among.every((a) => a.length)
@@ -26659,7 +26666,7 @@ function patternDraws(choices) {
           : '',
     });
     b.addEventListener('click', () => {
-      plane.picks = among.map((a, i) => choiceWord(choices[i], a[Math.floor(Math.random() * a.length)]));
+      plane.picks = drawnPicks(choices, among);
       compute();
     });
     return b;
@@ -26668,7 +26675,7 @@ function patternDraws(choices) {
     draw(
       'Spreaders',
       'Each colour a pattern that grows at first: a gun, a puffer, an infinite growth, a methuselah, a replicator',
-      (type) => SPREADER_TYPES.includes(type),
+      spreads,
     ),
     draw('All', 'Each colour a pattern of the rule, any that fits', () => true),
   );
@@ -42406,8 +42413,8 @@ function shareView(b) {
 $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // (the header's, left of the length)
 // Surprise me!: a random Life half the time, else on a 3D solid's grid a walk along its edges, Solo or a battle, or an ant, a
 // third each; opened as a link is (see applySetup), Display's settings never but Auto-rotate, on in 3D: a number of the pool (see drawAnyNumber), a size
-// within SURPRISE_CELLS (neither huge nor too small to see), a Life's teams among those its shape allows, its start a soup;
-// then played
+// within SURPRISE_CELLS (neither huge nor too small to see), a Life's teams among those its shape allows, its start a soup,
+// or one time in two Start's Spreaders where its rule has some; then played
 const SURPRISE_CELLS = [5000, 40000];
 async function surprise() {
   const fits = (n) => n >= SURPRISE_CELLS[0] && n <= SURPRISE_CELLS[1],
@@ -42448,6 +42455,14 @@ async function surprise() {
       ...start,
     });
     await whenBuilt();
+    // (a Life one time in two Start's Spreaders instead of its soup, where its rule has one for each colour)
+    const among = !walking && Math.random() < 0.5 && patternsAmong(patternChoices(true), spreads);
+    if (among && among.every((a) => a.length)) {
+      plane.picks = drawnPicks(patternChoices(true), among);
+      plane.start = 'patterns';
+      compute();
+      await whenBuilt();
+    }
     seekTo(0); // (a walk shown whole: from its start)
     if (walk.is3d && !$('autoRotate').checked) {
       $('autoRotate').click();

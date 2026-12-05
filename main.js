@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1275';
+const VERSION = '0.5.1276';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -41739,8 +41739,8 @@ stage.addEventListener('pointerleave', () => {
   }
 });
 // Draw's cards in LIFE_PATTERNS' order (by type, then cells: see LIFE_PATTERNS)
-// a pattern's name with its number (see PATTERN_ROWS): a methuselah's generation, a spreader's walls, else its period (not
-// twice: P2), none its cells (Methuselah 217, Oscillator p2, Glider · 5 cells)
+// a pattern's name with its number (see PATTERN_ROWS): a methuselah's generation, a spreader's walls, else its period
+// before it, none its cells (Methuselah ∎217, p2 Oscillator, Still life · 6 cells)
 const patternLabel = (p) => `${patternTitle(p)}${discPattern(p) ? (p[7] ? ' ↗' : ' ◉') : ''}`; // (a disc's: at its middle ◉, found 6 off it ↗)
 const patternTitle = (p) => {
   const name = wikiWords(p[3]),
@@ -41749,9 +41749,7 @@ const patternTitle = (p) => {
   if (p[6] === 'Seed') return `${name} · ${n} ship${n === 1 ? '' : 's'}`; // (its n its ships)
   return ['Methuselah', 'Infinite_growth'].includes(p[6])
     ? `${name} ${p[6] === 'Infinite_growth' ? '' : p[5].startsWith('dies out') ? '†' : '∎'}${n}` // (a methuselah's generation: † it dies out, ∎ it settles)
-    : name.includes(`P${n}`)
-      ? name
-      : `${name} p${n}`;
+    : `p${n} ${name}`; // (its period first, as LifeWiki's names say it: p46 gun)
 };
 const patternCells = (p) => (discPattern(p) ? p[4].length : orientPattern(p[1], p[4], 0, false).length),
   // a pattern's words on its card and in its tooltip: what it does (its own), a spreader's walls reached (its n), its

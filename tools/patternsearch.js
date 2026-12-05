@@ -1,9 +1,12 @@
 // Patterns for a rule on a grid, in the app's page (its rules, letters and neighbours): paste or fetch, then
 //   FS.run('tri', 'B3/S23', { trials: 200 })  → { ships, oscs, meths } as RLE (the app's plane coordinates)
+//   FS.pufferPeriod('hex', 'B2345/S134/C5', 'A.A$A.2A$2.A.A$5A$3.2A$3.2A!')  → { speed, period, behind } (see pufferPeriod)
 // Small random starts on a torus; what they leave, run alone: a ship if it comes back moved, an oscillator if in place;
 // the smallest starts that run longest before repeating, methuselahs.
 (() => {
-  const PER = PER_RHOMBUS; // the app's: cells a step along a row (patterns move by whole rhombi, Cairo squares, a tiling's lattice cells)
+  // the app's cells a lattice cell along a row (patterns move by whole ones: a rhombus's 2 triangles, a Cairo square's 2
+  // pentagons, 6 kites, a tiling's motif), as planeRow lays them
+  const latticeCells = (kind) => tilingOf(kind)?.polys.length ?? planeRow(kind, 1);
   let seed = 1;
   const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
   const hash = (a) => {
@@ -24,10 +27,11 @@
       list: nb.list,
       ring: R.iso ? nb.ring : null,
       R,
-      per: PER[kind] ?? 1,
+      per: latticeCells(kind),
     };
   }
-  function step(G, a, b) {
+  // a generation of a into b, its cells t0 to t1 (by default all: a run whose live rows grow steps theirs only)
+  function step(G, a, b, t0 = 0, t1 = G.n) {
     const {
         start,
         list,
@@ -36,7 +40,7 @@
       } = G,
       Rw = ring ? ring.length / G.n : 0;
     let any = 0;
-    for (let t = 0; t < G.n; t++) {
+    for (let t = t0; t < t1; t++) {
       const s = a[t];
       let v;
       if (s > 1) v = s + 1 < C ? s + 1 : 0;
@@ -293,5 +297,92 @@
     }
     return { g: job.g, done: job.done, ships: job.ships };
   }
-  window.FS = { run, grid, behaviour, normal, step, rle, settleStart, settleRun };
+  // A puffer's (or a rake's) speed and period, debris and ships about it: its start laid at the middle of a torus wide enough
+  // that nothing comes round (light a row a generation), run gens then pMax more. In each moving frame (a lattice move of
+  // (di, dj) every q generations), the cells back after p generations, the least p some come back: those of everything
+  // flying at that speed. The engine: the only group (cells within 8) flying at its speed (ships fly in streams, its
+  // escorts with it), the most cells left behind it (debris, ships); its period the least p a window round it (10 and 20
+  // cells) comes back after, at three times. Comets' Puffer: c/2, 48 (v0.5.1270, measured so by hand first)
+  function pufferPeriod(kind, rule, rle, { gens = 600, pMax = 400 } = {}) {
+    const end = gens + 7 * 12 + pMax,
+      job = settleStart(kind, rule, rle, 2 * end + 20),
+      { G } = job,
+      per = G.per;
+    let { a, b } = job,
+      [y0, y1] = [G.W, 0];
+    for (let t = 0; t < G.n; t++)
+      if (a[t]) [y0, y1] = [Math.min(y0, Math.floor(t / G.row)), Math.max(y1, Math.floor(t / G.row))];
+    // each generation from gens its live cells, [x, y, state], and a set of them (x, y, state as one number)
+    const cells = [],
+      sets = [],
+      key = (x, y, s) => (x * 65536 + y) * 8 + s;
+    for (let g = 0; g <= end; g++) {
+      if (g >= gens) {
+        const live = [];
+        for (let t = y0 * G.row; t < (y1 + 1) * G.row; t++)
+          if (a[t]) live.push([t % G.row, Math.floor(t / G.row), a[t]]);
+        cells.push(live);
+        sets.push(new Set(live.map(([x, y, s]) => key(x, y, s))));
+      }
+      if (g === end) break;
+      // (its rows grown by 3 a step: neighbours a row or two away; rows never shrink, so b is clear outside them)
+      [y0, y1] = [Math.max(0, y0 - 3), Math.min(G.W - 1, y1 + 3)];
+      step(G, a, b, y0 * G.row, (y1 + 1) * G.row);
+      [a, b] = [b, a];
+    }
+    const at = (g) => cells[g - gens],
+      back = (g, p, di, dj, q) =>
+        at(g).filter(([x, y, s]) => sets[g + p - gens].has(key(x + (di * per * p) / q, y + (dj * p) / q, s)));
+    const gcd = (u, v) => (v ? gcd(v, u % v) : Math.abs(u));
+    const found = [];
+    for (const q of [1, 2, 3, 4, 5, 6, 8, 10, 12])
+      for (let di = -q; di <= q; di++)
+        for (let dj = -q; dj <= q; dj++) {
+          if ((!di && !dj) || gcd(gcd(di, dj), q) !== 1) continue;
+          let m = [],
+            p = q;
+          for (; p <= pMax && m.length < 5; p += q) m = back(gens, p, di, dj, q);
+          if (m.length < 5) continue;
+          // its groups: cells within 8 (lattice cells along a row, rows) of each other
+          const groups = [];
+          for (const c of m) {
+            const near = groups.filter((gr) =>
+              gr.some(([x, y]) => Math.abs((x - c[0]) / per) <= 8 && Math.abs(y - c[1]) <= 8),
+            );
+            const merged = [c, ...near.flat()];
+            for (const gr of near) groups.splice(groups.indexOf(gr), 1);
+            groups.push(merged);
+          }
+          if (groups.length !== 1) continue;
+          const [cx, cy] = [0, 1].map((d) => m.reduce((sum, c) => sum + c[d], 0) / m.length);
+          // the cells behind it at the end: within 15 of its way back, 10 to 200 behind
+          const v = [di / q, dj / q],
+            len = Math.hypot(...v),
+            [ex, ey] = [cx / per + v[0] * (end - gens), cy + v[1] * (end - gens)];
+          const behind = at(end).filter(([x, y]) => {
+            const along = ((x / per - ex) * v[0] + (y - ey) * v[1]) / len,
+              side = Math.abs((-(x / per - ex) * v[1] + (y - ey) * v[0]) / len);
+            return along < -10 && along > -200 && side < 15;
+          }).length;
+          found.push({ di, dj, q, cx, cy, behind });
+        }
+    const engine = found.sort((u, v) => v.behind - u.behind)[0];
+    if (!engine) return null;
+    // its period: a window round it, in its frame, the same after p at gens and 3q and 7q later
+    const { di, dj, q, cx, cy, behind } = engine,
+      win = (g, R) => {
+        const s = g - gens,
+          [ox, oy] = [Math.round(cx + (di * per * s) / q), Math.round(cy + (dj * s) / q)];
+        return at(g)
+          .filter(([x, y]) => Math.abs((x - ox) / per) <= R && Math.abs(y - oy) <= R)
+          .map(([x, y, s]) => key(x - ox + 32768, y - oy + 32768, s))
+          .sort((u, v) => u - v)
+          .join();
+      };
+    for (let p = q; p <= pMax; p += q)
+      if ([0, 3 * q, 7 * q].every((s) => [10, 20].every((R) => win(gens + s, R) === win(gens + s + p, R))))
+        return { speed: `(${di}, ${dj})/${q}`, period: p, behind };
+    return { speed: `(${di}, ${dj})/${q}`, period: null, behind };
+  }
+  window.FS = { run, grid, behaviour, normal, step, rle, settleStart, settleRun, pufferPeriod };
 })();

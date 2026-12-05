@@ -293,7 +293,6 @@ const SHINE_TRIED_LIGHT = {
   lanternFace: 1, // (and added facing the viewer, the light straight through it)
   lanternPower: 1.5, // (how fast it dims aslant: higher, a brighter middle)
   lanternLead: 0.08, // (its dark lead, its share of the way from its edge to its middle)
-  lanternGloss: 0.5, // (the sky's glint on its glass, its grey: its sphere's relief)
   tubeHalo: 1.6,
   ledPlusHalo: 0.8,
   debugHalo: 1.6,
@@ -323,7 +322,6 @@ const LAMPS_TRIED = {
     // (a lamp in the solid's middle, seen through each tile: as much as the tile faces the viewer, its lead dark)
     light: (L) =>
       `return col * (${L.lanternBase} + ${L.lanternFace} * pow(max(dot(n, u.V), 0.0), ${Math.max(L.lanternPower, 0.1)})) * smoothstep(0.0, ${Math.max(L.lanternLead, 1e-4)}, w);`,
-    gloss: (L) => L.lanternGloss, // (the sky glinting on its glass, as LED+'s)
     halo: (L) => ({ share: L.lanternHalo, steps: [1, 2] }),
   },
   Debug: {

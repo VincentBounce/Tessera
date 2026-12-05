@@ -297,15 +297,16 @@
     }
     return { g: job.g, done: job.done, ships: job.ships };
   }
-  // A puffer's (or a rake's) speed and period, debris and ships about it: its start laid at the middle of a torus wide enough
-  // that nothing comes round (light a row a generation), run gens then pMax more. In each moving frame (a lattice move of
-  // (di, dj) every q generations), the cells back after p generations, the least p some come back: those of everything
-  // flying at that speed. The engine: the only group (cells within 8) flying at its speed (ships fly in streams, its
-  // escorts with it), the most cells left behind it (debris, ships); its period the least p a window round it (10 and 20
-  // cells) comes back after, at three times. Comets' Puffer: c/2, 48 (v0.5.1270, measured so by hand first)
-  function pufferPeriod(kind, rule, rle, { gens = 600, pMax = 400 } = {}) {
+  // A puffer's (or a rake's) speed and period: its start laid at the middle of a torus wide enough that nothing comes round
+  // (its ships at c/2 at most), run gens then pMax more. In each moving frame (a lattice move of (di, dj) every q
+  // generations), the least p (a multiple of q) a window round the largest group of the cells back after p (cells within 8
+  // of each other) comes back whole after p, at three times, its 10 and 20 cells round it alike: what flies at that speed,
+  // with that period. The engine: of those, the one leaving the most cells behind it that stay (debris; a ship's stream
+  // behind a ship flies with it: not counted). Comets' Puffer: c/2, 48 (v0.5.1270, measured so by hand first)
+  function pufferPeriod(kind, rule, rle, { gens = 1500, pMax = 400 } = {}) {
+    // (gens: its start settled into it by then, a switch engine's predecessor not yet at 600)
     const end = gens + 7 * 12 + pMax,
-      job = settleStart(kind, rule, rle, 2 * end + 20),
+      job = settleStart(kind, rule, rle, end + 40), // (its fastest ships at c/2: half a row a generation each way)
       { G } = job,
       per = G.per;
     let { a, b } = job,
@@ -331,58 +332,63 @@
       [a, b] = [b, a];
     }
     const at = (g) => cells[g - gens],
-      back = (g, p, di, dj, q) =>
-        at(g).filter(([x, y, s]) => sets[g + p - gens].has(key(x + (di * per * p) / q, y + (dj * p) / q, s)));
-    const gcd = (u, v) => (v ? gcd(v, u % v) : Math.abs(u));
+      moved =
+        (g, p, di, dj, q) =>
+        ([x, y, s]) =>
+          sets[g + p - gens].has(key(x + (di * per * p) / q, y + (dj * p) / q, s)),
+      gcd = (u, v) => (v ? gcd(v, u % v) : Math.abs(u));
+    // a window round (cx, cy) at gens, moved with the frame to g: its cells from its corner, in one string
+    const win = (g, R, { di, dj, q, cx, cy }) => {
+      const s = g - gens,
+        [ox, oy] = [Math.round(cx + (di * per * s) / q), Math.round(cy + (dj * s) / q)];
+      return at(g)
+        .filter(([x, y]) => Math.abs((x - ox) / per) <= R && Math.abs(y - oy) <= R)
+        .map(([x, y, v]) => key(x - ox + 32768, y - oy + 32768, v))
+        .sort((u, v) => u - v)
+        .join();
+    };
     const found = [];
     for (const q of [1, 2, 3, 4, 5, 6, 8, 10, 12])
       for (let di = -q; di <= q; di++)
         for (let dj = -q; dj <= q; dj++) {
           if ((!di && !dj) || gcd(gcd(di, dj), q) !== 1) continue;
-          let m = [],
-            p = q;
-          for (; p <= pMax && m.length < 5; p += q) m = back(gens, p, di, dj, q);
-          if (m.length < 5) continue;
-          // its groups: cells within 8 (lattice cells along a row, rows) of each other
-          const groups = [];
-          for (const c of m) {
-            const near = groups.filter((gr) =>
-              gr.some(([x, y]) => Math.abs((x - c[0]) / per) <= 8 && Math.abs(y - c[1]) <= 8),
-            );
-            const merged = [c, ...near.flat()];
-            for (const gr of near) groups.splice(groups.indexOf(gr), 1);
-            groups.push(merged);
+          for (let p = q; p <= pMax; p += q) {
+            const m = at(gens).filter(moved(gens, p, di, dj, q));
+            if (m.length < 5) continue;
+            // its largest group: cells within 8 (lattice cells along a row, rows) of each other
+            const groups = [];
+            for (const c of m) {
+              const near = groups.filter((gr) =>
+                gr.some(([x, y]) => Math.abs((x - c[0]) / per) <= 8 && Math.abs(y - c[1]) <= 8),
+              );
+              for (const gr of near) groups.splice(groups.indexOf(gr), 1);
+              groups.push([c, ...near.flat()]);
+            }
+            const group = groups.reduce((u, v) => (v.length > u.length ? v : u)),
+              [cx, cy] = [0, 1].map((d) => group.reduce((sum, c) => sum + c[d], 0) / group.length),
+              frame = { di, dj, q, cx, cy };
+            if (
+              ![0, 3 * q, 7 * q].every((s) =>
+                [10, 20].every((R) => win(gens + s, R, frame) === win(gens + s + p, R, frame)),
+              )
+            )
+              continue;
+            const v = [di / q, dj / q];
+            // the cells behind it at the end that stay: within 15 of its way back, 10 to 200 behind, not flying with it
+            const len = Math.hypot(...v),
+              [ex, ey] = [cx / per + v[0] * (end - gens), cy + v[1] * (end - gens)],
+              [mx, my] = [(di * per * p) / q, (dj * p) / q],
+              flying = ([x, y, s]) => sets[end - p - gens].has(key(x - mx, y - my, s)), // (there p before, moved with it)
+              behind = at(end).filter(([x, y, s]) => {
+                const along = ((x / per - ex) * v[0] + (y - ey) * v[1]) / len,
+                  side = Math.abs((-(x / per - ex) * v[1] + (y - ey) * v[0]) / len);
+                return along < -10 && along > -200 && side < 15 && !flying([x, y, s]);
+              }).length;
+            found.push({ speed: `(${di}, ${dj})/${q}`, period: p, cells: group.length, behind });
+            break;
           }
-          if (groups.length !== 1) continue;
-          const [cx, cy] = [0, 1].map((d) => m.reduce((sum, c) => sum + c[d], 0) / m.length);
-          // the cells behind it at the end: within 15 of its way back, 10 to 200 behind
-          const v = [di / q, dj / q],
-            len = Math.hypot(...v),
-            [ex, ey] = [cx / per + v[0] * (end - gens), cy + v[1] * (end - gens)];
-          const behind = at(end).filter(([x, y]) => {
-            const along = ((x / per - ex) * v[0] + (y - ey) * v[1]) / len,
-              side = Math.abs((-(x / per - ex) * v[1] + (y - ey) * v[0]) / len);
-            return along < -10 && along > -200 && side < 15;
-          }).length;
-          found.push({ di, dj, q, cx, cy, behind });
         }
-    const engine = found.sort((u, v) => v.behind - u.behind)[0];
-    if (!engine) return null;
-    // its period: a window round it, in its frame, the same after p at gens and 3q and 7q later
-    const { di, dj, q, cx, cy, behind } = engine,
-      win = (g, R) => {
-        const s = g - gens,
-          [ox, oy] = [Math.round(cx + (di * per * s) / q), Math.round(cy + (dj * s) / q)];
-        return at(g)
-          .filter(([x, y]) => Math.abs((x - ox) / per) <= R && Math.abs(y - oy) <= R)
-          .map(([x, y, s]) => key(x - ox + 32768, y - oy + 32768, s))
-          .sort((u, v) => u - v)
-          .join();
-      };
-    for (let p = q; p <= pMax; p += q)
-      if ([0, 3 * q, 7 * q].every((s) => [10, 20].every((R) => win(gens + s, R) === win(gens + s + p, R))))
-        return { speed: `(${di}, ${dj})/${q}`, period: p, behind };
-    return { speed: `(${di}, ${dj})/${q}`, period: null, behind };
+    return found.sort((u, v) => v.cells - u.cells || u.period - v.period)[0] ?? null;
   }
   window.FS = { run, grid, behaviour, normal, step, rle, settleStart, settleRun, pufferPeriod };
 })();

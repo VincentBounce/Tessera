@@ -1,19 +1,15 @@
 // centred.js's worker: one grid, one rule, its share of the small starts at the middle, each followed till what it is shows
-// (see follow.js); or one start given by its cells' middles (another disc's), followed on this one
+// (see follow.js); or one start given by its cells' middles (another disc's), followed on this one; or a methuselah's least
+// side (sides: the app's, [side, W] each, smallest first): the first it settles on as on the largest, at its generation T
 import { parse } from '../kitesearch/engine.js';
 import { patchGrid } from './patch.js';
 import { patchOf } from './discs.js';
 import { follow } from './follow.js';
-self.onmessage = ({ data: { kind, rule, W, trials, from, at = [0, 0], cells } }) => {
+self.onmessage = ({ data: { kind, rule, W, trials, from, at = [0, 0], cells, sides, T } }) => {
+  if (sides) return self.postMessage({ least: leastSide(kind, rule, cells, T, sides) });
   // at: where the starts are, from the middle (colours: away from it)
-  const h = patchOf(kind, W),
-    G = patchGrid(h, W),
-    n = G.n,
-    o = (W - 1) / 2;
-  const mid = h.polys.map((p) => [
-    p.reduce((s, q) => s + q[0], 0) / p.length - o,
-    p.reduce((s, q) => s + q[1], 0) / p.length - o,
-  ]);
+  const { h, G, mid } = discOf(kind, W),
+    n = G.n;
   const R = parse(rule); // (the app's own notation: see parse)
   if (cells) return self.postMessage(followAt(G, mid, cells, R, W));
   const dead = new Set(h.dead),
@@ -67,4 +63,22 @@ function followAt(G, mid, cells, R, W) {
   }
   const { what, T, ships } = follow(G, mid, a, R, W, 20000);
   return { what, T, ships };
+}
+// a disc of side W: its patch, its grid, each cell's middle from the disc's
+function discOf(kind, W) {
+  const h = patchOf(kind, W),
+    o = (W - 1) / 2;
+  const mid = h.polys.map((p) => [
+    p.reduce((s, q) => s + q[0], 0) / p.length - o,
+    p.reduce((s, q) => s + q[1], 0) / p.length - o,
+  ]);
+  return { h, G: patchGrid(h, W), mid };
+}
+function leastSide(kind, rule, cells, T, sides) {
+  for (const [side, W] of sides) {
+    const { G, mid } = discOf(kind, W),
+      f = followAt(G, mid, cells, parse(rule), W);
+    if ((f.what === 'dies' || f.what === 'repeats') && f.T === T) return side;
+  }
+  return null;
 }

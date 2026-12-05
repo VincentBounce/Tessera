@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1264';
+const VERSION = '0.5.1265';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -33288,14 +33288,14 @@ function sheetIndex(g) {
 const discPatternCells = (words) =>
   [...words.matchAll(/(\d+)([A-Z])/g)].map(([, t, v]) => [Number(t), v.charCodeAt(0) - 64]);
 for (const [kind, list] of Object.entries(CENTRED))
-  list.forEach(([rule, name, cells, type, n = null, off = false, words], i) =>
+  list.forEach(([rule, name, cells, type, n = null, off = false, least], i) =>
     LIFE_PATTERNS.push([
       `${kind}-${i}`,
       kind,
       [rule],
       name,
       discPatternCells(cells),
-      patternWordsOf(type, n, words),
+      patternWordsOf(type, n, least && `${PATTERN_WORDS[type]}, Size ${least} at least`), // (least: the smallest Size it does it on)
       type,
       off,
       n,

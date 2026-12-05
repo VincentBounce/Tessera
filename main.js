@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1261';
+const VERSION = '0.5.1262';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -36609,7 +36609,7 @@ const glassOn = () => $('glass').checked && !$('glassRow').hidden;
 // it is with a halo round it (Halo, see gpuHalo), a lamp glowing from its middle, its light spilling round it (LED), a
 // ceiling's LED panel (Panel), a piece of mosaic (Tessera), or on a walk on the edges, its line glowing, the tiles plain
 // (Glow, see lineGlow); then those tried in the debug panel's Shine (TRIED,
-// debug.js's: LED+, Tube, Debug); its number its place (written in no link), the shaders' by its name (SHINE)
+// debug.js's SHINES_TRIED); its number its place (written in no link), the shaders' by its name (SHINE)
 const SHINES = [
   ['Off', 'The tiles plain, each one colour'],
   ['Halo', "Each tile painted as it is, LED's halo round it, none on it"],
@@ -37944,23 +37944,26 @@ ${lampBranches(L, 'ceiling', (k) => `return ${k};`)}
   let piece = inPiece(i.p, i.first);
   let out = piece.xyz - i.p;
   let lit = cellLit(i.col, piece.w, n, out - n * dot(out, n), lightShare(i.sh));
-  if (pieces.y == ${SHINE.Tessera}u) { return seen(lit, i.pos.z, n, i.p, lifeLeft(i.col)); }
+${lampBranches(L, 'mosaic', () => 'return seen(lit, i.pos.z, n, i.p, lifeLeft(i.col));')}
   let ground = flatTile(unpack4x8unorm(pieces.z).rgb * ceiling(), n, i.sh);  // (the ground as it is drawn, its ceiling's too)
   return seen(mix(ground, lit, lifeLeft(i.col)), i.pos.z, n, i.p, lifeLeft(i.col));  // (a dying cell going out, from lit to the ground drawn, with its life)
 }
 // a painted tile lit by its Shine (pieces.y), w its place from its edge to its middle (see inPiece), n its normal (the
-// viewer's side), side its way to its nearest edge along it, share the lamp's (its shadows'): LED, LED+, Panel, Tube, Debug a
-// dim tile, its own light, never in the lamp's shadow; Tessera a piece of mosaic, its normal tilted towards its nearest edge
-// over tesseraBevel of the way
+// viewer's side), side its way to its nearest edge along it, share the lamp's (its shadows'): a mosaic's piece (see
+// mosaicLit); the others a dim tile, its own light, never in the lamp's shadow
 fn cellLit(c: vec4f, w: f32, n: vec3f, side: vec3f, share: f32) -> vec3f {
-  if (pieces.y != ${SHINE.Tessera}u) {
-    var gloss = vec3f(0.0);  // (the sky glinting on it, its mode's: see LAMPS)
+${lampBranches(L, 'mosaic', (m) => `return mosaicLit(c.rgb, w, n, side, share, ${m.slope}, ${m.bevel}, ${m.ink ?? 1}, ${m.vivid ?? 1});`)}
+  var gloss = vec3f(0.0);  // (the sky glinting on it, its mode's: see LAMPS)
 ${lampBranches(L, 'gloss', (grey) => `gloss = faceLight(vec3f(${grey}), n) * share;`)}
-    return liveColour(c) * (${litTile(L).body} + ${litTile(L).sky} * max(0.0, dot(n, u.L)) * share) + lampLight(c, w, n) + gloss;
-  }
-  let slope = ${LAMPS.Tessera.mosaic(L).slope} * (1.0 - smoothstep(0.0, ${LAMPS.Tessera.mosaic(L).bevel}, w));
+  return liveColour(c) * (${litTile(L).body} + ${litTile(L).sky} * max(0.0, dot(n, u.L)) * share) + lampLight(c, w, n) + gloss;
+}
+// a piece of mosaic: its normal tilted towards its nearest edge over bevel of the way, slope steep at its edge; its colour
+// vivid (its saturation, 1 as it is) and ink times as bright
+fn mosaicLit(ink0: vec3f, w: f32, n: vec3f, side: vec3f, share: f32, slope0: f32, bevel: f32, ink: f32, vivid: f32) -> vec3f {
+  let slope = slope0 * (1.0 - smoothstep(0.0, bevel, w));
   var m = n; if (dot(side, side) > 0.0) { m = normalize(n + normalize(side) * slope); }
-  return c.rgb * (1.0 - u.shade) + faceLight(c.rgb, m) * share;
+  let col = clamp(mix(vec3f(dot(ink0, vec3f(0.299, 0.587, 0.114))), ink0, vivid) * ink, vec3f(0.0), vec3f(1.0));
+  return col * (1.0 - u.shade) + faceLight(col, m) * share;
 }
 // a 3D walk's step as a bar, from a to b0 as its life draws it (see lifeOf: its step its instance's, k), u.halfW thick, its
 // ends closed past its points by half its thickness: a unit cube's corner c (and its normal) laid along it; none yet: off
@@ -38130,7 +38133,7 @@ fn planeWayInView(d: vec3f) -> vec3f {  // (a way on the plane, turned, as the v
   if (i.col.a < 0.75 || pieces.y == ${SHINE.Halo}u) { return planeInk(i.col); }  // (a trail, a ground, or Halo's: as planeCellsV draws them)
   let piece = inPiece(i.p, i.first);
   let lit = cellLit(i.col, piece.w, u.V, planeWayInView(piece.xyz - i.p), 1.0);
-  if (pieces.y == ${SHINE.Tessera}u) { return vec4f(lit, 1.0); }
+${lampBranches(L, 'mosaic', () => 'return vec4f(lit, 1.0);')}
   return vec4f(mix(unpack4x8unorm(pieces.z).rgb, lit, lifeLeft(i.col)), 1.0);  // (a dying cell going out, from lit to the ground)
 }
 @fragment fn planeLampsF(i: PlaneLamp) -> @location(0) vec4f {  // (its halo's lamps, as lampsF's)

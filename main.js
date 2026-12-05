@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1280';
+const VERSION = '0.5.1281';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -5842,7 +5842,7 @@ const LINK_DEFAULTS = {
   battleStarts: 'symmetric',
   numberBase: 'all',
   popNewcomer: 0,
-  popWildCut: 0,
+  popDuelCut: 0,
   gridWalls: 0,
   gridOutline: 'hex',
   popStacked: 0,
@@ -27897,7 +27897,7 @@ const DUEL_CUTS = [
   ['Up / Down', "The two colours one over the other: a rectangle's top and bottom halves, a globe's two hemispheres"],
   ['Left / Right', "The two colours side by side: a rectangle's left and right halves, a globe's two lunes"],
 ];
-let duelCut = LINK_DEFAULTS.popWildCut;
+let duelCut = LINK_DEFAULTS.popDuelCut;
 const duelUpDown = (K) => K === 2 && duelCut === 0;
 const duelCutWhyNot = () => {
   const figure = walk.life && lifeParts() === 2 && figureOf(2);
@@ -33887,7 +33887,7 @@ function getSetup() {
         .map((i) => String.fromCharCode(97 + i))
         .join(''); // (its starts' order: so=acb)
   }
-  if (life && lifeTeams === 2) s.popWildCut = duelCut; // (a Duel's halves)
+  if (life && lifeTeams === 2) s.popDuelCut = duelCut; // (a Duel's halves)
   if (life && lifeTeams > 1) s.popNewcomer = newcomerOn() ? 1 : 0; // (Newcomer)
   if (variant.plane) {
     // the grid's side, dead edges (e=1), its start ("random.30.7", "draw" with p=, "digits")
@@ -34013,7 +34013,7 @@ function applySetup(s) {
     else startFromSetup(s); // (a surface's)
     lifeTeams = Number(readSetting(s, 'teams', (t) => Number(t) >= 1));
     newcomer = Number(readSetting(s, 'popNewcomer')) === 1;
-    duelCut = Number(readSetting(s, 'popWildCut')) === 1 ? 1 : 0;
+    duelCut = Number(readSetting(s, 'popDuelCut')) === 1 ? 1 : 0;
     if (s.playRule) {
       ruleFittedTo = w;
       $('lifeRule').value = ruleBody(s.playRule);

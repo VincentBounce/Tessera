@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1282';
+const VERSION = '0.5.1283';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -42453,6 +42453,7 @@ async function surprise() {
       gridSize: size,
       teams,
       ...start,
+      ...(!v.plane && { displayAutoRotate: 1 }), // (a 3D one turning)
     });
     await whenBuilt();
     // (a Life one time in two Start's Spreaders instead of its soup, where its rule has one for each colour)
@@ -42464,10 +42465,6 @@ async function surprise() {
       await whenBuilt();
     }
     seekTo(0); // (a walk shown whole: from its start)
-    if (walk.is3d && !$('autoRotate').checked) {
-      $('autoRotate').click();
-      renderViewTiles();
-    } // (a 3D one turning, its tile lit)
     play(true);
     return;
   }

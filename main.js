@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1283';
+const VERSION = '0.5.1284';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -40420,7 +40420,8 @@ function drawActivity() {
 // alive (against the most) and the most alive at once (and when, against the grid); in violet, the cells ever alive
 // (against the grid, and since when: a link there and its mark); in blue, its order (see orderOf) and the most ordered
 // so far (and when); then its turnover, this generation's births and deaths against the cells alive before and after
-// (100 %: every cell changes; 0: nothing moves), its growth, births less deaths, in figures (a bar for it swung too much)
+// (100 %: every cell changes; 0: nothing moves), its growth, births less deaths, in figures (a bar for it swung too much),
+// and a rule with dying stages its cells in them, in figures
 // a generation of the run in view, as a link, always (its number as wide as the furthest shown: in a column, none moving) (the one shown too: one look, the same everywhere): clicked, it goes
 // there (see seekTo: a reversible one's by its rule, Life's played again from its start)
 const stepLink = (
@@ -40486,6 +40487,7 @@ function renderGauges(L) {
       null,
       `${formatNumberAsWide(Math.abs(b - d), n, b > d ? '+' : b < d ? '−' : '<span class="digits-pad">+</span>')} a gen`,
     ], // (its sign's place kept, hidden at 0)
+    ...(L.C > 2 ? [['Dying', null, null, count(L.dyingCount)]] : []), // (a rule's dying stages: its cells in them now, figures only)
   ];
   paintGauges(rows);
 }

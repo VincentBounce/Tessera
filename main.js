@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1271';
+const VERSION = '0.5.1272';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -41748,7 +41748,7 @@ const patternTitle = (p) => {
   if (n === null) return `${name} · ${formatNumber(patternCells(p))} cells`;
   if (p[6] === 'Seed') return `${name} · ${formatNumber(n)} ship${n === 1 ? '' : 's'}`; // (its n its ships)
   return ['Methuselah', 'Infinite_growth'].includes(p[6])
-    ? `${name} ${formatNumber(n)}`
+    ? `${name} ${p[5].startsWith('dies out') ? '†' : ''}${formatNumber(n)}` // († its generation where it dies out)
     : name.includes(`P${n}`)
       ? name
       : `${name} p${n}`;

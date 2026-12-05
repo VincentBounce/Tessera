@@ -353,6 +353,10 @@
       if (before && (at[0] < before[0] || (at[0] === before[0] && at[1] < before[1])))
         fail(`Draw's patterns: ${p[0]} out of order on ${p[1]} (by type, then cells)`);
       last.set(p[1], at);
+      // and its number where its type has one: a period for what moves or oscillates (Glider, the puffers and rakes had
+      // none till v0.5.1269: their titles their cells)
+      if (['Spaceship', 'Puffer', 'Rake', 'Gun', 'Oscillator'].includes(p[6]) && p[8] === null)
+        fail(`Draw's patterns: ${p[0]} (${p[6]}) has no period`);
     }
     return 1;
   }

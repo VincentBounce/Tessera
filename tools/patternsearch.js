@@ -301,8 +301,9 @@
   // (its ships at c/2 at most), run gens then pMax more. In each moving frame (a lattice move of (di, dj) every q
   // generations), the least p (a multiple of q) a window round the largest group of the cells back after p (cells within 8
   // of each other) comes back whole after p, at three times, its 10 and 20 cells round it alike: what flies at that speed,
-  // with that period. The engine: of those, the one leaving the most cells behind it that stay (debris; a ship's stream
-  // behind a ship flies with it: not counted). Comets' Puffer: c/2, 48 (v0.5.1270, measured so by hand first)
+  // with that period. The engine: of those, the one whose group is the largest (a ship stream's own repeat, its wave, a few
+  // gliders), the fewer generations first; behind: the cells behind it that stay (its debris; a rake's none, its ships
+  // flying). Draw's 11 puffers and rakes all found so (v0.5.1290; Comets' Puffer 96: its core back every 48)
   function pufferPeriod(kind, rule, rle, { gens = 1500, pMax = 400 } = {}) {
     // (gens: its start settled into it by then, a switch engine's predecessor not yet at 600)
     const end = gens + 7 * 12 + pMax,

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1267';
+const VERSION = '0.5.1268';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -41765,10 +41765,11 @@ const patternCells = (p) => (discPattern(p) ? p[4].length : orientPattern(p[1], 
       .filter(Boolean)
       .join(' · '); // (a still life no words of its own: its cells and its type say it)
 $('brushCards').replaceChildren(
-  ...[BRUSH_CELL, ...LIFE_PATTERNS, BRUSH_PASTED].map(([id, kind, , name, rle, what]) => {
+  ...[BRUSH_CELL, ...LIFE_PATTERNS, BRUSH_PASTED].map((p) => {
+    const [id, kind, , name, rle, what] = p;
     const b = card({
       pic: id === 'pasted' ? icon('copy') : typeof rle === 'string' ? cellsIcon(kind, rle) : '', // (its picture its cells, from its RLE: one source)
-      name: wikiWords(name),
+      name: kind ? patternLabel(p) : wikiWords(name), // (a pattern's as the menu names it; Paint's and Paste's their own)
       detail: what, // (its words with its cells and type written by renderPlaneRow, see patternWords)
       byDefault: id === 'cell' ? 'yes' : '',
       click:

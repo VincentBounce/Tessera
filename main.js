@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1284';
+const VERSION = '0.5.1285';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -42154,14 +42154,21 @@ const debugSwitch = tile({
   click: () => setTile(debugSwitch, { on: devPage && debugToggle() }), // (see debug.js)
 });
 debugSwitch.hidden = !devPage; // (the dev's page only)
-// the theme's palette read again (a theme, or a colour of it changed: see debugTuning) and everything drawn in it
+// the colours read again (a theme, a colour of it changed, see debugTuning, or Earth's switch, the teams' its lands: see
+// teamColour) and everything drawn in them, at once: the one way the page's colours change
 function paletteChanged() {
   setPalette(themeName());
   glColour.clear();
   gpuPalette();
   renderColourButtons();
   renderTeams(); // Life's colour blocks, in the theme's colours
+  renderWalkTeams();
+  tintBattleFormulas(); // (a battle's fields, its title, its ranking)
   renderHeadTiles(); // (Grid's opacities, the theme's)
+  if (walk.n) {
+    renderPlaneRow(); // (Start's colours' menus, Draw's brushes)
+    describe(walk.base);
+  }
   needsFull = statsDirty = true; // (Life's gauges and curve in the theme's colours too)
 }
 applyTheme(themeName());
@@ -42178,13 +42185,7 @@ for (const id of ['light', 'glass', 'masts'])
   $(id).addEventListener('change', () => {
     needsFull = true;
   });
-$('ocean').addEventListener('change', () => {
-  needsFull = statsDirty = true;
-  tintBattleFormulas();
-  renderTeams();
-  renderWalkTeams();
-  if (walk.n) describe(walk.base);
-}); // (a battle's colours: its fields, its title, its ranking, the teams' pictures)
+$('ocean').addEventListener('change', paletteChanged); // (the teams' colours Earth's lands, or Life's: see teamColour)
 pillRow(
   $('cutRow'),
   'Cut',

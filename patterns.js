@@ -111,9 +111,9 @@ const PATTERN_ROWS = [
   ['daynight-63p6h1v0', 'square', ['B3678/S34678'], '63P6H1V0', '7.A$6.A.A$6.3A$6.A.A4$6.3A$6.3A$4.A2.A2.A$3.A.5A.A$3.9A$4A.5A.4A$2A.A.5A.A.2A$.2A4.A4.2A$7.A!', 'Spaceship', 6], // (LifeWiki's Day & Night, 63P6H1V0)
   ['daynight-76p6h1v1', 'square', ['B3678/S34678'], '76P6H1V1', '10.A$9.3A$12.A$8.2A$8.A.2A$7.A.A.A$3.3A.A.3A$5.2A.2A.A$.A.3A.4A$.8A.A$.9A$A.5A.A$2.4A$2.6A$A.2A.A$.2A2.A$.A!', 'Spaceship', 6, 'flies diagonally, period #'], // (LifeWiki's Day & Night, 76P6H1V1)
   ['daynight-rocket', 'square', ['B3678/S34678'], 'Rocket', '7.2A$8.A$4.A3.A3.2A$3.2A.8A9.2A$2.11A.A3.2A.6A13.2A$.13A2.11A7.A4.3A$26A10.5A.A$.13A2.11A7.A4.3A$2.11A.A3.2A.6A13.2A$3.2A.8A9.2A$4.A3.A3.2A$8.A$7.2A!', 'Spaceship', 40], // (LifeWiki's Day & Night, the rocket)
-  ['gosper', 'square', ['B3/S23'], 'Gosper_gun', '24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$10bo5bo7bo$11bo3bo$12b2o!', 'Gun', 30, 'a glider every # gens'],
+  ['gosper', 'square', ['B3/S23'], 'Gosper_glider_gun', '24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$10bo5bo7bo$11bo3bo$12b2o!', 'Gun', 30, 'a glider every # gens'],
   ['b3s23-simkin-glider-gun', 'square', ['B3/S23'], 'Simkin_glider_gun', '2A5.2A$2A5.2A2$4.2A$4.2A5$22.2A.2A$21.A5.A$21.A6.A2.2A$21.3A3.A3.2A$26.A4$20.2A$20.A$21.3A$23.A!', 'Gun', 120], // (LifeWiki simkinglidergun.cells)
-  ['b3s23-p184-gun', 'square', ['B3/S23'], 'Gun', '19.A$17.3A$16.A$16.2A$30.A$28.3A$27.A$27.2A5$20.2A$19.A.A$19.A$19.2A.A$2.2A17.2A$.A.A$.A$2A8$6.2A$5.A.A$5.A$4.2A!', 'Gun', 184], // (LifeWiki p184gun.cells)
+  ['b3s23-p184-gun', 'square', ['B3/S23'], 'glider_gun', '19.A$17.3A$16.A$16.2A$30.A$28.3A$27.A$27.2A5$20.2A$19.A.A$19.A$19.2A.A$2.2A17.2A$.A.A$.A$2A8$6.2A$5.A.A$5.A$4.2A!', 'Gun', 184], // (LifeWiki p184gun.cells)
   ['b3s23-p46-gun', 'square', ['B3/S23'], 'Gun', '24.2A$24.2A$36.A$10.2A22.3A$2A7.A.A13.2A6.A$2A7.A15.2A6.2A$9.3A4$9.3A21.3A$2A7.A20.2A$2A7.A.A13.A4.2A$10.2A11.A.A4.A.A$24.2A!', 'Gun', 46], // (LifeWiki p46gun2021.cells)
   ['b3s23-new-gun-1', 'square', ['B3/S23'], 'New_gun_1', '25.2A5.2A$25.2A5.2A12$27.2A.2A$26.A5.A2$25.A7.A$25.A2.A.A2.A$25.3A3.3A5$17.A$2A15.2A$2A16.2A$13.2A2.2A4$13.2A2.2A$2A16.2A7.2A$2A15.2A8.2A$17.A!', 'Gun', 46], // (LifeWiki newgun1.cells)
   ['b3s23-block-laying-switch-engine-predecessor', 'square', ['B3/S23'], 'Block-laying_switch_engine_predecessor', '11.A.A$2A8.A$2A9.A2.A$13.3A!', 'Puffer', 288, 'flies, period #, leaving a trail of debris'], // (LifeWiki blocklayingswitchenginepredecessor.cells)
@@ -152,7 +152,7 @@ const PATTERN_ROWS = [
   ['tetrakis-b3v23s056-meth', 'tetrakis', ['B3v23/S056'], 'Methuselah', 'A5.A3.2A$4.A6.A!', 'Methuselah', 340],
   ['twistembers-meth', 'twisttri', ['B235/S0457/C5'], 'Methuselah', '8.A$A.A.2A.A!', 'Methuselah', 863],
   ['acorn', 'square', ['B3/S23'], 'Acorn', 'bo$3bo$2o2b3o!', 'Methuselah', 5206, 'settles at gen #, 13 gliders flying off'],
-  ['diehard', 'square', ['B3/S23'], 'Diehard', '6bo$2o$bo3b3o!', 'Methuselah', 130, 'dies out at gen #'],
+  ['diehard', 'square', ['B3/S23'], 'Die_hard', '6bo$2o$bo3b3o!', 'Methuselah', 130, 'dies out at gen #'],
   ['kitesimmer-meth', 'kite', ['B346/S0127/C4'], 'Methuselah', '2.A4.A$3A.A5.A!', 'Methuselah', 321],
   ['elongatedfuses-meth', 'elongated', ['B3/S0239'], 'Methuselah', '3.A$3.3A$A3.2A!', 'Methuselah', 2183],
   ['tetrakisembers-meth', 'tetrakis', ['B3/S278'], 'Methuselah', '2A.A$2A.A2.A!', 'Methuselah', 710],

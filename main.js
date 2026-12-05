@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1285';
+const VERSION = '0.5.1286';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -18600,11 +18600,19 @@ function torusDims(kind, size, K) {
   if (PINWHEEL_SHEETS[kind]) {
     const F = PINWHEEL_SHEETS[kind],
       [cells, along] = String(size).split('x').map(Number);
-    if (F.fold !== 'torus') return [cells, along || pinwheelAlong(kind)];
     const across = pinwheelAcross(kind); // (a torus's bricks along as a tiling's columns: its colours' blocks square, its corners' sides alike, see ringColumns)
     return [
       cells,
-      ringColumns(across / (F.tube() * (F.turned ? 1 : 2)), across, 1, false, undefined, along || undefined, seam, K),
+      ringColumns(
+        across / (F.tube() * (F.turned ? 1 : 2)),
+        across,
+        1,
+        F.fold === 'klein',
+        undefined,
+        along || undefined,
+        seam,
+        K,
+      ),
     ]; // (a pinwheel ring's: its cells at its usual length, its bricks along)
   }
   if (typeof size === 'number') return [size, SURFACES[kind].columns(size, undefined, seam, K)];
@@ -21008,7 +21016,7 @@ const solidTeamCounts = (kind) =>
 // and the menu's graph's (see choicesAt)
 const teamsWhyNot = (k, v, size = null, j = startAsked()) =>
   k === 1 || (battleVariant(v) && battleFits(v, k, teamsSize(v, k, size ?? undefined), j)) ? '' : TEAMS_WHERE; // (at the size its walkers play, see teamsSize)
-const lifeTeamsWhyNot = (k, w, size = null, rule = lifeRuleAsked(), f = pickedFigure(w, size)) =>
+const lifeTeamsWhyNot = (k, w, size = null, rule = lifeRuleAsked(), f = pickedFigure(w, size, k)) =>
   !teamsStatesFit(k, rule)
     ? TEAMS_STATES_WHERE
     : teamsFit(k, f, rule)
@@ -27926,7 +27934,7 @@ const newcomerCan = (teams = lifeTeams, w, size = null, start = plane.start, rul
   teams > 2 &&
   colourMissing(teams, rule) &&
   ['seed', 'icons', 'wild', 'patterns', 'text'].includes(start) &&
-  teamsFit(teams - 1, pickedFigure(w, size), rule);
+  teamsFit(teams - 1, pickedFigure(w, size, teams - 1), rule);
 const newcomerWhere = (teams) =>
   `Not in Solo, Duel, Digits or Draw, nor where the teams picked have no birth of the missing colour (no mark in their corner)${teams > 2 && !teamsFit(teams - 1) ? `; ${TEAM_NAMES[teams - 1] ?? `${teams - 1} teams`} does not fit here` : ''}.`;
 const newcomerOn = () => newcomer && newcomerCan(lifeTeams, tabVariant());
@@ -28016,7 +28024,7 @@ const teamBlocksAligned = (K, g, b) => {
 // at most (Faders' 25: ten colours)
 const teamsStatesFit = (k, rule = lifeRuleAsked()) => k * ((parseRule(ruleBody(rule))?.C ?? 2) - 1) <= 255;
 const TEAMS_STATES_WHERE = "So many teams, each with this rule's dying states, pass a cell's 255 states.";
-function teamsFit(k, f = pickedFigure(tabVariant()), rule = lifeRuleAsked()) {
+function teamsFit(k, f = pickedFigure(tabVariant(), null, k), rule = lifeRuleAsked()) {
   // f: the figure, its variant and its surface (a torus's sizes)
   if (k === 1) return true;
   if (!TEAM_COUNTS.includes(k)) return false; // (a count of teams one of the menu's: Newcomer's teams below 12, 11, none)
@@ -28029,11 +28037,10 @@ const teamsOn = (w, from, size = null, rule = lifeRuleAsked()) => {
   const m = VARIANTS[w];
   if (!m.life) return from; // (a walk: Life's colours kept for the next)
   if (from === 1 || m.margolus || m.elementary) return 1;
-  const f = pickedFigure(w, size),
-    k = TEAM_COUNTS.filter((c) => c > 1 && teamsFit(c, f, rule)).reduce(
-      (a, c) => (Math.abs(c - from) < Math.abs(a - from) ? c : a),
-      Infinity,
-    );
+  const k = TEAM_COUNTS.filter((c) => c > 1 && teamsFit(c, pickedFigure(w, size, c), rule)).reduce(
+    (a, c) => (Math.abs(c - from) < Math.abs(a - from) ? c : a),
+    Infinity,
+  );
   return k === Infinity ? 1 : k;
 };
 const fitTeams = () => {
@@ -28089,7 +28096,7 @@ const figureTurns = (kind) =>
 // the plane's, its grid as built and its edges, walk.plane's flags), known by construction, never the walk shown's (another
 // while this one is made, none at first) (another variant's, w: as its button would open it, at size or the one it opens
 // at, see figureSize)
-const pickedFigure = (w, size = null) => {
+const pickedFigure = (w, size = null, K = undefined) => {
   const variant = VARIANTS[w],
     kind = !variant.plane && surfaceOf(variant);
   return {
@@ -28097,7 +28104,7 @@ const pickedFigure = (w, size = null) => {
     g: variant.plane
       ? { kind: planeKind(variant.plane), torus: planeTorus(variant.plane) }
       : kind && SURFACES[kind]
-        ? surfaceFrame(kind, size ?? figureSize(w))
+        ? surfaceFrame(kind, size ?? figureSize(w), K)
         : null,
   };
 };
@@ -28107,7 +28114,7 @@ const shownFigure = () => ({ variant: VARIANTS[walk.variant], g: walk.plane ?? w
 // rows, without its tiles (a mesh of a million cells built in 1.5 s for each variant next to it, by a greyed tile's search, see
 // choicesAt); the flags its mesh carries the same (see finishTorus, kleinTilingMesh, mobiusMesh, globeMesh, rosetteSphereMesh,
 // boyMesh)
-function surfaceFrame(kind, size) {
+function surfaceFrame(kind, size, K) {
   if (kind === 'globe') return { globe: true };
   if (BOY_BASES[kind]) return { projective: true };
   if (SURFACES[kind].disc) return { rosette: true, turns: figureTurns(kind.replace(/Sphere$/, '')) }; // (as its mesh's, see rosetteTurns)
@@ -28124,10 +28131,19 @@ function surfaceFrame(kind, size) {
       size,
     }; // (as kleinTilingMesh's)
   }
-  if (PINWHEEL_SHEETS[kind]?.fold === 'torus') {
-    const [, along] = torusDims(kind, size),
+  if (PINWHEEL_SHEETS[kind]) {
+    const { fold } = PINWHEEL_SHEETS[kind],
+      [, along] = torusDims(kind, size, K),
       across = pinwheelAcross(kind);
-    return { torus: true, nu: along, nv: across, seamTwist: torusTwist(size, kind), bricks: [along, across] }; // (in bricks: its mesh's in its units, the same shares)
+    return {
+      torus: true,
+      mobius: fold === 'mobius',
+      klein: fold === 'klein',
+      nu: along,
+      nv: across,
+      seamTwist: torusTwist(size, kind),
+      bricks: [along, across],
+    }; // (its three rings' as pinwheelRingMesh marks them, laid for K colours; in bricks: its mesh's in its units, the same shares)
   }
   if (!TORI.includes(kind)) return {}; // (a solid: its counts by its kind, see solidCounts)
   const [nv, nu] = torusDims(kind, size);

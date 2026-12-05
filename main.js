@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1286';
+const VERSION = '0.5.1287';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9304,6 +9304,14 @@ const BOY_GRIDS = [
   ['Hex', 'hexsphere', 'tilesHex', 'Hexagons', 'hexagon', 'a sphere of hexagons (and its 12 pentagons)'],
   ['Kites', 'icosaKite', 'kites', 'Kites', 'icosahedron', "an icosahedron's kites (each triangle cut in 3)"],
   ['Tetrakis', 'cubeTetrakis', 'tiling-tetrakis', 'Tetrakis', 'cube', "a cube's squares cut in 4 from their middle"],
+  [
+    'Pinwheel',
+    'cubePinwheel',
+    'pinwheel',
+    'Pinwheel',
+    'cube',
+    "a cube's pinwheel triangles (each face's, as the opposite face's)",
+  ],
 ];
 const BOY_BASES = Object.fromEntries(BOY_GRIDS.map(([tiling, base]) => [`boy${tiling}`, base])); // (its surfaces' solids)
 const GRIDS = [
@@ -17577,8 +17585,8 @@ function boyMesh(base, f) {
     baseTiles: Int32Array.from(baseTiles),
     cellFaces: g.cellFaces && typedOf(Int32Array, baseTiles, (t) => g.cellFaces[t]), // (its solid's faces: Tiles face by face, see pieceByPiece)
     // its tiles' headings its solid's, by construction (their corners kept as listed, see setHeadings): a pattern laid as there
-    e0: typedOf(Int8Array, baseTiles, (t) => g.e0[t]),
-    hand: typedOf(Int8Array, baseTiles, (t) => g.hand[t]),
+    e0: g.e0 && typedOf(Int8Array, baseTiles, (t) => g.e0[t]),
+    hand: g.hand && typedOf(Int8Array, baseTiles, (t) => g.hand[t]), // (none: the pinwheel's, its own headings none)
     headingCells:
       g.headingCells && Int32Array.from(baseTiles.flatMap((t) => [g.headingCells[2 * t], g.headingCells[2 * t + 1]])),
   }));
@@ -19101,6 +19109,8 @@ for (const [kind, base] of Object.entries(BOY_BASES))
     mesh: (f) => boyMesh(base, f),
     radius: SURFACES[base].radius,
     tiles: (f) => SURFACES[base].tiles(f) / 2,
+    ownSizes: SURFACES[base].ownSizes, // (its solid's sizes and their edges where they are its own: the pinwheel's)
+    edge: SURFACES[base].edge,
     unit: SURFACES[base].unit,
     how: (f) => `{y:${formatNumber(SURFACES[base].tiles(f))} ${SURFACES[base].unit}} of its solid / 2`,
   };
@@ -32575,11 +32585,12 @@ const patternsOn = () => {
   // (by the teams laid, lifeParts: with Newcomer, one fewer than the colours, as patternPlace lays them)
   if (!walk.life) return false;
   const m = VARIANTS[walk.variant],
-    K = lifeParts(); // (the Life shown's own variant: another tab picked meanwhile, as Elementary, not built yet)
+    K = lifeParts(), // (the Life shown's own variant: another tab picked meanwhile, as Elementary, not built yet)
+    repeats = !APERIODIC[cellKind(walk.surface)]; // (a grid that repeats: the pinwheel's never does, its patterns a disc's, see CENTRED)
   return (
     !!cellsPlane() ||
-    frameless(walk.surface) || // (a globe, Boy's surface: laid from a tile's heading, see headingHere)
-    (!!walk.surface?.torus && !APERIODIC[cellKind(walk.surface)]) || // (a sheet of a grid that repeats: the pinwheel's never does, its patterns a disc's, see CENTRED)
+    (frameless(walk.surface) && repeats) || // (a globe, Boy's surface: laid from a tile's heading, see headingHere)
+    (!!walk.surface?.torus && repeats) || // (a sheet)
     (['cube', 'pits', 'bumps'].includes(m.surface.replace(/Tetrakis$/, '')) && CUBE_FACES.includes(K)) ||
     (HULL_GRIDS.includes(m.surface) && (K === 1 || ['square', 'tri'].includes(hullColours(m.surface, K)?.kind))) || // (its grid, a cut's too; a pinwheel's faces its solid's, its cells no grid)
     (!!walk.surface?.hexagons && !m.plane) ||

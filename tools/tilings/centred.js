@@ -2,10 +2,12 @@
 // --allow-write centred.js [workers]. For each grid and each of its menu rules, small random starts of the 30 cells nearest the
 // middle (about half of them alive), each followed on a disc of side 149 (a disc's cells numbered the same at every size:
 // its patterns laid alike on the app's) till what it is shows (follow.js: it dies, repeats, a ship flies off, or it reaches
-// the walls, 70 cells out: it keeps growing; 3,000 generations at most). Kept: the smallest oscillator they settle into
-// (period 2 or more, all of it within 5 of the middle: its cells and states, as it is then), the longest-lived start (a
-// methuselah, 200 generations at least), the smallest seed of ships and the smallest that keeps growing. Their cells as their
-// middles' offsets from the disc's middle. Out: out/centred.json. Each grid's rules main.js's (RULES, by the grid's mark)
+// the walls, 70 cells out; 3,000 generations at most). Kept: the smallest oscillator they settle into (period 2 or more,
+// all of it within 5 of the middle: its cells and states, as it is then), the longest-lived start (a methuselah, 200
+// generations at least), the smallest seed of ships and the smallest that keeps growing on the app's largest disc (Size 384: W 340).
+// Their cells as their middles' offsets from the disc's middle. Out: out/centred.json. Each grid's rules main.js's (RULES,
+// by the grid's mark). [only]: a grid's name, or a JSON file of grids' rules ({ hexa4: ['B24/S134/C4'] }): those searched
+// again, the others kept
 const N = Number(Deno.args[0] ?? 4),
   only = Deno.args[2],
   off = Deno.args[1] === 'off',
@@ -58,12 +60,14 @@ const MARKS = {
   '◑': 'hexa12',
   '❅': 'rhombs14',
 };
-const jobs = [];
+const jobs = [],
+  some = only?.endsWith('.json') ? JSON.parse(Deno.readTextFileSync(only)) : null;
 // (the Hexas take the hexagons' rules too, those counting neighbours only, no letter: see main.js's CONED)
 const hexas = Object.values(MARKS).filter((k) => k.startsWith('hexa'));
 for (const [mark, rule] of RULES) {
   const kinds = MARKS[mark] ? [MARKS[mark]] : mark === '⬡' && /^B\d*\/S\d*(\/C\d+)?$/.test(rule) ? hexas : [];
-  for (const k of kinds) if (/^B/.test(rule) && (!only || k === only)) jobs.push([k, rule]);
+  for (const k of kinds)
+    if (/^B/.test(rule) && (!only || (some ? some[k]?.includes(rule) : k === only))) jobs.push([k, rule]);
 }
 const workers = Array.from(
   { length: N },
@@ -74,6 +78,13 @@ const call = (w, msg) =>
     w.onmessage = (e) => res(e.data);
     w.postMessage(msg);
   });
+// a start by its cells on the largest disc, in a worker of its own ended after (its grid, large, not kept)
+const followLarge = async (msg) => {
+  const w = new Worker(new URL('./centred-worker.js', import.meta.url).href, { type: 'module' }),
+    fate = await call(w, msg);
+  w.terminate();
+  return fate;
+};
 const out = only ? JSON.parse(Deno.readTextFileSync(new URL(`./out/${file}`, import.meta.url))) : {},
   t0 = Date.now();
 for (const [kind, rule] of jobs) {
@@ -85,21 +96,32 @@ for (const [kind, rule] of jobs) {
       .map((p) => p.osc)
       .filter(Boolean)
       .sort((a, b) => a.cells.length - b.cells.length)[0] ?? null;
-  const meth =
+  let meth =
     parts
       .map((p) => p.meth)
       .filter(Boolean)
       .sort((a, b) => b.T - a.T)[0] ?? null;
-  const spread =
-    parts
-      .map((p) => p.spread)
-      .filter(Boolean)
-      .sort((a, b) => a.cells.length - b.cells.length)[0] ?? null;
-  const seed =
+  let seed =
     parts
       .map((p) => p.seed)
       .filter(Boolean)
       .sort((a, b) => a.cells.length - b.cells.length)[0] ?? null;
+  // the spreaders, smallest first, N at a time, each followed on the app's largest disc (one that reached the walls here
+  // may settle there: this disc too small), 4N at most: the first that grows there kept; one that settles or dies is a
+  // methuselah, one that flies off in ships a seed, kept as the others
+  let spread = null;
+  const spreads = parts.flatMap((p) => p.spreads).sort((a, b) => a.cells.length - b.cells.length);
+  for (let k = 0; k < Math.min(spreads.length, 4 * N) && !spread; k += N) {
+    const tried = spreads.slice(k, k + N),
+      fates = await Promise.all(tried.map((s) => followLarge({ kind, rule, W: 340, cells: s.cells })));
+    tried.forEach((s, j) => {
+      const { what, T, ships } = fates[j];
+      if (what === 'not laid') console.log('not laid on the largest disc:', kind, rule);
+      if (what === 'grows') spread ??= s;
+      if ((what === 'dies' || what === 'repeats') && T >= 200 && (!meth || T > meth.T)) meth = { T, cells: s.cells };
+      if (what === 'ships' && (!seed || s.cells.length < seed.cells.length)) seed = { ships, cells: s.cells };
+    });
+  }
   (out[kind] ??= {})[rule] = { osc, meth, spread, seed };
   console.log(
     kind.padEnd(9),

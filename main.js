@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1277';
+const VERSION = '0.5.1278';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -20599,7 +20599,7 @@ function randomStarts(g, start, alongEdges, K, seed) {
   return out;
 }
 function groupedStarts(g, start, K) {
-  if (g.torus || g.mobius || g.klein) return null;
+  if (g.torus || g.mobius || g.klein || g.projective) return null; // (no solid's sphere: its points by their direction none)
   const G = edgeGraph(g),
     dir = (v) => unit([0, 1, 2].map((d) => g.verts[3 * v + d])),
     a = dir(start[0]),

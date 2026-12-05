@@ -107,7 +107,7 @@ const commands = {
     throw new Error('the browser did not start');
   },
   open: async (url) => {
-    return (await (await fetch(`${HTTP}/json/new?${encodeURI(url)}`, { method: 'PUT' })).json()).id;
+    return (await (await fetch(`${HTTP}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' })).json()).id;
   },
   tabs: async () => (await pages()).map((t) => `${t.id.slice(0, 8)} ${t.url}`).join('\n'),
   eval: async (tab, js) => {

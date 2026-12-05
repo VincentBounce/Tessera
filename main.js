@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1279';
+const VERSION = '0.5.1280';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -20960,10 +20960,10 @@ const battleFits = (
     return Math.abs(copies - Math.round(copies)) < 1e-6;
   }
   // a closed solid's: for any start, or none where it has no group of K (no mesh, see solidTeamCounts), else a group of K
-  // setting A's start's walkers apart. Its start 1 the same kind of point at every size of its class, by construction (the
-  // edge farthest from A in its kite, see startList, its class its size's rest by its startPeriod), and K's fit A's start's
-  // kind of point only, the turns leaving it in place: start 1 judged on its class's least mesh, never a mesh of the size
-  // asked built for it (checked by tesseraCheck's checkFirstStarts); another start on the mesh at the size picked
+  // setting A's start's walkers apart. Start 1 judged on its class's least mesh (its class its size's rest by its
+  // startPeriod), never a mesh of the size asked built for it: the counts it gives the same as the size's own mesh would
+  // (checked by tesseraCheck's checkFirstStarts; start 1 may be another kind of point there: Tetra, Triangles, Edges at 12
+  // to 72, its counts alike); another start on the mesh at the size picked
   const solid = solidTeamCounts(kind);
   if (solid.any.includes(K) || !solid.some.includes(K)) return solid.any.includes(K); // (no group of K: none)
   const memo = (battleCountsMemo[`${w}|${size}|${j}`] ??= {});

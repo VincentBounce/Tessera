@@ -113,8 +113,8 @@ const PATTERN_ROWS = [
   ['daynight-rocket', 'square', ['B3678/S34678'], 'Rocket', '7.2A$8.A$4.A3.A3.2A$3.2A.8A9.2A$2.11A.A3.2A.6A13.2A$.13A2.11A7.A4.3A$26A10.5A.A$.13A2.11A7.A4.3A$2.11A.A3.2A.6A13.2A$3.2A.8A9.2A$4.A3.A3.2A$8.A$7.2A!', 'Spaceship', 40], // (LifeWiki's Day & Night, the rocket)
   ['gosper', 'square', ['B3/S23'], 'Gosper_gun', '24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$10bo5bo7bo$11bo3bo$12b2o!', 'Gun', 30, 'a glider every # gens'],
   ['b3s23-simkin-glider-gun', 'square', ['B3/S23'], 'Simkin_glider_gun', '2A5.2A$2A5.2A2$4.2A$4.2A5$22.2A.2A$21.A5.A$21.A6.A2.2A$21.3A3.A3.2A$26.A4$20.2A$20.A$21.3A$23.A!', 'Gun', 120], // (LifeWiki simkinglidergun.cells)
-  ['b3s23-p184-gun', 'square', ['B3/S23'], 'p184_gun', '19.A$17.3A$16.A$16.2A$30.A$28.3A$27.A$27.2A5$20.2A$19.A.A$19.A$19.2A.A$2.2A17.2A$.A.A$.A$2A8$6.2A$5.A.A$5.A$4.2A!', 'Gun', 184], // (LifeWiki p184gun.cells)
-  ['b3s23-p46-gun', 'square', ['B3/S23'], 'p46_gun', '24.2A$24.2A$36.A$10.2A22.3A$2A7.A.A13.2A6.A$2A7.A15.2A6.2A$9.3A4$9.3A21.3A$2A7.A20.2A$2A7.A.A13.A4.2A$10.2A11.A.A4.A.A$24.2A!', 'Gun', 46], // (LifeWiki p46gun2021.cells)
+  ['b3s23-p184-gun', 'square', ['B3/S23'], 'Gun', '19.A$17.3A$16.A$16.2A$30.A$28.3A$27.A$27.2A5$20.2A$19.A.A$19.A$19.2A.A$2.2A17.2A$.A.A$.A$2A8$6.2A$5.A.A$5.A$4.2A!', 'Gun', 184], // (LifeWiki p184gun.cells)
+  ['b3s23-p46-gun', 'square', ['B3/S23'], 'Gun', '24.2A$24.2A$36.A$10.2A22.3A$2A7.A.A13.2A6.A$2A7.A15.2A6.2A$9.3A4$9.3A21.3A$2A7.A20.2A$2A7.A.A13.A4.2A$10.2A11.A.A4.A.A$24.2A!', 'Gun', 46], // (LifeWiki p46gun2021.cells)
   ['b3s23-new-gun-1', 'square', ['B3/S23'], 'New_gun_1', '25.2A5.2A$25.2A5.2A12$27.2A.2A$26.A5.A2$25.A7.A$25.A2.A.A2.A$25.3A3.3A5$17.A$2A15.2A$2A16.2A$13.2A2.2A4$13.2A2.2A$2A16.2A7.2A$2A15.2A8.2A$17.A!', 'Gun', 46], // (LifeWiki newgun1.cells)
   ['b3s23-block-laying-switch-engine-predecessor', 'square', ['B3/S23'], 'Block-laying_switch_engine_predecessor', '11.A.A$2A8.A$2A9.A2.A$13.3A!', 'Puffer', 288, 'flies, period #, leaving a trail of debris'], // (LifeWiki blocklayingswitchenginepredecessor.cells)
   ['b3s23-glider-producing-switch-engine-predecessor', 'square', ['B3/S23'], 'Glider-producing_switch_engine_predecessor', '.A.A$A$.A2.A$3.3A$26.2A$26.2A!', 'Puffer', 384, 'flies, period #, leaving a trail of debris'], // (LifeWiki gliderproducingswitchenginepredecessor.rle)
@@ -218,8 +218,8 @@ const PATTERN_ROWS = [
   ['octagonchimes-osc', 'truncsquare', ['B27/S28'], 'Oscillator', 'A.A!', 'Oscillator', 2],
   ['type15classic-osc', 'pent15', ['B256/S67'], 'Oscillator', '5.A$5.A!', 'Oscillator', 2],
   ['tetrakis-b2v14v2s23v238-osc', 'tetrakis', ['B2v14v2/S23v238'], 'Oscillator', '2A!', 'Oscillator', 3],
-  ['hexclassic-p2', 'hex', ['B2/S34'], 'P2', 'A$A!', 'Oscillator', 2], // (Catagolue xp2_3, on hexagons)
-  ['hexlife-p2', 'hex', ['B24/S35'], 'P2', 'A$A!', 'Oscillator', 2], // (Catagolue xp2_3, on hexagons)
+  ['hexclassic-p2', 'hex', ['B2/S34'], 'Oscillator', 'A$A!', 'Oscillator', 2], // (Catagolue xp2_3, on hexagons)
+  ['hexlife-p2', 'hex', ['B24/S35'], 'Oscillator', 'A$A!', 'Oscillator', 2], // (Catagolue xp2_3, on hexagons)
   ['seeds-osc', 'square', ['B2/S'], 'Oscillator', '2.A$A$.A!', 'Oscillator', 2],
   ['kitesimmer-osc', 'kite', ['B346/S0127/C4'], 'Oscillator', '6.A$.A4.A!', 'Oscillator', 16],
   ['kitemarathon-osc', 'kite', ['B34/S0126/C5'], 'Oscillator', '7.A$.A4.A!', 'Oscillator', 20],
@@ -236,7 +236,7 @@ const PATTERN_ROWS = [
   ['b3s23-blinker', 'square', ['B3/S23'], 'Blinker', '3A!', 'Oscillator', 2], // (LifeWiki blinker.cells)
   ['b36s23-blinker', 'square', ['B36/S23'], 'Blinker', 'A$A$A!', 'Oscillator', 2], // (Catagolue xp2_7)
   ['hexclassic-shiplet', 'hex', ['B2/S34'], 'Shiplet', '2.A$A$.A!', 'Oscillator', 2], // (Catagolue xp2_142, on hexagons)
-  ['hexclassic-p4', 'hex', ['B2/S34'], 'P4', '.A2$A$.A!', 'Oscillator', 4], // (Catagolue xp4_29, on hexagons)
+  ['hexclassic-p4', 'hex', ['B2/S34'], 'Oscillator', '.A2$A$.A!', 'Oscillator', 4], // (Catagolue xp4_29, on hexagons)
   ['hexlife-shiplet', 'hex', ['B24/S35'], 'Shiplet', '2.A$A$.A!', 'Oscillator', 2], // (Catagolue xp2_142, on hexagons)
   ['callahan-eater', 'hex', ['B2o/S2m34'], 'Eater', '.A$.A$A!', 'Oscillator', 2], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 260)
   ['hexlife-osc', 'hex', ['B24/S35'], 'Oscillator', '3.A$2.A$.A$A!', 'Oscillator', 6],
@@ -265,11 +265,11 @@ const PATTERN_ROWS = [
   ['twistsparks-osc', 'twisttri', ['B246/S0348/C5'], 'Oscillator', '.B.A$A4.B!', 'Oscillator', 12],
   ['cairo-b2v023v1s156v2-osc', 'cairo', ['B2v02.3v1/S156v2'], 'Oscillator', '3.A$A.2A!', 'Oscillator', 2],
   ['kite-b3s12v13-osc', 'kite', ['B3/S12v1.3'], 'Oscillator', '2A.2A!', 'Oscillator', 6],
-  ['daynight-p2', 'square', ['B3678/S34678'], 'P2', 'A$2A$.A!', 'Oscillator', 2], // (LifeWiki's Day & Night: the smallest of its period)
+  ['daynight-p2', 'square', ['B3678/S34678'], 'Oscillator', 'A$2A$.A!', 'Oscillator', 2], // (LifeWiki's Day & Night: the smallest of its period)
   ['daynight-osc', 'square', ['B3678/S34678'], 'Oscillator', '.A$.A$2A$A!', 'Oscillator', 16],
   ['demi13clocks-osc', 'demi13', ['B369/S3458'], 'Oscillator', '3.A17.3A4.A!', 'Oscillator', 22],
-  ['hexlife-p4', 'hex', ['B24/S35'], 'P4', '2A$.A$.2A!', 'Oscillator', 4], // (Catagolue xp4_1eg, on hexagons)
-  ['daynight-p4', 'square', ['B3678/S34678'], 'P4', '.A$3A$.A!', 'Oscillator', 4], // (LifeWiki's Day & Night: the smallest of its period)
+  ['hexlife-p4', 'hex', ['B24/S35'], 'Oscillator', '2A$.A$.2A!', 'Oscillator', 4], // (Catagolue xp4_1eg, on hexagons)
+  ['daynight-p4', 'square', ['B3678/S34678'], 'Oscillator', '.A$3A$.A!', 'Oscillator', 4], // (LifeWiki's Day & Night: the smallest of its period)
   ['daynight-p16', 'square', ['B3678/S34678'], 'P16', '.A$2A$2A!', 'Oscillator', 16], // (LifeWiki's Day & Night: the smallest of its period)
   ['loops-osc', 'hex', ['B34/S123/C3'], 'Oscillator', '2.A$.A$2A$A$A!', 'Oscillator', 8],
   ['hexclassic-osc', 'hex', ['B2/S34'], 'Oscillator', '3.A$$2.A$.2A$$2A!', 'Oscillator', 48],

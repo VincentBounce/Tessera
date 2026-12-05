@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1274';
+const VERSION = '0.5.1275';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24120,7 +24120,7 @@ const PATTERN_WORDS = {
   Seed: 'becomes # ships', // (its n its ships: a seed of them, its debris left)
 };
 const patternWordsOf = (type, n, words = PATTERN_WORDS[type] ?? '') =>
-  words.replace('# ships', n === 1 ? 'a ship' : '# ships').replace('#', formatNumber(n ?? 0));
+  words.replace('# ships', n === 1 ? 'a ship' : '# ships').replace('#', n ?? 0);
 const LIFE_PATTERNS = PATTERN_ROWS.map(([id, kind, rules, name, cells, type, n = null, words]) => [
   id,
   kind,
@@ -41745,10 +41745,10 @@ const patternLabel = (p) => `${patternTitle(p)}${discPattern(p) ? (p[7] ? ' ↗'
 const patternTitle = (p) => {
   const name = wikiWords(p[3]),
     n = p[8];
-  if (n === null) return `${name} · ${formatNumber(patternCells(p))} cells`;
-  if (p[6] === 'Seed') return `${name} · ${formatNumber(n)} ship${n === 1 ? '' : 's'}`; // (its n its ships)
+  if (n === null) return `${name} · ${patternCells(p)} cells`;
+  if (p[6] === 'Seed') return `${name} · ${n} ship${n === 1 ? '' : 's'}`; // (its n its ships)
   return ['Methuselah', 'Infinite_growth'].includes(p[6])
-    ? `${name} ${p[6] === 'Infinite_growth' ? '' : p[5].startsWith('dies out') ? '†' : '∎'}${formatNumber(n)}` // (a methuselah's generation: † it dies out, ∎ it settles)
+    ? `${name} ${p[6] === 'Infinite_growth' ? '' : p[5].startsWith('dies out') ? '†' : '∎'}${n}` // (a methuselah's generation: † it dies out, ∎ it settles)
     : name.includes(`P${n}`)
       ? name
       : `${name} p${n}`;
@@ -41759,8 +41759,8 @@ const patternCells = (p) => (discPattern(p) ? p[4].length : orientPattern(p[1], 
   patternWords = (p) =>
     [
       htmlText(p[5]),
-      p[6] === 'Infinite_growth' && p[8] !== null && `the walls of 256 at gen ${formatNumber(p[8])}`,
-      ...(p[1] ? [`${formatNumber(patternCells(p))} cells`, `<i>${wikiWords(p[6])}</i>`] : []),
+      p[6] === 'Infinite_growth' && p[8] !== null && `the walls of 256 at gen ${p[8]}`,
+      ...(p[1] ? [`${patternCells(p)} cells`, `<i>${wikiWords(p[6])}</i>`] : []),
     ]
       .filter(Boolean)
       .join(' · '); // (a still life no words of its own: its cells and its type say it)

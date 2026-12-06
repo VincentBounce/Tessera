@@ -374,6 +374,7 @@ const DEBUG_TABS = [
   ['Shine', (w) => shows('shine', w)], // (Display › Shine: their light's numbers, the live cell's colour; Glow's)
   ['Light', (w) => shows('glint', w)], // (a 3D view's light: its glint)
   ['Pose', (w) => shows('glint', w)], // (a 3D view's shape turned: see debug.js's debugPoseTab)
+  ['Lines', (w) => !!VARIANTS[w].explore], // (Explore's lines' colour over its colourings: see main.js's exploreLineTuning)
 ];
 function debugTuning() {
   ALIVE_FIRST ??= { dark: PALETTES.dark.alive, light: PALETTES.light.alive };
@@ -399,6 +400,15 @@ function debugTuning() {
   if (!allowed.length) return debugPanel({ key: 'none', tabs, title: '', numbers: {}, onNumbers() {} });
   if (tab === 'Pose') return debugPoseTab(tabs);
   if (tab === 'Parts') return debugPartsTab(tabs);
+  if (tab === 'Lines')
+    return debugPanel({
+      key: 'lines',
+      tabs,
+      title: 'Colours › Grid',
+      numbers: exploreLineTuning,
+      onNumbers: () => (needsFull = true),
+      note: 'Its lines over the colourings: each share of red, green and blue, 0 to 1 (black at first)',
+    });
   if (tab === 'Light')
     return debugPanel({
       key: `light|${SCOPE_PARTS.tab(tabVariant())}|${allowed}`, // (its mode's default, again at each tab: see syncDefaults)

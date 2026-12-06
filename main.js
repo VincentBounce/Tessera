@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1330';
+const VERSION = '0.5.1331';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -36402,7 +36402,10 @@ const gridLineAlpha = () =>
             exploreRuleOf(walk.variant) === 'distance'
               ? GRID_LINES[1][2]
               : 0)),
-  gridRgb = () => (VARIANTS[walk.variant]?.explore ? [0, 0, 0] : EDGE_RGB), // (Explore's black over its colours, the theme's else)
+  gridRgb = () =>
+    VARIANTS[walk.variant]?.explore
+      ? [exploreLineTuning.red, exploreLineTuning.green, exploreLineTuning.blue].map((v) => 255 * v)
+      : EDGE_RGB, // (Explore's black over its colours, the theme's else)
   gridLinesShown = () => gridLineAlpha() > 0;
 function edgeAlpha(sh) {
   if (!FADE_EDGES) return gridLineAlpha();
@@ -42268,6 +42271,7 @@ const HALO_PASSES = 32; // (the blur's passes a frame's halos take at most: 8 st
 // Glint (the debug panel's Light, a 3D view's): the light's glint from each tile's own colour (0: never past it) to white
 // added (1: a pale face facing it washed white, as before v0.5.236); its mode's default at each tab (see DISPLAY_DEFAULTS)
 const glintTuning = { glint: 0.5 };
+const exploreLineTuning = { red: 0, green: 0, blue: 0 }; // (Explore's lines' colour over its colourings, black: tried in the debug panel's Lines tab, see gridRgb)
 const lineGlowOn = () => SHINES[shineNow()][0] === 'Glow' && !$('shineRow').hidden && !glowWhyNot({ w: walk.variant });
 const lineGlowHalo = () => ({
   steps: [1, 2, 4, 8].slice(0, Math.max(1, Math.min(4, Math.round(lineGlow.reach)))),

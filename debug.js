@@ -513,9 +513,10 @@ function debugPartsTab(tabs) {
     code = K > 1 && partsCodeOf(K),
     start = START_TABS.find(([key]) => key === plane.start)?.[2],
     wild = plane.start === 'wild' && K && wildParts(K),
-    whole = !!wild && wild.every((part) => part.every((t) => walk.life.seed[t])); // (All on: every part's cells alive)
+    whole = !!wild && wild.every((part) => part.every((t) => walk.life.seed[t])), // (All on: every part's cells alive)
+    spots = walk.life && walk.variant === tabVariant() && regularSpots();
   debugPanel({
-    key: `parts|${walk.variant}|${K}|${code}|${start}|${whole}`,
+    key: `parts|${walk.variant}|${K}|${code}|${start}|${whole}|${JSON.stringify(spots)}`,
     tabs,
     title: `Parts › Start › ${start}`,
     numbers: {},
@@ -529,6 +530,22 @@ function debugPartsTab(tabs) {
             on: name === code,
             can: name === code,
             greyed: code ? 'Not the code of the figure shown' : 'Solo: the whole figure',
+          }),
+        ),
+      ),
+      // where a pattern may lie on the solid shown: its corners, its faces' middles, picked where its grid is the plane's (see
+      // regularSpots)
+      textTabs(
+        [
+          ['Corners', 'corners', "The solid's corners"],
+          ['Faces', 'faces', "Its faces' middles"],
+        ].map(([text, key, title]) =>
+          tile({
+            text,
+            title,
+            on: !!spots?.[key],
+            can: !!spots?.[key],
+            greyed: spots ? 'Its grid not the plane’s there: no pattern' : 'Not on a solid with headings',
           }),
         ),
       ),

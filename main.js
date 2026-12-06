@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1309';
+const VERSION = '0.5.1310';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -31557,6 +31557,41 @@ function cellCosines(g) {
 // a solid's points P as its mesh tells them apart (Boy's surface: a point and its opposite one, one)
 const solidPointsOn = (g, P) =>
   g.projective ? P.filter((p, i) => !P.slice(0, i).some((q) => dot3(p, q) < -1 + 1e-9)) : P;
+// the solid shown's corners and its faces' middles (Boy's surface's too, see onSolid): whether its grid there is the plane's,
+// each tile there (see centreCells) with its plane cell's heading and each of its corners a whole turn of its plane cells'
+// angles round it (the cube's squares: 3 round a corner, 270°; the dodecahedron's triangles: 5 round a face's middle, 300°; its
+// hexagons': a pentagon there, no heading); null off a solid, or for a tiling that never repeats (no headings: see byHeading).
+// Kept by its mesh
+function regularSpots() {
+  const g = walk.surface,
+    kind = patternKind();
+  if (!onSolid(VARIANTS[walk.variant].surface) || !byHeading(kind)) return null;
+  if (g.regularSpots) return g.regularSpots;
+  const k = g.sides,
+    turn = new Float64Array(g.verts.length / 3),
+    headed = new Uint8Array(g.n);
+  for (let t = 0; t < g.n; t++) {
+    const h = headingHere(t);
+    if (!h) continue;
+    headed[t] = 1;
+    const P = planeCorners(kind, ...h.cell),
+      m = P.length;
+    P.forEach((c, p) => {
+      const u = unit(sub(P[mod(p - 1, m)], c)),
+        w = unit(sub(P[(p + 1) % m], c));
+      turn[g.poly[k * t + mod(h.hand === 1 ? h.e0 + p : h.e0 + 1 - p, k)]] += Math.acos(
+        Math.max(-1, Math.min(1, dot(u, w))),
+      );
+    });
+  }
+  const whole = (t) =>
+      headed[t] && g.poly.subarray(k * t, k * t + k).every((v) => Math.abs(turn[v] - 2 * Math.PI) < 1e-6),
+    regular = (P) => solidPointsOn(g, P).every((d) => centreCells(d).every(whole));
+  return (g.regularSpots = {
+    corners: regular(solidCorners(g)),
+    faces: regular(solidFaceCentres(g, solidCorners(g))),
+  });
+}
 function spotColours(col, g) {
   const { items, colour } = col,
     out = new Int32Array(g.n),

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1299';
+const VERSION = '0.5.1300';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24137,6 +24137,7 @@ const PATTERN_WORDS = {
   Oscillator: 'period #',
   Spaceship: 'flies, period #',
   Methuselah: 'settles at gen #',
+  Puffer: 'flies, period #, leaving a trail of debris',
   Infinite_growth: 'keeps spreading',
   Gun: 'shoots every # gens',
   Seed: 'becomes # ships', // (its n its ships: a seed of them, its debris left)
@@ -24144,20 +24145,23 @@ const PATTERN_WORDS = {
 const DIES_OUT_WORDS = 'dies out at gen #'; // (a methuselah that dies out: its words, see PATTERN_ROWS' dies)
 const patternWordsOf = (type, n, words = PATTERN_WORDS[type] ?? '') =>
   words.replace('# ships', n === 1 ? 'a ship' : '# ships').replace('#', n ?? 0);
-const LIFE_PATTERNS = PATTERN_ROWS.map(
-  ([id, kind, rules, name, cells, type, n = null, { words, dies = false } = {}]) => [
-    id,
-    kind,
-    rules,
-    name,
-    cells,
-    patternWordsOf(type, n, words ?? (dies ? DIES_OUT_WORDS : undefined)),
-    type,
-    false,
-    n,
-    dies,
-  ],
-); // ([id, grid, rules, name, cells, words, type, off, n, dies]: a disc's off, see CENTRED)
+// a pattern row's words (see PATTERN_ROWS): its own, or its type's (a methuselah that dies out, its own) and what it adds
+const rowWords = (type, n, { words, flyingOff, rotor, dies }) =>
+  patternWordsOf(type, n, words ?? (dies ? DIES_OUT_WORDS : undefined)) +
+  (flyingOff ? `, ${flyingOff} flying off` : '') +
+  (rotor ? ` (its rotor ${rotor})` : '');
+const LIFE_PATTERNS = PATTERN_ROWS.map(([id, kind, rules, name, cells, type, n = null, fields = {}]) => [
+  id,
+  kind,
+  rules,
+  name,
+  cells,
+  rowWords(type, n, fields),
+  type,
+  false,
+  n,
+  !!fields.dies,
+]); // ([id, grid, rules, name, cells, words, type, off, n, dies]: a disc's off, see CENTRED)
 // whether a solid's colours can each lie in two pieces through its centre (Boy's surface's, see FIGURE_PARTS.projective): in
 // colours, by the colouring its parts are of (a hull solid's, its colours each holding their faces' opposites, see
 // hullColours; another's, colouring's mirror); one colour, the solid its own copy so

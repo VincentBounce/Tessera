@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1301';
+const VERSION = '0.5.1302';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -42397,26 +42397,32 @@ function shareView(b) {
   copyFlash(b, pageLink());
 }
 $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // (the header's, left of the length)
-// Surprise me!: a random Life half the time, else on a 3D solid's grid a walk along its edges, Solo or a battle, or an ant, a
-// third each; opened as a link is (see applySetup), Display's settings never but Auto-rotate, on in 3D: a number of the pool (see drawAnyNumber), a size
+// Surprise me!: a random Life half the time, else on a 3D solid's grid a walk along its edges, Solo or a battle, or an ant,
+// or an Explore (its space, then its shape, then its grid drawn; a palette of the first 4 in the light theme, of the 4 after
+// in the dark), a quarter each; opened as a link is (see applySetup), Display's settings never but Auto-rotate, on in 3D: a number of the pool (see drawAnyNumber), a size
 // within SURPRISE_CELLS (neither huge nor too small to see), a Life's teams among those its shape allows, its start a soup,
 // or one time in two Start's Spreaders where its rule has some; then played
 const SURPRISE_CELLS = [5000, 40000];
 async function surprise() {
   const fits = (n) => n >= SURPRISE_CELLS[0] && n <= SURPRISE_CELLS[1],
-    pick = Math.random() < 0.5 ? 'Life' : randomOf(['Solo', 'Battle', 'Ant']),
-    walking = pick !== 'Life',
+    pick = Math.random() < 0.5 ? 'Life' : randomOf(['Solo', 'Battle', 'Ant', 'Explore']),
+    exploring = pick === 'Explore',
+    walking = pick !== 'Life' && !exploring,
     battle = pick === 'Battle',
     number = drawAnyNumber();
   for (let tries = 0; tries < 20; tries++) {
-    const w = randomOf(
+    const space = randomOf(navValues(1, ['Explore'])),
+      shape = randomOf(navValues(2, ['Explore', space])),
+      w = randomOf(
         Object.keys(NAV).filter(
           (u) =>
-            pick === 'Life'
-              ? NAV[u][0] === 'Life'
-              : NAV[u][1] === '3D solids' &&
-                NAV[u][0] === (pick === 'Ant' ? 'Ant' : 'Walk') &&
-                !!VARIANTS[u].cells === (pick === 'Ant'), // (an ant on cells, a walk along the edges)
+            exploring
+              ? NAV[u][0] === 'Explore' && NAV[u][1] === space && NAV[u][2] === shape
+              : pick === 'Life'
+                ? NAV[u][0] === 'Life'
+                : NAV[u][1] === '3D solids' &&
+                  NAV[u][0] === (pick === 'Ant' ? 'Ant' : 'Walk') &&
+                  !!VARIANTS[u].cells === (pick === 'Ant'), // (an ant on cells, a walk along the edges)
         ),
       ),
       v = VARIANTS[w],
@@ -42424,18 +42430,29 @@ async function surprise() {
       size = randomOf(
         v.plane
           ? planeSides(planeKind(v.plane)).filter((f) => fits(planeCells(f)))
-          : sizesOf(kind, v).filter((f) => fits(SURFACES[kind].tiles(f))),
+          : SURFACES[kind]
+            ? sizesOf(kind, v).filter((f) => fits(SURFACES[kind].tiles(f)))
+            : [], // (Explore's infinite lattices: no size)
       ),
-      teams = walking
-        ? battle
-          ? randomOf(TEAM_COUNTS.filter((k) => k > 1 && !teamsWhyNot(k, w, size)))
-          : 1
-        : randomOf(TEAM_COUNTS.filter((k) => !lifeTeamsWhyNot(k, w, size, lifeRuleAt(lifeRuleAsked(), w)))); // (its shape's rule)
+      teams = exploring
+        ? 1
+        : walking
+          ? battle
+            ? randomOf(TEAM_COUNTS.filter((k) => k > 1 && !teamsWhyNot(k, w, size)))
+            : 1
+          : randomOf(TEAM_COUNTS.filter((k) => !lifeTeamsWhyNot(k, w, size, lifeRuleAt(lifeRuleAsked(), w)))); // (its shape's rule)
     if (size === undefined || !teams) continue; // (none fits: another variant)
-    const start = walking ? {} : { popStart: 'wild', popDraw: `30.${1 + Math.floor(Math.random() * 999)}` }; // (Life: a soup, Wild)
+    const start = exploring
+      ? {
+          explorePalette: linkWord(
+            EXPLORE_PALETTES[(themeName() === 'light' ? 0 : 4) + Math.floor(Math.random() * 4)][0],
+          ),
+        }
+      : walking
+        ? { walkNumberA: number }
+        : { popNumber: number, popStart: 'wild', popDraw: `30.${1 + Math.floor(Math.random() * 999)}` }; // (Life: a soup, Wild)
     applySetup({
       ...variantWords(w),
-      [walking ? 'walkNumberA' : 'popNumber']: number,
       gridSize: size,
       teams,
       ...start,
@@ -42443,7 +42460,7 @@ async function surprise() {
     });
     await whenBuilt();
     // (a Life one time in two Start's Spreaders instead of its soup, where its rule has one for each colour)
-    const among = !walking && Math.random() < 0.5 && patternsAmong(patternChoices(), spreads);
+    const among = pick === 'Life' && Math.random() < 0.5 && patternsAmong(patternChoices(), spreads);
     if (among && among.every((a) => a.length)) {
       plane.picks = drawnPicks(patternChoices(), among);
       plane.start = 'patterns';

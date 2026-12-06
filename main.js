@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1292';
+const VERSION = '0.5.1293';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -31951,10 +31951,12 @@ const FIGURE_PARTS = {
     fits: (K, { variant }) => oppositeAllowed(BOY_BASES[variant.surface], K),
     centre: (i, K) => [partMiddle(i, K)], // (no frame: its part's cell nearest its middle)
     parts: (K) => {
+      // (its tiles as they lie on the solid: as many cells a colour on it, not on the whole solid, where the solid asks so)
       const g = walk.surface,
         base = BOY_BASES[VARIANTS[walk.variant].surface],
-        own = spotColours(colouring(base, K, true), SURFACES[base].mesh(g.size));
-      return g.baseTiles.map((t) => own[t]);
+        solid = SURFACES[base].mesh(g.size),
+        cen = typedOf(Float64Array, 3 * g.n, (i) => solid.cen[3 * g.baseTiles[Math.floor(i / 3)] + (i % 3)]);
+      return spotColours(colouring(base, K, true), { n: g.n, cen, asManyCells: solid.asManyCells });
     },
   },
   // a hull solid (see hullColourings): a colour's faces its own (two opposite faces a colour: both, its part two pieces, as

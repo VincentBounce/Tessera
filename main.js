@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1340';
+const VERSION = '0.5.1341';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32203,8 +32203,7 @@ function partPlaces(r, K, mixed) {
     for (let t = 0; t < n; t++) parts[own ? own[t] : 0]?.push(t);
     return parts;
   }
-  if (row.centre && K > 1) return Array.from({ length: K }, (_, i) => lifePatch(r, row.centre(i, K)));
-  if (K === 1) return [lifePatch(r)];
+  if (row.centre) return Array.from({ length: K }, (_, i) => lifePatch(r, row.centre(i, K)));
   // (a rule whose colours meet only when they start side by side: on the plane's blocks, patches touching round the middle)
   if (row === FIGURE_PARTS.blocks && NEAR_RULES.includes(walk.life.ruleText)) {
     const [cols, rows] = teamGrid(K),

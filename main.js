@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1317';
+const VERSION = '0.5.1318';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -36384,13 +36384,20 @@ const GRID_LINES = [
   ['Medium', 'The lines as the theme draws them', 1],
   ['Strong', 'The lines marked four times as much: they show over strong colours', 4],
 ];
-// (past the lines a ground: Tiles', no lines; Explore's lines its own, black, see exploreLook.grid; a thumbnail's frame: none)
+// (past the lines a ground: Tiles', no lines, but Faint ones on the rosettes' tilings, 2D discs and the Rosettes balls, where
+// Explore colours by Distance: their rings' cells alike side by side; Explore's lines its own, black, see exploreLook.grid; a
+// thumbnail's frame: none)
 const gridLineAlpha = () =>
     thumbnailWanted
       ? 0
       : VARIANTS[walk.variant]?.explore
         ? exploreLook.grid / 100
-        : EDGE_ALPHA * (GRID_LINES[Number($('gridFinish').value)]?.[2] ?? 0),
+        : EDGE_ALPHA *
+          (GRID_LINES[Number($('gridFinish').value)]?.[2] ??
+            ((NAV[walk.variant]?.[1] === '2D discs' || NAV[walk.variant]?.[2] === 'Rosettes') &&
+            exploreRuleOf(walk.variant) === 'distance'
+              ? GRID_LINES[1][2]
+              : 0)),
   gridRgb = () => (VARIANTS[walk.variant]?.explore ? [0, 0, 0] : EDGE_RGB), // (Explore's black over its colours, the theme's else)
   gridLinesShown = () => gridLineAlpha() > 0;
 function edgeAlpha(sh) {

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1302';
+const VERSION = '0.5.1303';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -42398,7 +42398,7 @@ function shareView(b) {
 }
 $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // (the header's, left of the length)
 // Surprise me!: a random Life half the time, else on a 3D solid's grid a walk along its edges, Solo or a battle, or an ant,
-// or an Explore (its space, then its shape, then its grid drawn; a palette of the first 4 in the light theme, of the 4 after
+// or an Explore on a 3D solid, a polyhedron (its shape, then its grid drawn; a palette of the first 4 in the light theme, of the 4 after
 // in the dark), a quarter each; opened as a link is (see applySetup), Display's settings never but Auto-rotate, on in 3D: a number of the pool (see drawAnyNumber), a size
 // within SURPRISE_CELLS (neither huge nor too small to see), a Life's teams among those its shape allows, its start a soup,
 // or one time in two Start's Spreaders where its rule has some; then played
@@ -42411,13 +42411,12 @@ async function surprise() {
     battle = pick === 'Battle',
     number = drawAnyNumber();
   for (let tries = 0; tries < 20; tries++) {
-    const space = randomOf(navValues(1, ['Explore'])),
-      shape = randomOf(navValues(2, ['Explore', space])),
+    const shape = randomOf(navValues(2, ['Explore', '3D solids']).filter((sh) => !SHEETS.includes(sh))), // (no surface)
       w = randomOf(
         Object.keys(NAV).filter(
           (u) =>
             exploring
-              ? NAV[u][0] === 'Explore' && NAV[u][1] === space && NAV[u][2] === shape
+              ? NAV[u][0] === 'Explore' && NAV[u][1] === '3D solids' && NAV[u][2] === shape
               : pick === 'Life'
                 ? NAV[u][0] === 'Life'
                 : NAV[u][1] === '3D solids' &&
@@ -42430,9 +42429,7 @@ async function surprise() {
       size = randomOf(
         v.plane
           ? planeSides(planeKind(v.plane)).filter((f) => fits(planeCells(f)))
-          : SURFACES[kind]
-            ? sizesOf(kind, v).filter((f) => fits(SURFACES[kind].tiles(f)))
-            : [], // (Explore's infinite lattices: no size)
+          : sizesOf(kind, v).filter((f) => fits(SURFACES[kind].tiles(f))),
       ),
       teams = exploring
         ? 1

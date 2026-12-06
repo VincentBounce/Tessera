@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1306';
+const VERSION = '0.5.1307';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -42397,15 +42397,15 @@ function shareView(b) {
   copyFlash(b, pageLink());
 }
 $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // (the header's, left of the length)
-// Surprise me!: a random Life half the time (👾's always: life true), else on a 3D solid's grid a walk along its edges, Solo or a battle, or an ant,
+// Surprise me!: on a 3D solid's grid a walk along its edges, Solo or a battle, or an ant,
 // or an Explore on a 3D solid, a polyhedron (its shape, then its grid drawn; a palette of the first 4 in the light theme, of the 4 after
-// in the dark), a quarter each; opened as a link is (see applySetup), Display's settings never but Auto-rotate, on in 3D: a number of the pool (see drawAnyNumber), a size
+// in the dark), a quarter each; 👾's a random Life (life true); opened as a link is (see applySetup), Display's settings never but Auto-rotate, on in 3D: a number of the pool (see drawAnyNumber), a size
 // within SURPRISE_CELLS (neither huge nor too small to see), a Life's teams among those its shape allows, its start a soup,
 // or one time in two Start's Spreaders where its rule has some; then played
 const SURPRISE_CELLS = [5000, 40000];
 async function surprise(life) {
   const fits = (n) => n >= SURPRISE_CELLS[0] && n <= SURPRISE_CELLS[1],
-    pick = life === true || Math.random() < 0.5 ? 'Life' : randomOf(['Solo', 'Battle', 'Ant', 'Explore']),
+    pick = life === true ? 'Life' : randomOf(['Solo', 'Battle', 'Ant', 'Explore']),
     exploring = pick === 'Explore',
     walking = pick !== 'Life' && !exploring,
     battle = pick === 'Battle',

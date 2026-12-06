@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1308';
+const VERSION = '0.5.1309';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32029,6 +32029,17 @@ const faceRuns = (K, g) => {
 // a surface with no frame to lay a pattern by its face on (see patternPlace): a globe, Boy's surface (a tile's own heading
 // there, see tileHeading)
 const frameless = (g) => !!(g?.globe || g?.projective);
+// a frameless surface's colour i of K: the point its part lies round, known by its construction (a globe's: its hemisphere's
+// pole, its lune's middle on the equator, see globeLune; Boy's surface's: its colouring's spot, a corner, a face's middle…,
+// as its flat form lies, see boyMesh)
+function framelessSpot(g, i, K) {
+  if (g.globe) {
+    const a = (2 * Math.PI * (i + 0.5)) / K;
+    return duelUpDown(K) ? [0, 0, 1 - 2 * i] : [Math.cos(a), Math.sin(a), 0];
+  }
+  const { items, colour } = colouring(BOY_BASES[VARIANTS[walk.variant].surface], K, true);
+  return boySpin(items[colour.indexOf(i)]);
+}
 // a walled figure's counts by its turns round its middle, C_n, and its mirrors, D_n: K a d dividing n, or 2d where it mirrors
 // (a slice between two mirrors, its cells on them no one's: see planeSlices); hexagons 1, 2, 3, 4, 6, 12, squares 1, 2, 4, 8,
 // Penrose 5; never 9, nor 12 on Florets, 8 on Pythagoras (no mirror), nor 3 on a rectangle (see wallTurns); no turns (a
@@ -33644,21 +33655,19 @@ function middleCells(i = 0, K = 1) {
   if (K === 1 && !walk.plane && g.faceMids?.length < g.faces?.length) return centreCells(g.faceMids[g.cellFaces[0]]); // (a face of several triangles, a dodecahedron's pentagon: its middle)
   const shape = K === 1 && walk.plane && planeShape(walk.plane.kind, walk.plane.W);
   if (shape) return [...Array(shape.rings[0][1]).keys()]; // (a hexagon's: its first ring, the cells round its middle, a cell's middle or a point between cells; its cells' first, see planeShape, planeGrid)
+  // (no frame, a globe's and Boy's surface's, its pinwheel's too: tile 0 in front for one colour (see frontSpot), else the cells
+  // nearest its part's spot, a patch's centre there, see FIGURE_PARTS)
+  if (frameless(g)) return K === 1 ? [0] : centreCells(framelessSpot(g, i, K));
   if (APERIODIC[patternKind()] && !cellsPlane() && !g.disc) {
     // (cells with no lattice on a surface, the Penrose sphere's: those nearest the colour's spot, or the cell in front)
     const spot = K > 1 ? patchSpots(VARIANTS[walk.variant].surface, K)?.[i] : null;
     return centreCells(spot ?? frontSpot());
   }
   const F = patternFrame(i, K);
-  if (!F && !frameless(g)) return []; // (no place: no middle, see patternPlace)
-  if (!F && K === 1) return [0]; // (a globe's, Boy's surface's one colour: tile 0, in front, see frontSpot)
-  // (no frame, a globe's or Boy's surface's colours: its part's cell nearest its part's middle, a patch's centre there, see FIGURE_PARTS)
-  const part = F ? null : huntParts(0, K)[i],
-    c = F ? F.centre : [0, 1, 2].map((d) => part.reduce((a, u) => a + g.cen[3 * u + d], 0) / part.length),
+  if (!F) return []; // (no place: no middle, see patternPlace)
+  const c = F.centre,
     far = new Float64Array(n).fill(Infinity);
-  if (F) {
-    for (let t = 0; t < n; t++) if (start[t] < start[t + 1] && (F.on?.(t) ?? true)) far[t] = F.far(t, c);
-  } else for (const t of part) far[t] = Math.hypot(...[0, 1, 2].map((d) => g.cen[3 * t + d] - c[d]));
+  for (let t = 0; t < n; t++) if (start[t] < start[t + 1] && (F.on?.(t) ?? true)) far[t] = F.far(t, c);
   const best = far.reduce((m, v) => Math.min(m, v), Infinity),
     cells = [...far.keys()].filter((t) => far[t] < best + 1e-6);
   if (middleMemo.size > 64) middleMemo.clear();

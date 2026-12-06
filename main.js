@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1327';
+const VERSION = '0.5.1328';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -25923,7 +25923,6 @@ function iconLay(N, P = 24) {
     K = lifeParts(),
     g = walk.surface;
   if (!patternsOn()) return null;
-  if (frameless(g)) return framelessIconLay(kind, K, N, P);
   const { part, of } = iconCellsOf(K),
     walled = roundWalls(K) && planeSlices(K),
     live = (t, i) => t >= 0 && part[t] === i;
@@ -25982,32 +25981,6 @@ function iconLay(N, P = 24) {
     return { cells, pix, mirror, whole };
   });
   return lays.every((l) => l.whole) ? lays : null;
-}
-// with no frame (a globe, Boy's surface): the picture on the plane's grid as on the plane, each cell at the pixel under its
-// middle, then laid as a pattern is, from each colour's part's middle (see patternAt); none where one colour's is not whole
-function framelessIconLay(kind, K, N, P) {
-  const k = (N / P) * cellWidth(kind),
-    own = new Map();
-  for (let py = 0; py < P; py++)
-    for (let px = 0; px < P; px++) {
-      const c = planeCellAt(kind, 1, (px + 0.5 - P / 2) * k, (py + 0.5 - P / 2) * k, 'free');
-      if (c) own.set(c.join(), c);
-    }
-  const cells = [],
-    pix = [];
-  for (const [x, y] of own.values()) {
-    const [px, py] = cellMiddle(kind, x, y).map((v) => Math.floor(v / k + P / 2));
-    if (px >= 0 && py >= 0 && px < P && py < P) {
-      cells.push([x, y, 1]);
-      pix.push([px, py]);
-    }
-  }
-  const lays = Array.from({ length: K }, (_, i) => ({
-    cells: patternAt(i, K, cells, false, null, true, null).map(([t]) => t),
-    pix,
-    mirror: false,
-  }));
-  return lays.every((l) => l.cells.length) ? lays : null;
 }
 const iconFits = (N, P = 24) => !!iconLay(N, P);
 // a set's pictures N cells wide fit, at its own pixels (P null: as many as its cells, a pixel a cell: Text's)
@@ -32346,6 +32319,7 @@ function huntFits() {
 }
 // whether a zone's start is laid whole on the figure shown, its K colours each at its place (placeNow)
 function zoneFits(zone, K) {
+  if (frameless(walk.surface) && isIcon(zone)) return false; // (a globe, Boy's surface: no frame to lay a picture on, see patternPlace; its patterns from a tile's heading, see headingHere; its patches round its parts' middles, see partMiddle)
   if (zone === 'patterns') return laidChoices(true).every((c) => c.length > 0); // (whether some, not them all)
   if (isIcon(zone)) return iconFits(iconSize(zone), iconSet(zone).P);
   return patchesApart(zoneParts(zone, K)); // (each its own cells, none without: a face for each colour)

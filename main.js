@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1294';
+const VERSION = '0.5.1295';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23469,7 +23469,7 @@ function startParts(seed) {
   }
   if (plane.start === 'patterns') {
     seed.fill(0);
-    laidPicks(patternChoices(true), seed); // (each at its colour's spot, as Hunt's Patterns)
+    laidPicks(patternChoices(), seed); // (each at its colour's spot, as Hunt's Patterns)
     return;
   }
   if (plane.start === 'seed' || plane.start === 'icons') {
@@ -26091,24 +26091,8 @@ const loopFits = (rule, variant) => !!rule?.loopStates && (rule.loopTurns || !!v
 // step across a side to the tile beyond, its sides turned as they come (so it crosses a cube's edges as its faces); in K
 // lineages, each its colour (see parseLoops), the k-th turned by k quarter turns (the rule the same turned: its daughters
 // each their own ways, not copies of the others' moves; a table with no turns, all the right way up)
-// a colour's part's middle cell (see middleCells); a figure with no frame for it (a frame, a sponge, a globe, Boy's surface):
-// tile 0 for one (in front: see frontSpot), else the part's cell nearest its middle (a patch's centre there, see FIGURE_PARTS)
-function partMiddle(k, K) {
-  const t = middleCells(k, K)[0];
-  if (t !== undefined) return t;
-  if (K === 1) return 0; // (tile 0, in front: see frontSpot)
-  const part = huntParts(0, K)[k],
-    c = walk.surface.cen,
-    mid = [0, 1, 2].map((d) => part.reduce((a, u) => a + c[3 * u + d], 0) / part.length);
-  return part.reduce(
-    (best, u) =>
-      Math.hypot(...[0, 1, 2].map((d) => c[3 * u + d] - mid[d])) <
-      Math.hypot(...[0, 1, 2].map((d) => c[3 * best + d] - mid[d]))
-        ? u
-        : best,
-    part[0],
-  );
-}
+// a colour's part's middle cell (see middleCells: kept per grid); none, tile 0 (in front: see frontSpot)
+const partMiddle = (k, K) => middleCells(k, K)[0] ?? 0;
 function layLoops(seed) {
   const L = walk.life,
     K = L.lineages ? L.colours : 1,
@@ -26610,7 +26594,7 @@ const PATTERNS_NONE = [
 // Start's Patterns: a menu a colour, the rule's patterns, those laid whole at its spot to pick (see patternChoices), the others
 // greyed; a pick laid at once, as Text's words (see laidPicks)
 function renderPatternMenus() {
-  const choices = patternChoices(true),
+  const choices = patternChoices(),
     patterns = rulePatterns(patternKind());
   const menus = document.createElement('div');
   menus.className = 'tool-block'; // (the menus one block, the draws under it: as Digits' cards and ⚄ All, ⚄ Digits)
@@ -32145,7 +32129,7 @@ function huntPlan(zone = startZone()) {
   } // (its starts: p/q, √n, each once)
   if (zone === 'patterns' || isIcon(zone)) {
     // (patterns, icons: their choices, one a colour)
-    const choices = isIcon(zone) ? iconChoices(iconSize(zone), iconSet(zone)) : patternChoices(true),
+    const choices = isIcon(zone) ? iconChoices(iconSize(zone), iconSet(zone)) : patternChoices(),
       count = choices.reduce((m, c) => m * c.length, 1);
     const space = choices.every((c) => c.length === choices[0].length) ? [choices[0].length, K] : [count, 1]; // (its starts: a choice a colour)
     return {
@@ -32201,7 +32185,7 @@ function huntFits() {
 // whether a zone's start is laid whole on the figure shown, its K colours each at its place (placeNow)
 function zoneFits(zone, K) {
   if (frameless(walk.surface) && isIcon(zone)) return false; // (a globe, Boy's surface: no frame to lay a picture on, see patternPlace; its patterns from a tile's heading, see headingHere; its patches round its parts' middles, see partMiddle)
-  if (zone === 'patterns') return laidChoices(true, true).every((c) => c.length > 0); // (whether some, not them all)
+  if (zone === 'patterns') return laidChoices(true).every((c) => c.length > 0); // (whether some, not them all)
   if (isIcon(zone)) return iconFits(iconSize(zone), iconSet(zone).P);
   return patchesApart(zoneParts(zone, K)); // (each its own cells, none without: a face for each colour)
 }
@@ -33210,7 +33194,7 @@ function patternAt(i, K, cells, partial = false, to = null, round = !partial, F 
 }
 // whether a pattern laid on a surface (see patternFrom) keeps its shape: each of its cells laid, and every two side by side
 // on the plane side by side there (past a solid's corner, three or four faces round a point the plane has six or four round,
-// some are not: Anywhere's moves kept where it does); its plane's pairs once a pattern (Patterns centred: smaller than a face,
+// some are not); its plane's pairs once a pattern (Patterns: smaller than a face,
 // at its middle, never by an edge, see fits)
 const shapePairs = remember('shapePairs', new Map());
 function keepsShape(cells, at) {
@@ -33403,7 +33387,7 @@ function discCells(kind, W = cellsPlane().W) {
   return D;
 }
 // with colours (K dividing its turns): those found 6 from the middle (CENTRED's off), a copy a colour, in its slice
-function centredChoices(kind, K, rule, mine, any, centred = true) {
+function centredChoices(kind, K, rule, mine, any) {
   const { W, xy } = cellsPlane(),
     o = (W - 1) / 2,
     n = figureTurns(kind),
@@ -33412,7 +33396,7 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
   if (poleColours(walk.surface, K))
     return [0, 1].map(
       (i) =>
-        centredChoices(kind, 1, rule, mine, any, centred)[0].map((cs) =>
+        centredChoices(kind, 1, rule, mine, any)[0].map((cs) =>
           patternNamed(
             cs.map((v, j) => (j % 2 ? engineState(i + 1, engineParts(v)[1]) : v + i * walk.surface.south)),
             cs,
@@ -33421,7 +33405,7 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
     );
   if (K > 1 && n % K) return out;
   const figs = LIFE_PATTERNS.filter(
-    (p) => p[1] === kind && discPattern(p) && (!centred || K === 1 || p[7]) && (mine || p[2].includes(rule)), // (Solo: those at the middle and those 6 off it, each where found; colours: those off it, a copy a colour)
+    (p) => p[1] === kind && discPattern(p) && (K === 1 || p[7]) && (mine || p[2].includes(rule)), // (Solo: those at the middle and those 6 off it, each where found; colours: those off it, a copy a colour)
   );
   const D = discCells(kind),
     laid = (cells, a, i) => D.laid(cells, a)?.flatMap(([t, v]) => [t, engineState(i + 1, v - 1)]); // (in colour i's states)
@@ -33432,26 +33416,19 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
   // (colours: each copy turned onto its colour's slice, as near its middle line as the figure's turns allow, see planeSlices;
   // one colour: every way the figure turns)
   const mids =
-      K > 1 && centred
+      K > 1
         ? planeSlices(K).spots.map((t) => {
             const m = cellMiddle(kind, ...xy(t));
             return Math.atan2(m[1] - o, m[0] - o);
           })
         : null,
     step = (2 * Math.PI) / n;
-  // Patterns (not centred): all of them, the middle's and those off it, every way the figure turns them, each copy whole in its
-  // colour's part
-  const parts = !centred ? huntParts(0, K).map((p) => new Set(p)) : null,
-    inPart = (cs, i) => !parts || cs.every((t, j) => j % 2 || parts[i].has(t));
   for (const pattern of figs) {
     const [, , , name, cells] = pattern,
       own = D.way(cells);
-    for (let k = 0; k < (centred && K > 1 ? 1 : n); k++) {
-      const per = Array.from(
-        { length: K },
-        (_, i) => lay(cells, centred && K > 1 ? Math.round((mids[i] - own) / step) : k + (n / K) * i, i), // (K divides its turns)
-      );
-      if (per.every((cs, i) => cs && inPart(cs, i))) {
+    for (let k = 0; k < (K > 1 ? 1 : n); k++) {
+      const per = Array.from({ length: K }, (_, i) => lay(cells, K > 1 ? Math.round((mids[i] - own) / step) : k, i));
+      if (per.every((cs) => cs)) {
         per.forEach((cs, i) => out[i].push(patternNamed(cs, { name, pattern })));
         if (any) break;
       }
@@ -33460,13 +33437,11 @@ function centredChoices(kind, K, rule, mine, any, centred = true) {
   return out;
 }
 // each colour's choices: the rule's patterns (a rule of your own: all its grid's), every way they turn and mirror
-// (the same shape once), anywhere in its part on the plane, else at its spot where they fit its block, as [cell, state…]
+// (the same shape once), at its spot where they fit its block, as [cell, state…]
 // in its colour
-const choicesMemo = remember('choicesMemo', {}),
-  PATTERNS_ALL = 20000; // (Patterns', Centered's; see laidChoices)
-// a colour's choices, each pattern's first by its name (see choiceWord; a big grid's lazy list says it itself)
+const choicesMemo = remember('choicesMemo', {});
+// a colour's choices, each pattern's first by its name (see choiceWord)
 const namedChoices = (list) => {
-  if (list.firstOf) return list;
   const first = new Map();
   list.forEach((f, c) => first.has(f.name) || first.set(f.name, c));
   return Object.assign(list, { firstOf: (name) => first.get(name) });
@@ -33483,19 +33458,18 @@ const choiceOfWord = (list, word) => {
     c = (list.firstOf(name) ?? NaN) + Number(k);
   return list[c]?.name === name ? c : -1;
 };
-function patternChoices(centred = false) {
-  // (once a grid, its colours and rule)
+function patternChoices() {
+  // (once a grid, its colours and rule; its teams laid too: Newcomer's one fewer, see lifeParts)
   const L = walk.life,
-    id = `${cellsPlane() ? `${gridKey()}|${planeTurn()}` : ''}|${L.colours}|${lifeParts()}|${L.ruleText}|${placementKey()}`, // (their parts' own spots)
-    m = choicesMemo[centred]; // (its teams laid too: Newcomer's one fewer, see lifeParts)
-  if (m?.id !== id || m.g !== walk.surface)
-    choicesMemo[centred] = { id, g: walk.surface, choices: laidChoices(centred).map(namedChoices) };
-  return choicesMemo[centred].choices;
+    id = `${cellsPlane() ? `${gridKey()}|${planeTurn()}` : ''}|${L.colours}|${lifeParts()}|${L.ruleText}|${placementKey()}`; // (their parts' own spots)
+  if (choicesMemo.id !== id || choicesMemo.g !== walk.surface)
+    Object.assign(choicesMemo, { id, g: walk.surface, choices: laidChoices().map(namedChoices) });
+  return choicesMemo.choices;
 }
 // the rule's patterns on a grid of kind (your own rule: all the grid's)
 const rulePatterns = (kind, rule = walk.life.ruleText) =>
   LIFE_PATTERNS.filter((q) => patternOn(q, kind) && (!ruleCard(rule, tabVariant()) || q[2].includes(rule)));
-function laidChoices(centred, any = false) {
+function laidChoices(any = false) {
   // any: the first one of each colour only (whether there are some)
   const L = walk.life,
     g = walk.surface,
@@ -33505,10 +33479,10 @@ function laidChoices(centred, any = false) {
     [cols, rows] = teamGrid(K);
   if (!patternsOn()) return Array.from({ length: K }, () => []); // (no grid to lay them on: a solid in Pinwheel)
   const mine = !ruleCard(rule, tabVariant());
-  if (onDisc()) return centredChoices(kind, K, rule, mine, any, centred);
+  if (onDisc()) return centredChoices(kind, K, rule, mine, any);
   // a pattern's span and a part's room, each its short and long sides in its grid's lattice cells (a solid's face, a square:
-  // its side both; none, 0): a pattern tried only where it fits, by construction, never searched for nowhere (Anywhere: either
-  // way round, its part's own cells checked as laid; centred: at its spot, the room's short side less a cell round it)
+  // its side both; none, 0): a pattern tried only where it fits, by construction, never searched for nowhere (at its spot:
+  // its long side within the room's short side less a cell round it)
   const R = RECTS[kind],
     cellsAcross = R ? Math.min(...R.basis.map((v) => Math.hypot(...v))) / Math.hypot(...latticeStep(R.base)) : 1,
     pk = R ? R.base : kind,
@@ -33528,10 +33502,10 @@ function laidChoices(centred, any = false) {
         : g.squareFaces || g.triFaces || g.hexagons || g.kite || (g.sides === 3 && !g.uncut)
           ? Array(2).fill(g.sides === 3 || g.kite ? g.size / 2 : g.size)
           : frameless(g)
-            ? [Infinity, Infinity] // (no face to fit: every shape tried, kept where laid whole in its part, see lay, keepsShape)
+            ? [Infinity, Infinity] // (no face to fit: every shape tried, kept where laid whole, see patternAt, keepsShape)
             : Array(2).fill(cubeRoom(g)); // (the others the cube's frame's, see cellPlace: none, 0)
-  const [short, long] = sides.sort((x, y) => x - y),
-    fits = ([a, b]) => (centred ? b <= short - 2 : a <= short && b <= long);
+  const short = Math.min(...sides),
+    fits = ([, b]) => b <= short - 2;
   const shapes = [],
     seen = new Set();
   for (const p of rulePatterns(kind)) {
@@ -33548,51 +33522,8 @@ function laidChoices(centred, any = false) {
         }
       }
   }
-  // anywhere: every shape moved by whole steps (see translations) onto every cell of a colour's part (as Wild's), on that
-  // cell's face (see cellPlace, patternFrame), kept where its first cell lands on that very cell (a move the grid allows
-  // there) and its cells all on cells of that part; few enough moves (PATTERNS_ALL at most, as a hunt tries them all), those
-  // kept; more (a big grid), every move, laid when drawn (a lazy list, null where it does not fit: see drawChoice)
-  if (!centred)
-    return huntParts(0, K).map((part, i) => {
-      const here = new Set(part),
-        frames = new Map();
-      const frameOf = (t) => {
-        const pl = cellPlace(t),
-          key = pl && `${pl.on}|${pl.face ?? pl.f ?? pl.c0 ?? ''}`;
-        if (pl && !frames.has(key)) frames.set(key, patternFrame(i, K, pl));
-        return pl && frames.get(key);
-      };
-      const lay = (cells, t) => {
-        const F = frameOf(t),
-          at = (F || frameless(g)) && patternOnCell(F, cells, t); // (a globe's, Boy's: from the tile's heading, see headingHere)
-        if (!at || at[0] !== t || (byHeading(kind) && !keepsShape(cells, at))) return null; // (its shape kept: see keepsShape)
-        const cs = [];
-        for (let k = 0; k < cells.length; k++) {
-          const c = at[k];
-          if (c < 0 || !here.has(c)) return null;
-          cs.push(c, engineState(i + 1, cells[k][2] - 1));
-        }
-        return patternNamed(Int32Array.from(cs), cells);
-      };
-      const spots = frameless(g) ? part : part.filter((t) => frameOf(t)), // (the part's cells on a frame: a pit's walls, none, see cellPlace)
-        moves = laid.length * spots.length,
-        move = (k) => lay(shapes[Math.floor(k / spots.length)], spots[k % spots.length]),
-        anyMove = (k) => lay(shapes[k % shapes.length], spots[Math.floor(k / shapes.length)]), // (whether any: cell by cell, every shape at each, so one too big for every cell is not tried on all of them first)
-        out = [];
-      for (let k = 0; k < moves && !((any || moves > PATTERNS_ALL) && out.length); k++) {
-        const f = (any ? anyMove : move)(k);
-        if (f) out.push(f);
-      }
-      const firstShape = new Map();
-      laid.forEach(([, name], k) => firstShape.has(name) || firstShape.set(name, k));
-      return moves > PATTERNS_ALL && !any && out.length
-        ? Object.assign(lazyList(moves, move), {
-            firstOf: (name) => (firstShape.has(name) ? firstShape.get(name) * spots.length : undefined),
-          })
-        : out; // (a big grid's: one fits, so a draw ends; each pattern's moves in a row, see choiceWord)
-    });
-  // centred: a shape kept where it lays whole for every colour, at its spot (a sheet's: see patternAt), each colour's frame
-  // made once (as Anywhere's frameOf); any: the first one only
+  // a shape kept where it lays whole for every colour, at its spot (a sheet's: see patternAt), each colour's frame made
+  // once; any: the first one only
   const frames = Array.from({ length: K }, (_, i) => patternFrame(i, K)),
     laid = [];
   for (const cells of shapes) {
@@ -33682,10 +33613,15 @@ function middleCells(i = 0, K = 1) {
     return centreCells(spot ?? frontSpot());
   }
   const F = patternFrame(i, K);
-  if (!F) return frameless(g) && K === 1 ? [0] : []; // (no place: no middle, see patternPlace; a globe's, Boy's surface's one colour, tile 0: see frontSpot)
-  const c = F.centre,
+  if (!F && !frameless(g)) return []; // (no place: no middle, see patternPlace)
+  if (!F && K === 1) return [0]; // (a globe's, Boy's surface's one colour: tile 0, in front, see frontSpot)
+  // (no frame, a globe's or Boy's surface's colours: its part's cell nearest its part's middle, a patch's centre there, see FIGURE_PARTS)
+  const part = F ? null : huntParts(0, K)[i],
+    c = F ? F.centre : [0, 1, 2].map((d) => part.reduce((a, u) => a + g.cen[3 * u + d], 0) / part.length),
     far = new Float64Array(n).fill(Infinity);
-  for (let t = 0; t < n; t++) if (start[t] < start[t + 1] && (F.on?.(t) ?? true)) far[t] = F.far(t, c);
+  if (F) {
+    for (let t = 0; t < n; t++) if (start[t] < start[t + 1] && (F.on?.(t) ?? true)) far[t] = F.far(t, c);
+  } else for (const t of part) far[t] = Math.hypot(...[0, 1, 2].map((d) => g.cen[3 * t + d] - c[d]));
   const best = far.reduce((m, v) => Math.min(m, v), Infinity),
     cells = [...far.keys()].filter((t) => far[t] < best + 1e-6);
   if (middleMemo.size > 64) middleMemo.clear();
@@ -33759,7 +33695,7 @@ function setLifeSeed(seed, how) {
   if (how) forgetDrawing(); // another start: no Undo (the Start's own again, an edit's: its history kept, as the plane's)
   L.seed.set(seed);
   const picked = seed.pick && startZone() === 'patterns'; // (a hunt's Patterns start: its patterns, its link's)
-  if (picked) plane.picks = seed.pick.map((c, i) => choiceWord(patternChoices(true)[i], c));
+  if (picked) plane.picks = seed.pick.map((c, i) => choiceWord(patternChoices()[i], c));
   countSeed(L);
   championCode = how && !how.zone && !picked ? encodeCells(L.seed, L.colours + 1) : null; // a hunt's, a battle's, a saved start, in its shortest form (a zone's or the grid's own, its patterns too: its pop says it, see getSetup)
   lifeStart = how;
@@ -42489,9 +42425,9 @@ async function surprise() {
     });
     await whenBuilt();
     // (a Life one time in two Start's Spreaders instead of its soup, where its rule has one for each colour)
-    const among = !walking && Math.random() < 0.5 && patternsAmong(patternChoices(true), spreads);
+    const among = !walking && Math.random() < 0.5 && patternsAmong(patternChoices(), spreads);
     if (among && among.every((a) => a.length)) {
-      plane.picks = drawnPicks(patternChoices(true), among);
+      plane.picks = drawnPicks(patternChoices(), among);
       plane.start = 'patterns';
       compute();
       await whenBuilt();

@@ -9,7 +9,7 @@
 //   node tools/browser.js go <tab> <url>     that tab to url
 //   node tools/browser.js click <tab> <x> <y> a click there, as a hand's (its events trusted)
 //   node tools/browser.js shot <tab> <file>  that tab's picture, a PNG
-//   node tools/browser.js profile <tab> <url> <seconds> [file]  that tab to url, its CPU profile for so many seconds: the
+//   node tools/browser.js profile <tab> <url> <seconds> [file]  that tab to url (js:<code>: that run there), its CPU profile for so many seconds: the
 //                                            functions by their own time, the 30 longest (file: the profile, as Chrome's)
 //   node tools/browser.js coverage <tab> <url> <js> [file]  that tab to url, then js run (a check, the night's clickAll),
 //                                            V8's precise coverage on all along: main.js's functions never run, outermost
@@ -138,7 +138,9 @@ const commands = {
     await send('Profiler.enable');
     await send('Profiler.setSamplingInterval', { interval: 200 });
     await send('Profiler.start');
-    await send('Page.navigate', { url });
+    if (url.startsWith('js:'))
+      send('Runtime.evaluate', { expression: url.slice(3) }).catch(() => {}); // (js:… run in the page as it is, not waited for: a click's time)
+    else await send('Page.navigate', { url });
     await new Promise((r) => setTimeout(r, Number(seconds) * 1000));
     const { profile } = await send('Profiler.stop');
     close();

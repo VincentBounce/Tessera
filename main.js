@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1319';
+const VERSION = '0.5.1320';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32107,9 +32107,7 @@ const frameless = (g) => !!(g?.globe || g?.projective);
 // middle, else a corner, see regularSpots; none regular, its faces' middles)
 function framelessSpot(g, i, K) {
   if (g.projective && K === 1) {
-    const { faces = [], corners = [] } = regularSpots() ?? {},
-      ok = (S) => S.filter((s) => s.ok).map((s) => s.at),
-      P = [ok(faces), ok(corners), solidFaceCentres(g, solidCorners(g))].find((S) => S.length),
+    const P = solidFaceCentres(g, solidCorners(g)), // (its faces' middles: the plane's grid round each, never its corners)
       front = cellCosines(g)(0);
     return P.reduce((a, p) => (front(p) > front(a) + 1e-9 ? p : a));
   }
@@ -33310,9 +33308,7 @@ function patternAt(i, K, cells, partial = false, to = null, round = !partial, F 
   if (frameless(walk.surface)) {
     const centre = partMiddle(i, K),
       at = patternOnCell(null, cells, centre, mid); // (no frame: its box's middle on its part's middle cell, by that cell's own heading, see headingHere)
-    return at.every((t) => t >= 0) && keepsShape(cells, at) && (partial || laidRegular([...at, centre])) // (its spot regular too: never round a cube's corner)
-      ? cells.map((c, k) => [at[k], c[2]])
-      : [];
+    return at.every((t) => t >= 0) && keepsShape(cells, at) ? cells.map((c, k) => [at[k], c[2]]) : [];
   }
   if (!F) return []; // (no place, see patternPlace)
   const p = F.from(to ?? F.centre),
@@ -33323,18 +33319,7 @@ function patternAt(i, K, cells, partial = false, to = null, round = !partial, F 
     if (t >= 0) out.push([t, cells[c][2]]);
     else if (!partial) return [];
   }
-  return partial || laidRegular(out.map(([t]) => t)) ? out : [];
-}
-// whether a pattern's tiles lie where the grid is the plane's: each and its neighbours regular (see regularTiles: never round
-// a cube's corner of 3 squares, nor a dodecahedron's face's middle of 5 triangles); anywhere off a solid
-function laidRegular(ts) {
-  const regular = regularTiles();
-  if (!regular) return true;
-  const { start, list } = gridNeighbours();
-  return ts.every((t) => {
-    for (let q = start[t]; q < start[t + 1]; q++) if (!regular[list[q]]) return false;
-    return !!regular[t];
-  });
+  return out;
 }
 // whether a pattern laid on a surface (see patternFrom) keeps its shape: each of its cells laid, and every two side by side
 // on the plane side by side there (past a solid's corner, three or four faces round a point the plane has six or four round,

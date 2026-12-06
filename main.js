@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1339';
+const VERSION = '0.5.1340';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -31463,8 +31463,7 @@ for (const [k, of] of Object.entries(FACE_BASE)) FACE_MIDDLES[k] = FACE_MIDDLES[
 // inversion (Boy's surface's, see FIGURE_PARTS.projective). Null: none
 // a colouring's spots, one item a colour, alike: an item's images by a group T of K of the colours' own group G, each of
 // another colour (T carries spot onto spot, colour onto colour: a start's faces, Seed's patches, see TEAMS.md), side by side
-// (no two across the centre), of those the most towards the first view (CAMERA_START: the cube's 3 a corner seen); null where no T does (the rhombic dodecahedron's 6: any face of each
-// pair, 3 at most alike)
+// or face to face, of those the most towards the first view (CAMERA_START: the cube's 3 a corner seen); null where no T does
 function fairSpots(g, G, items, colour, K) {
   const key = (M) => roundedKey(M.flat()),
     inG = new Set(G.map(key)),
@@ -31474,10 +31473,9 @@ function fairSpots(g, G, items, colour, K) {
   for (const T of rotationGroups(g, K, Infinity, null, true))
     if (T.every((M) => inG.has(key(M))))
       for (let i = 0; i < items.length; i++) {
-        const orbit = T.map((M) => at(matTimesPoint(M, items[i]))),
-          across = (j) => orbit.some((m) => dot3(items[m], items[j]) < -1 + 1e-9);
+        const orbit = T.map((M) => at(matTimesPoint(M, items[i])));
         if (orbit.every((j) => j >= 0 && colour[j] >= 0) && new Set(orbit.map((j) => colour[j])).size === K)
-          if (!orbit.some(across) && (!best || seen(orbit) > seen(best) + 1e-9)) best = orbit;
+          if (!best || seen(orbit) > seen(best) + 1e-9) best = orbit;
       }
   if (!best) return null;
   const spots = [];
@@ -33791,7 +33789,6 @@ function middleCells(i = 0, K = 1) {
     const spot = K > 1 ? patchSpots(VARIANTS[walk.variant].surface, K)?.[i] : null;
     return centreCells(spot ?? frontSpot());
   }
-  if (g.holed && K === 1) return centreCells(frontOf(g, solidCorners(g))); // (a solid with holes, the Sponge: its face's frame finds none of its cells; its corner in front, whole)
   const F = patternFrame(i, K);
   if (!F) return []; // (no place: no middle, see patternPlace)
   const c = F.centre,

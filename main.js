@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1324';
+const VERSION = '0.5.1325';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32110,10 +32110,13 @@ const frontOf = (g, P) => {
   const front = cellCosines(g)(0);
   return P.reduce((a, p) => (front(p) > front(a) + 1e-9 ? p : a));
 };
-// the solids whose patterns lie on a corner, laid as on a surface with no frame (see patternOnCell), not in a
-// face's: the dodecahedron's triangles (6 round each corner, as on the plane; 5 round each pentagon's middle) and its
-// hexagons (3 round each corner; a pentagon at each face's middle)
-const CORNER_PATTERNS = ['dodeca', 'dodecaHex'];
+// whether the solid shown lays its patterns on its corners, as on a surface with no frame (see patternOnCell), not in its
+// faces: its corners the plane's grid, none of its faces' middles (see regularSpots: the dodecahedron's triangles, hexagons
+// and kites, a pentagon's 5 round its middle)
+const onCorners = () => {
+  const spots = regularSpots();
+  return !!spots && spots.corners.some((c) => c.ok) && !spots.faces.some((f) => f.ok);
+};
 function framelessSpot(g, i, K) {
   if (g.projective && K === 1) {
     return frontOf(g, solidFaceCentres(g, solidCorners(g))); // (its faces' middles: the plane's grid round each, never its corners)
@@ -32692,7 +32695,7 @@ const CUBE_FACES = [1, 2, 3, 4, 6]; // the cube: its colours on faces
 const TRI_FACES = { tetra: () => ({}), octa: () => ({}), icosa: () => ({ 8: CORNERS8 }) };
 for (const k of ['tetra', 'octa', 'icosa']) TRI_FACES[`${k}Kite`] = () => TRI_FACES[k]();
 // the stella and the dodecahedron: the cube's corners, each colour its own (the stella's tips, its pattern in the one of a
-// tip's 3 triangles most facing it; the dodecahedron's, its pattern on it, see CORNER_PATTERNS), and the dodecahedron's 5
+// tip's 3 triangles most facing it; the dodecahedron's, its pattern on it, see onCorners), and the dodecahedron's 5
 // colours its first pentagon's corners, in turn (alike by a fifth of a turn: its 20 corners in no 5 parts alike)
 TRI_FACES.stella = () => ({ 2: [CORNERS8[0], CORNERS8[7]], 4: TETRA_CORNERS, 8: CORNERS8 });
 TRI_FACES.dodeca = () => ({
@@ -32700,7 +32703,7 @@ TRI_FACES.dodeca = () => ({
   5: POLYHEDRA.dodeca.faces.slice(0, 5).map(([, i]) => POLYHEDRA.dodeca.P[i]),
 });
 for (const k of ['dodeca', 'stella']) TRI_FACES[`${k}Kite`] = () => TRI_FACES[k]();
-TRI_FACES.dodecaHex = TRI_FACES.dodeca; // (its hexagons round the same corners, a pentagon at each face's middle: see CORNER_PATTERNS)
+TRI_FACES.dodecaHex = TRI_FACES.dodeca; // (its hexagons round the same corners, a pentagon at each face's middle: see onCorners)
 // colour i's face for its pattern, as a direction (null: none for this count)
 const triFace = (surface, K, i) =>
   colouring(surface, K)?.faces ? patchSpots(surface, K)[i] : (TRI_FACES[surface]?.()[K]?.[i] ?? null);
@@ -33318,9 +33321,7 @@ function patternAt(i, K, cells, partial = false, to = null, round = !partial, F 
     ms = cells.map(([x, y]) => cellMiddle(kind, x, y)),
     mid = [0, 1].map((d) => (Math.min(...ms.map((m) => m[d])) + Math.max(...ms.map((m) => m[d]))) / 2); // (its cells' box's)
   const surface = VARIANTS[walk.variant].surface,
-    corner =
-      CORNER_PATTERNS.includes(surface) &&
-      (K === 1 ? frontOf(walk.surface, solidCorners(walk.surface)) : triFace(surface, K, i)); // (its colour's corner: in front, else its own, see TRI_FACES)
+    corner = onCorners() && (K === 1 ? frontOf(walk.surface, solidCorners(walk.surface)) : triFace(surface, K, i)); // (its colour's corner: in front, else its own, see TRI_FACES)
   if (frameless(walk.surface) || corner) {
     const centre = corner ? centreCells(corner)[0] : partMiddle(i, K),
       at = patternOnCell(null, cells, centre, mid); // (no frame: its box's middle on its part's middle cell, by that cell's own heading, see headingHere)

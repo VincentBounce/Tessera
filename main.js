@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1300';
+const VERSION = '0.5.1301';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -36599,7 +36599,7 @@ const SHINES = [
     'Panel',
     "Each tile painted a ceiling's LED panel, lit evenly to its edges, its light spilling round it; in Solo on a light page in a grey ceiling, its light falling on the tiles round it",
   ],
-  ['Tessera', 'Each tile painted a piece of mosaic: rounded down to its edges'],
+  ['Tessera', 'Each tile painted a piece of mosaic: rounded down to its edges, its colours bright and vivid'],
   ['Glow', 'A line on the edges glowing round it, its tiles plain'],
   ...TRIED.shines,
 ];
@@ -37679,6 +37679,8 @@ const SHINE_LIGHT = {
   shineSky: 0.2, // (and the sky's lamp on it, its share)
   tesseraBevel: 0.35, // (Tessera: a tile's rounding, its share of the way from its edge to its middle)
   tesseraSlope: 1.6, // (its rounding's slope at its edge)
+  tesseraInk: 1.3, // (its colour this many times as bright)
+  tesseraVivid: 1.4, // (its saturation: 1 as it is, higher more vivid)
   ledEdge: 0.15, // (LED: its light at its edge)
   ledMiddle: 1.1, // (and added in its middle)
   panelLight: 0.85, // (Panel: its light, even)
@@ -37732,7 +37734,14 @@ const LAMPS = {
     ceiling: (L) => L.panelCeiling,
     halo: (L) => ({ share: L.panelHalo, steps: L.panelCast ? [1, 2, 4] : [1, 2], cast: L.panelCast }),
   },
-  Tessera: { mosaic: (L) => ({ slope: L.tesseraSlope, bevel: Math.max(L.tesseraBevel, 0.01) }) },
+  Tessera: {
+    mosaic: (L) => ({
+      slope: L.tesseraSlope,
+      bevel: Math.max(L.tesseraBevel, 0.01),
+      ink: L.tesseraInk,
+      vivid: L.tesseraVivid,
+    }),
+  },
   ...TRIED.lamps,
 };
 // what every lamp reads besides its own: a lit tile's own colour, dimmed, and the sky's lamp on it (its light not flat); a
@@ -37933,7 +37942,7 @@ ${lampBranches(L, 'mosaic', () => 'return seen(lit, i.pos.z, n, i.p, lifeLeft(i.
 // viewer's side), side its way to its nearest edge along it, share the lamp's (its shadows'): a mosaic's piece (see
 // mosaicLit); the others a dim tile, its own light, never in the lamp's shadow
 fn cellLit(c: vec4f, w: f32, n: vec3f, side: vec3f, share: f32) -> vec3f {
-${lampBranches(L, 'mosaic', (m) => `return mosaicLit(c.rgb, w, n, side, share, ${m.slope}, ${m.bevel}, ${m.ink ?? 1}, ${m.vivid ?? 1});`)}
+${lampBranches(L, 'mosaic', (m) => `return mosaicLit(c.rgb, w, n, side, share, ${m.slope}, ${m.bevel}, ${m.ink}, ${m.vivid});`)}
   var gloss = vec3f(0.0);  // (the sky glinting on it, its mode's: see LAMPS)
 ${lampBranches(L, 'gloss', (grey) => `gloss = faceLight(vec3f(${grey}), n) * share;`)}
   return liveColour(c) * (${litTile(L).body} + ${litTile(L).sky} * max(0.0, dot(n, u.L)) * share) + lampLight(c, w, n) + gloss;

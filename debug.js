@@ -265,7 +265,7 @@ const SHINES_TRIED = [
     'Lantern',
     'Each tile a pane of stained glass lit from the solid inside: brightest facing you, dimmer aslant, its lead dark',
   ],
-  ['Tessera+', "Tessera's pieces of mosaic, their colours brighter and more vivid"],
+  ['Tessera-', "Tessera's pieces of mosaic, their colours as painted"],
 ];
 Object.assign(DEBUG_TIPS, Object.fromEntries(SHINES_TRIED)); // (their tiles' tooltips)
 const SHINE_TRIED_LIGHT = {
@@ -294,8 +294,6 @@ const SHINE_TRIED_LIGHT = {
   lanternFace: 1, // (and added facing the viewer, the light straight through it)
   lanternPower: 1.5, // (how fast it dims aslant: higher, a brighter middle)
   lanternLead: 0.08, // (its dark lead, its share of the way from its edge to its middle)
-  tesseraPlusInk: 1.3, // (Tessera+: its colour this many times as bright; its rounding Tessera's)
-  tesseraPlusVivid: 1.4, // (its saturation: 1 as it is, higher more vivid)
   tubeHalo: 1.6,
   ledPlusHalo: 0.8,
   debugHalo: 1.6,
@@ -327,13 +325,8 @@ const LAMPS_TRIED = {
       `return col * (${L.lanternBase} + ${L.lanternFace} * pow(max(dot(n, u.V), 0.0), ${Math.max(L.lanternPower, 0.1)})) * smoothstep(0.0, ${Math.max(L.lanternLead, 1e-4)}, w);`,
     halo: (L) => ({ share: L.lanternHalo, steps: [1, 2] }),
   },
-  'Tessera+': {
-    mosaic: (L) => ({
-      slope: L.tesseraSlope,
-      bevel: Math.max(L.tesseraBevel, 0.01),
-      ink: L.tesseraPlusInk,
-      vivid: L.tesseraPlusVivid,
-    }),
+  'Tessera-': {
+    mosaic: (L) => ({ slope: L.tesseraSlope, bevel: Math.max(L.tesseraBevel, 0.01), ink: 1, vivid: 1 }), // (Tessera's rounding, its colours as painted)
   },
   Debug: {
     // (every number of a lamp: its middle, a white core, a frame, weaker aslant; its light debugColour's, if any; debugMiddle

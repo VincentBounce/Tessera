@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1328';
+const VERSION = '0.5.1329';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -27600,7 +27600,7 @@ function lifeLook(L, lifted = false) {
   const byAge = typedOf(Uint32Array, 65, (a) => grad[31 - level(a + 1, 65)]); // the rainbow backwards: warm newborns, cold old cells
   const byActivity =
     colour === 'digit'
-      ? typedOf(Uint32Array, Math.min(maxAct, 65535) + 1, (v) => (v ? grad[level(v + 1, maxAct + 1)] : 0))
+      ? typedOf(Uint32Array, Math.min(maxAct, 65535) + 1, (v) => grad[level(v + 1, maxAct + 1)]) // (0, never read: a cell never changed shows its ground, see lifeLook's shader)
       : null;
   const byDying = typedOf(Uint32Array, L.C, (st) =>
     st < 2
@@ -37509,7 +37509,7 @@ fn S(f: i32, t: i32) -> u32 { return shownCells[u32(f * p.total + t)]; }
   if (I(p.oStart, t) == I(p.oStart, t + 1)) { outCol[t] = u32(p.wall); return; }
   var st = i32(S(0, t));
   if (p.neg == 1 && I(p.oIn, t) > 0) { st = 1 - st; }
-  if (p.by == 2) { outCol[t] = look[4096u + min(S(2, t), 65535u)]; return; }
+  if (p.by == 2 && S(2, t) > 0u) { outCol[t] = look[4096u + min(S(2, t), 65535u)]; return; }  // (Heatmap: a cell never changed, its ground)
   if (live(st)) { if (p.by == 1) { outCol[t] = look[512u + min(S(1, t), 64u)]; } else { outCol[t] = look[st]; } return; }
   if (st > 0) { outCol[t] = look[256 + st]; return; }
   let died = bitcast<i32>(S(3, t));

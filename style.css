@@ -139,8 +139,10 @@ header.stage-box {
   align-items: center;
   gap: var(--long-gap);
 }
-.header-end .max-steps {
+.header-end .stepper {
   margin: 0;
+} /* (the length asked, the surprises) */
+.header-end .max-steps {
   width: 176px;
   flex: none;
   border-radius: 8px;
@@ -668,8 +670,7 @@ h3 {
 /* the two fields and the − / + buttons: one height, whatever the font (monospace while editing) */
 #formula,
 .field input,
-.stepper button,
-#surpriseMe {
+.stepper button {
   height: var(--button-height);
 }
 /* ↵ at the end of a field being edited: clicking it leaves the field, which computes */
@@ -762,11 +763,10 @@ h3 {
 .field textarea:focus {
   text-align: center;
 } /* (Text's lines centred, as drawn: after the fields' left) */
-.stepper button,
-#surpriseMe {
+.stepper button {
   width: 36px;
   padding: 5px 0;
-} /* (Surprise me!'s 🎁 as − and +, as high: see the fields' height) */
+}
 button.wide {
   width: 100%;
   margin-bottom: var(--long-gap);

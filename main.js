@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1316';
+const VERSION = '0.5.1317';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -5851,6 +5851,7 @@ const LINK_DEFAULTS = {
   explorePalette: () => linkWord(EXPLORE_PALETTES[0][0]),
   exploreColours: 0,
   exploreFrom: 0,
+  exploreGrid: (s) => exploreGridOf(s.exploreRule ?? linkDefault(s, 'exploreRule')),
   playRule: (s) => (VARIANTS[setupVariant(s)]?.net ? firstWalkRule(VARIANTS[setupVariant(s)]) : undefined), // (a walk's: its first)
 };
 
@@ -6157,8 +6158,8 @@ const DISPLAY_BY_TAB = {
   ], // (Glass, Cut: the surfaces' tiles only, see gpuFrame, cutOn)
   '2D spirals': ['heatmap', 'fill', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'tiles', 'ocean'], // the 2D walks' menu, some of it greyed out
   Elementary: ['colours', 'mono', 'domain', 'entropy', 'gridFinish'], // (its cells never change once made: no Heatmap, no Trail; Domains its own)
-  'Explore on the plane': ['gridFinish'],
-  'Explore on surfaces': ['shape', 'gridFinish', ...VIEW_3D, 'shine', 'cut'], // (its view's only: its colours its own, see renderExplore; no Glass: its tiles all painted, none seen through, see seen)
+  'Explore on the plane': [],
+  'Explore on surfaces': ['shape', ...VIEW_3D, 'shine', 'cut'], // (its view's only: its colours and its lines its own, see renderExplore; no Glass: its tiles all painted, none seen through, see seen)
 };
 // The Display settings' defaults, one table: each its control (a box's id, or a function setting it; none: read where it is
 // used), its scope (the parts of the setup shown whose change brings its default back, see SCOPE_PARTS; none: the page's
@@ -6242,14 +6243,13 @@ const DISPLAY_DEFAULTS = {
   // on its edges or its cells, net)
   gridFinish: [
     'gridFinish',
-    ['tab', 'exploreRule'],
+    ['tab'],
     (variant, w) => {
       if (['Life', 'Walk', 'Ant', 'Rewind'].includes(NAV[w][0]))
         return GRID_LINES.length + TILES_PALETTES.light.indexOf('Mist');
-      if (variant.explore) return ['kind', 'distance', 'hemispheres', 'lunes'].includes(exploreLook.rule) ? 3 : 0;
       return NAV[w][1].startsWith('2D') || NAV[w][1] === '3D' ? 1 : 2; // (11% in 2D and in a lattice, 20% on a solid)
     },
-  ], // (Life, Walk, Ant and Rewind: Tiles' Mist, Slate in the dark; else its lines Faint in 2D, Medium in 3D; Explore's colours alone, no seams drawn over them, but its kinds of tile's, distances', hemispheres' and lunes', Strong: see GRID_LINES)
+  ], // (Life, Walk, Ant and Rewind: Tiles' Mist, Slate in the dark; else its lines Faint in 2D, Medium in 3D: see GRID_LINES; Explore's its own, see exploreLook.grid)
   trail: ['lifeTrail', ['tab', 'theme'], (variant, w) => NAV[w][0] === 'Life' && themeName() === 'light'], // (Life's Trail: on a light page, in Solo and in teams, its colour the one that died, see lifeBook; off in the dark)
   ocean: ['ocean', ['tab', 'battle'], (variant, w) => battleAt(w) && NAV[w][0] === 'Walk'], // (on in a walk's battle on a surface; picked, kept till the battle starts or ends)
   cut: [null, [], 0],
@@ -6271,7 +6271,6 @@ const SCOPE_PARTS = {
   net: (w) => NAV[w]?.[4] ?? '',
   theme: () => themeName(),
   battle: (w) => battleAt(w),
-  exploreRule: () => exploreLook.rule,
 };
 // each setting whose scope changed since it was last set: its default again (a box set, checked or valued; a function
 // called); the others as picked
@@ -11654,7 +11653,7 @@ function compute() {
       },
     );
   if (variant.explore && exploreRuleWhyNot(exploreLook.rule, tabVariant())) {
-    exploreLook.rule = linkDefault(getSetup(), 'exploreRule'); // (a colouring greyed on the grid clicked: the default, as a link's, see setupFrom)
+    setExploreRule(linkDefault(getSetup(), 'exploreRule')); // (a colouring greyed on the grid clicked: the default, as a link's, see setupFrom)
     syncDefaults();
   }
   $('planeRow').hidden = !variant.plane || !!variant.elementary; // Life on the plane: its grid (Elementary's: none, see elementaryRows)
@@ -23552,7 +23551,11 @@ const EXPLORE_PALETTES = [
   ['Ocean', ['#3283E4', '#2D80E2', '#2A7DE1', '#2678DB'], "Earth's sea blues, barely apart"],
   ['Deep ocean', ['#2569BF', '#2266BB', '#1F63B8', '#1C5FB2'], "Earth's sea blues in the dark, barely apart"],
 ]; // (name, colours, words)
-const exploreLook = { rule: 'tiles', palette: 0, colours: LINK_DEFAULTS.exploreColours, isolated: 0, from: 0 }, // (colours: so many of its rule's, 0 all of them, see exploreLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link)
+// Explore's lines: black over its colours, their opacity in % (Grid, under its palettes): 20 over the colourings whose
+// cells read by their outlines (its kinds of tile, distances, hemispheres, lunes), none else
+const EXPLORE_GRIDS = Array.from({ length: 11 }, (_, k) => 10 * k);
+const exploreGridOf = (rule) => (['kind', 'distance', 'hemispheres', 'lunes'].includes(rule) ? 20 : 0);
+const exploreLook = { rule: 'tiles', palette: 0, colours: LINK_DEFAULTS.exploreColours, isolated: 0, from: 0, grid: 0 }, // (colours: so many of its rule's, 0 all of them, see exploreLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link; grid: its lines' opacity in %, black)
   explorePalette = () => EXPLORE_PALETTES[exploreLook.palette][1];
 // a graph's colouring, no two neighbours alike (eachNeighbour(a, put): each of node a's), DSatur's (Brélaz 1979): the node
 // most bound first (the most colours among its neighbours), its first colour free (1, 2…); its order and its colours. As
@@ -23868,10 +23871,15 @@ const exploreRuleWhyNot = (key, w) =>
       : ['hemispheres', 'lunes'].includes(key) && !inLunes(surfaceOf(VARIANTS[w]))
         ? 'On a rosette sphere or a globe only.'
         : '';
+// a colouring picked: its lines at its default (see exploreGridOf)
+function setExploreRule(rule) {
+  exploreLook.rule = rule;
+  exploreLook.grid = exploreGridOf(rule);
+}
 function renderExplore() {
   const pick = (key, value) => () => {
-    exploreLook[key] = value;
-    if (key === 'rule') syncDefaults(); // (its grid: see DISPLAY_DEFAULTS)
+    if (key === 'rule') setExploreRule(value);
+    else exploreLook[key] = value;
     compute();
   };
   // (its colours under its cards, Max: a notched slider always there, 1 to its rule's most on the grid shown, its last all of
@@ -23972,6 +23980,21 @@ function renderExplore() {
       ),
     ),
   ); // (one choice among them: a tile group, as the hunt's zones)
+  sizeGauge(
+    $('exploreGridGauge'),
+    EXPLORE_GRIDS,
+    exploreLook.grid,
+    (k) => {
+      exploreLook.grid = EXPLORE_GRIDS[k];
+      needsFull = true;
+    },
+    (k) => {
+      exploreLook.grid = EXPLORE_GRIDS[k];
+      needsFull = true;
+      syncLink();
+    },
+    EXPLORE_GRIDS.indexOf(exploreGridOf(exploreLook.rule)),
+  ); // (its lines' opacity, seen as it is dragged)
 }
 // A Life's game (walk.life) by its rule, on its grid's cells (grid: its neighbours, rings, seed, blocks…), n of them: its
 // cells' arrays made (the graphics card's copies too), its seed counted; and the walk's fields every Life has, the others
@@ -27044,7 +27067,7 @@ function planeWalls(kind, W) {
 // outlines, see gpuPlane)
 // the 2D grid's lines (the walks', the spirals', Elementary's), as every grid's: the theme's edge colour at Grid's opacity
 // (see gridLineAlpha)
-const gridColour = () => `rgba(${EDGE_RGB.join(', ')}, ${gridLineAlpha()})`;
+const gridColour = () => `rgba(${gridRgb().join(', ')}, ${gridLineAlpha()})`;
 function drawPlaneGrid() {
   layers.grid.clearRect(0, 0, canvasWidth, canvasHeight);
   paintSky();
@@ -34014,7 +34037,8 @@ function getSetup() {
   if (variant.explore) s.exploreRule = exploreLook.rule;
   if (variant.explore) s.explorePalette = linkWord(EXPLORE_PALETTES[exploreLook.palette][0]); // (by its name: abyss)
   if (variant.explore) s.exploreColours = exploreLook.colours;
-  if (variant.explore) s.exploreFrom = exploreLook.from; // (Distance's From: 0 its faces' centres, 1 its corners)
+  if (variant.explore) s.exploreFrom = exploreLook.from;
+  if (variant.explore) s.exploreGrid = exploreLook.grid; // (its lines' opacity, in %) // (Distance's From: 0 its faces' centres, 1 its corners)
   s.displayTheme = themeName();
   for (const [field, key] of LINK_DISPLAY) {
     const box = $(DISPLAY_DEFAULTS[key][0]);
@@ -34073,6 +34097,7 @@ function applySetup(s) {
   exploreLook.rule = readSetting(s, 'exploreRule', (r) => EXPLORE_RULES.some(([key]) => key === r));
   exploreLook.colours = Number(readSetting(s, 'exploreColours', (c) => Number.isInteger(Number(c)) && Number(c) >= 0));
   exploreLook.from = Number(readSetting(s, 'exploreFrom', (f) => ['0', '1'].includes(String(f))));
+  exploreLook.grid = Number(readSetting(s, 'exploreGrid', (g) => EXPLORE_GRIDS.includes(Number(g))));
   exploreLook.palette = Math.max(
     0,
     EXPLORE_PALETTES.findIndex(([name]) => linkWord(name) === readSetting(s, 'explorePalette')),
@@ -36357,20 +36382,16 @@ const GRID_LINES = [
   ['Off', 'No lines', 0],
   ['Faint', 'The lines faint, as before v0.5.92', 0.55],
   ['Medium', 'The lines as the theme draws them', 1],
-  ['Strong', "The lines marked four times as much: they show over strong colours (Explore's)", 4],
+  ['Strong', 'The lines marked four times as much: they show over strong colours', 4],
 ];
-// (past the lines a ground: Tiles', no lines; Distance's on the rosettes' tilings, 2D discs and the Rosettes balls, Faint
-// ones, its rings' cells alike side by side; a thumbnail's frame: none)
+// (past the lines a ground: Tiles', no lines; Explore's lines its own, black, see exploreLook.grid; a thumbnail's frame: none)
 const gridLineAlpha = () =>
     thumbnailWanted
       ? 0
-      : EDGE_ALPHA *
-        (GRID_LINES[Number($('gridFinish').value)]?.[2] ??
-          (walk.variant &&
-          (NAV[walk.variant][1] === '2D discs' || NAV[walk.variant][2] === 'Rosettes') &&
-          exploreRuleOf(walk.variant) === 'distance'
-            ? GRID_LINES[1][2]
-            : 0)),
+      : VARIANTS[walk.variant]?.explore
+        ? exploreLook.grid / 100
+        : EDGE_ALPHA * (GRID_LINES[Number($('gridFinish').value)]?.[2] ?? 0),
+  gridRgb = () => (VARIANTS[walk.variant]?.explore ? [0, 0, 0] : EDGE_RGB), // (Explore's black over its colours, the theme's else)
   gridLinesShown = () => gridLineAlpha() > 0;
 function edgeAlpha(sh) {
   if (!FADE_EDGES) return gridLineAlpha();
@@ -39031,7 +39052,7 @@ function gpuSurface(paint, path) {
           glass: pass,
           cut,
           edge: edgeAlpha(sh),
-          edgeRgb: EDGE_RGB.map((c) => c / 255),
+          edgeRgb: gridRgb().map((c) => c / 255),
           bias: edgeBias,
           both: both ? 1 : 0,
         }),
@@ -39907,7 +39928,7 @@ function gpuPlane(paint) {
     rp.setBindGroup(0, gpuGroup(), [
       gpuView(D.words, 1, 1, {
         ...turn,
-        plain: [...EDGE_RGB.map((c) => (c / 255) * gridLineAlpha()), gridLineAlpha()],
+        plain: [...gridRgb().map((c) => (c / 255) * gridLineAlpha()), gridLineAlpha()],
       }),
     ]);
     rp.setVertexBuffer(0, D.planeEdges);
@@ -43192,7 +43213,7 @@ syncDefaults(); // (the page's first settings, DISPLAY_DEFAULTS': its boxes none
 $('variant').addEventListener('change', () => {
   syncDefaults();
   $('startNo').value = 1;
-  if (VARIANTS[tabVariant()].explore) exploreLook.rule = linkDefault(getSetup(), 'exploreRule'); // (a grid picked: the shape's colouring, as its link's default)
+  if (VARIANTS[tabVariant()].explore) setExploreRule(linkDefault(getSetup(), 'exploreRule')); // (a grid picked: the shape's colouring, as its link's default)
   compute();
 });
 // a pane's scroll thumb, drawn in the view's gap beside it (Chrome's own takes its width from the pane, its cards then

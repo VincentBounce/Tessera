@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1312';
+const VERSION = '0.5.1313';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -31562,9 +31562,8 @@ const solidPointsOn = (g, P) =>
 // 270°; the dodecahedron's triangles: 5 round a face's middle, 300°; its hexagons': a pentagon there, no heading), 1 each; null
 // off a solid, or for a tiling that never repeats (no headings: see byHeading). Kept by its mesh
 function regularTiles() {
-  const g = walk.surface,
-    kind = patternKind();
-  if (!onSolid(VARIANTS[walk.variant].surface) || !byHeading(kind)) return null;
+  const g = walk.surface;
+  if (!onSolid(VARIANTS[walk.variant].surface) || !byHeading(patternKind())) return null;
   if (g.regularTiles) return g.regularTiles;
   const k = g.sides,
     turn = new Float64Array(g.verts.length / 3),
@@ -31573,7 +31572,7 @@ function regularTiles() {
     const h = headingHere(t);
     if (!h) continue;
     headed[t] = 1;
-    const P = planeCorners(kind, ...h.cell),
+    const P = planeCorners(faceKind(g.cellFaces?.[t]), ...h.cell), // (its own face's grid: a square's or a triangle's)
       m = P.length;
     P.forEach((c, p) => {
       const u = unit(sub(P[mod(p - 1, m)], c)),
@@ -32675,21 +32674,24 @@ const patternsOn = () => {
     (frameless(walk.surface) && repeats()) || // (a globe, Boy's surface: laid from a tile's heading, see headingHere)
     (!!walk.surface?.torus && repeats()) || // (a sheet)
     (['cube', 'pits', 'bumps'].includes(m.surface.replace(/Tetrakis$/, '')) && CUBE_FACES.includes(K)) ||
-    (HULL_GRIDS.includes(m.surface) && (K === 1 || ['square', 'tri'].includes(hullColours(m.surface, K)?.kind))) || // (its grid, a cut's too; a pinwheel's faces its solid's, its cells no grid)
+    (HULL_GRIDS.includes(m.surface) && (K === 1 || !!hullColours(m.surface, K))) || // (its grid, a cut's too, each colour its face's: see patternKind; a pinwheel's faces its solid's, its cells no grid)
     (!!walk.surface?.hexagons && !m.plane) ||
     (!!TRI_FACES[m.surface] && (K === 1 || !!triFace(m.surface, K, 0)))
   );
 };
 // the grid the patterns are of: the plane's, else the cells' (the cube's squares, the sheets', the solids' triangles)
 const cellKind = (g) => g.cells; // (a mesh's cells' kind, its surface's tab's, see surfaceCells)
-const patternKind = () => {
+const patternKind = (i = 0) => {
   const h = hullColours(VARIANTS[walk.variant].surface, walk.life && lifeParts()),
     held = hullFaced() && drawing && DRAW_BY_ID.get(brush.id)?.[1]; // (Draw's pattern in hand on a solid of squares and triangles: its own)
-  return (
-    cellsPlane()?.kind ??
-    (held || (h && h.groups[0][0] >= h.squares && !walk.surface.tiling ? 'tri' : cellKind(walk.surface)))
-  );
-}; // (a hull solid's: its first colour's face's, a square or a triangle; Draw's brush's there)
+  return cellsPlane()?.kind ?? (held || faceKind(h?.groups[i][0]));
+}; // (a hull solid's: colour i's face's, a square or a triangle, the first's by default; Draw's brush's there)
+// the grid of the solid shown's face f: its cells' (see cellKind), but a solid of squares and triangles' triangles, its faces
+// after its squares (see squareFaces; a tiling's cut of it, its tiling's)
+const faceKind = (f) => {
+  const g = walk.surface;
+  return f >= ((g.uncut ?? g).squareFaces?.length ?? Infinity) && !g.tiling ? 'tri' : cellKind(g);
+};
 // a solid of squares and triangles shown, its faces both (an irregular polyhedron's, not a cut's tiling): Draw's brushes of both
 const hullFaced = () =>
   !!walk.surface && !walk.surface.tiling && !walk.surface.uncut && squaresAmongTriangles(walk.surface); // (a cut's: uncut, see HULL_CUTS; the rhombic solids' faces all of 4: squares only)
@@ -32920,7 +32922,7 @@ function patternFrame(i, K, place = patternPlace(i, K)) {
   if (!place) return null;
   if (K === 1 && walk.life?.margolus && walk.surface?.torus) return patternFrame(1, 3, place); // (a reversible sheet's one colour: Trio's second, see huntParts)
   const g = walk.surface,
-    kind = patternKind(),
+    kind = patternKind(i), // (colour i's face's grid, see patternKind)
     holding = (F) => ({
       ...F,
       cellOf: (q) => {
@@ -33271,7 +33273,7 @@ const latticeNear = (kind, e) => {
 function patternAt(i, K, cells, partial = false, to = null, round = !partial, F = patternFrame(i, K)) {
   // round: round a torus (else cut off at its edges: an icon)
   if (!cells.length) return []; // (an icon with no cell at that size)
-  const kind = patternKind(),
+  const kind = patternKind(i), // (its face's grid: see laidChoices)
     ms = cells.map(([x, y]) => cellMiddle(kind, x, y)),
     mid = [0, 1].map((d) => (Math.min(...ms.map((m) => m[d])) + Math.max(...ms.map((m) => m[d]))) / 2); // (its cells' box's)
   if (frameless(walk.surface)) {
@@ -33586,66 +33588,75 @@ function laidChoices(any = false) {
   const L = walk.life,
     g = walk.surface,
     K = lifeParts(),
-    kind = patternKind(),
     rule = L.ruleText,
     [cols, rows] = teamGrid(K);
   if (!patternsOn()) return Array.from({ length: K }, () => []); // (no grid to lay them on: a solid in Pinwheel)
   const mine = !ruleCard(rule, tabVariant());
-  if (onDisc()) return centredChoices(kind, K, rule, mine, any);
+  if (onDisc()) return centredChoices(patternKind(), K, rule, mine, any);
   // a pattern's span and a part's room, each its short and long sides in its grid's lattice cells (a solid's face, a square:
   // its side both; none, 0): a pattern tried only where it fits, by construction, never searched for nowhere (at its spot:
-  // its long side within the room's short side less a cell round it)
-  const R = RECTS[kind],
-    cellsAcross = R ? Math.min(...R.basis.map((v) => Math.hypot(...v))) / Math.hypot(...latticeStep(R.base)) : 1,
-    pk = R ? R.base : kind,
-    pper = gridCells(pk);
-  const span = (rle, t, f) => {
-    const cs = orientPattern(pk, rle, t, f);
-    return [Math.max(...cs.map((c) => Math.floor(c[0] / pper))) + 1, Math.max(...cs.map((c) => c[1])) + 1].sort(
-      (x, y) => x - y,
-    );
-  };
-  const sides = walk.plane
-    ? [(planeColumns(kind, walk.plane.W) / cols) * cellsAcross, (walk.plane.W / rows) * cellsAcross]
-    : g.mobius
-      ? [(2 * g.L) / K, g.nv] // (a Möbius strip: a stretch of its loop)
-      : g.torus
-        ? [g.nu / torusBlocks(K)[0], g.nv / torusBlocks(K)[1]]
-        : g.squareFaces || g.triFaces || g.hexagons || g.kite || (g.sides === 3 && !g.uncut)
-          ? Array(2).fill(g.sides === 3 || g.kite ? g.size / 2 : g.size)
-          : frameless(g)
-            ? [Infinity, Infinity] // (no face to fit: every shape tried, kept where laid whole, see patternAt, keepsShape)
-            : Array(2).fill(cubeRoom(g)); // (the others the cube's frame's, see cellPlace: none, 0)
-  const short = Math.min(...sides),
-    fits = ([, b]) => b <= short - 2;
-  const shapes = [],
-    seen = new Set();
-  for (const p of rulePatterns(kind)) {
-    for (let t = 0; t < gridTurns(kind); t++)
-      for (const f of [false, true]) {
-        const cells = orientPattern(kind, p[4], t, f),
-          k = cells
-            .map((c) => c.join(','))
-            .sort()
-            .join(' ');
-        if (fits(span(p[4], t, f)) && !seen.has(k)) {
-          seen.add(k);
-          shapes.push(Object.assign(cells, { name: p[3], pattern: p }));
+  // its long side within the room's short side less a cell round it); the shapes of a grid's kind, each turn and side
+  const shapesOf = (kind) => {
+    const R = RECTS[kind],
+      cellsAcross = R ? Math.min(...R.basis.map((v) => Math.hypot(...v))) / Math.hypot(...latticeStep(R.base)) : 1,
+      pk = R ? R.base : kind,
+      pper = gridCells(pk);
+    const span = (rle, t, f) => {
+      const cs = orientPattern(pk, rle, t, f);
+      return [Math.max(...cs.map((c) => Math.floor(c[0] / pper))) + 1, Math.max(...cs.map((c) => c[1])) + 1].sort(
+        (x, y) => x - y,
+      );
+    };
+    const sides = walk.plane
+      ? [(planeColumns(kind, walk.plane.W) / cols) * cellsAcross, (walk.plane.W / rows) * cellsAcross]
+      : g.mobius
+        ? [(2 * g.L) / K, g.nv] // (a Möbius strip: a stretch of its loop)
+        : g.torus
+          ? [g.nu / torusBlocks(K)[0], g.nv / torusBlocks(K)[1]]
+          : g.squareFaces || g.triFaces || g.hexagons || g.kite || (g.sides === 3 && !g.uncut)
+            ? Array(2).fill(g.sides === 3 || g.kite ? g.size / 2 : g.size)
+            : frameless(g)
+              ? [Infinity, Infinity] // (no face to fit: every shape tried, kept where laid whole, see patternAt, keepsShape)
+              : Array(2).fill(cubeRoom(g)); // (the others the cube's frame's, see cellPlace: none, 0)
+    const short = Math.min(...sides),
+      fits = ([, b]) => b <= short - 2;
+    const shapes = [],
+      seen = new Set();
+    for (const p of rulePatterns(kind)) {
+      for (let t = 0; t < gridTurns(kind); t++)
+        for (const f of [false, true]) {
+          const cells = orientPattern(kind, p[4], t, f),
+            k = cells
+              .map((c) => c.join(','))
+              .sort()
+              .join(' ');
+          if (fits(span(p[4], t, f)) && !seen.has(k)) {
+            seen.add(k);
+            shapes.push(Object.assign(cells, { name: p[3], pattern: p }));
+          }
         }
-      }
+    }
+    return shapes;
+  };
+  // each colour its face's grid (a solid of squares and triangles: its squares' patterns or its triangles', see patternKind);
+  // a shape kept where it lays whole for every colour of its grid, at its spot (a sheet's: see patternAt), each colour's
+  // frame made once; any: the first one only
+  const kinds = Array.from({ length: K }, (_, i) => patternKind(i)),
+    frames = Array.from({ length: K }, (_, i) => patternFrame(i, K)),
+    laid = new Map();
+  for (const kind of new Set(kinds)) {
+    laid.set(kind, []);
+    for (const cells of shapesOf(kind)) {
+      const per = kinds.map((k, i) => (k === kind ? patternAt(i, K, cells, false, null, true, frames[i]) : null));
+      if (!per.every((cs) => !cs || cs.length)) continue;
+      laid.get(kind).push(Object.assign(per, { name: cells.name, pattern: cells.pattern }));
+      if (any) break;
+    }
   }
-  // a shape kept where it lays whole for every colour, at its spot (a sheet's: see patternAt), each colour's frame made
-  // once; any: the first one only
-  const frames = Array.from({ length: K }, (_, i) => patternFrame(i, K)),
-    laid = [];
-  for (const cells of shapes) {
-    const per = frames.map((F, i) => patternAt(i, K, cells, false, null, true, F));
-    if (!per.every((cs) => cs.length)) continue;
-    laid.push(Object.assign(per, { name: cells.name, pattern: cells.pattern }));
-    if (any) break;
-  }
-  return Array.from({ length: K }, (_, i) =>
-    laid.map((per) => patternNamed(Int32Array.from(per[i].flatMap(([t, v]) => [t, engineState(i + 1, v - 1)])), per)),
+  return kinds.map((kind, i) =>
+    laid
+      .get(kind)
+      .map((per) => patternNamed(Int32Array.from(per[i].flatMap(([t, v]) => [t, engineState(i + 1, v - 1)])), per)),
   );
 }
 

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1295';
+const VERSION = '0.5.1296';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -25732,12 +25732,8 @@ const cellWidth = (kind) => {
 const polygonsWidth = (polygons) => Math.sqrt(polygons.reduce((sum, p) => sum + polyArea(p), 0) / polygons.length);
 // a list of n items, each made when first read (its length, its items by index: the 10,000 punks' cells not all at once, only
 // those drawn; a hunt's, all: see huntClick)
-// a choice drawn from a list of them (random: in [0, 1)): its index; a lazy list's null (a move that does not fit, see
-// laidChoices), another drawn (a lazy list has some that fit); -1 when none
-const drawChoice = (c, random) => {
-  for (let k; c.length;) if (c[(k = Math.floor(random() * c.length))]) return k;
-  return -1;
-};
+// a choice drawn from a list of them (random: in [0, 1)): its index; -1 when none
+const drawChoice = (c, random) => (c.length ? Math.floor(random() * c.length) : -1);
 // a pattern laid as a choice, its name with it (a Patterns start titled by its patterns, see startTitle)
 // a choice's cells, named as its pattern (from: { name, pattern }, its pattern's or another choice's: see choiceWord, patternLabel)
 const patternNamed = (cells, { name, pattern }) => cells && Object.assign(cells, { name, pattern });

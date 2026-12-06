@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1320';
+const VERSION = '0.5.1321';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32105,11 +32105,17 @@ const frameless = (g) => !!(g?.globe || g?.projective);
 // pole, its lune's middle on the equator, see globeLune; Boy's surface's: its colouring's spot, a corner, a face's middle…,
 // as its flat form lies, see boyMesh; one colour, its solid's point nearest tile 0 where its grid is the plane's: a face's
 // middle, else a corner, see regularSpots; none regular, its faces' middles)
+// of the points P on the solid g, the one nearest tile 0's way (in front: see frontSpot)
+const frontOf = (g, P) => {
+  const front = cellCosines(g)(0);
+  return P.reduce((a, p) => (front(p) > front(a) + 1e-9 ? p : a));
+};
+// the solids whose one colour's pattern lies on a corner, laid as on a surface with no frame (see patternOnCell), not in a
+// face's: the dodecahedron's triangles (6 round each corner, as on the plane; 5 round each pentagon's middle)
+const CORNER_PATTERNS = ['dodeca'];
 function framelessSpot(g, i, K) {
   if (g.projective && K === 1) {
-    const P = solidFaceCentres(g, solidCorners(g)), // (its faces' middles: the plane's grid round each, never its corners)
-      front = cellCosines(g)(0);
-    return P.reduce((a, p) => (front(p) > front(a) + 1e-9 ? p : a));
+    return frontOf(g, solidFaceCentres(g, solidCorners(g))); // (its faces' middles: the plane's grid round each, never its corners)
   }
   if (g.globe) {
     const a = (2 * Math.PI * (i + 0.5)) / K;
@@ -33305,8 +33311,9 @@ function patternAt(i, K, cells, partial = false, to = null, round = !partial, F 
   const kind = patternKind(i), // (its face's grid: see laidChoices)
     ms = cells.map(([x, y]) => cellMiddle(kind, x, y)),
     mid = [0, 1].map((d) => (Math.min(...ms.map((m) => m[d])) + Math.max(...ms.map((m) => m[d]))) / 2); // (its cells' box's)
-  if (frameless(walk.surface)) {
-    const centre = partMiddle(i, K),
+  const corner = K === 1 && CORNER_PATTERNS.includes(VARIANTS[walk.variant].surface);
+  if (frameless(walk.surface) || corner) {
+    const centre = corner ? centreCells(frontOf(walk.surface, solidCorners(walk.surface)))[0] : partMiddle(i, K),
       at = patternOnCell(null, cells, centre, mid); // (no frame: its box's middle on its part's middle cell, by that cell's own heading, see headingHere)
     return at.every((t) => t >= 0) && keepsShape(cells, at) ? cells.map((c, k) => [at[k], c[2]]) : [];
   }

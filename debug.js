@@ -407,7 +407,7 @@ function debugTuning() {
       title: 'Lines over colours',
       numbers: groundLineTuning,
       onNumbers: () => (needsFull = true),
-      note: "The lines over Explore's colourings and Grid's palettes: each share of red, green and blue, 0 to 1 (black at first)",
+      note: "The lines over Explore's colourings and Grid's palettes: each share of red, green and blue, 0 to 1 (black at first); over Grid's palettes, opacity from none to whole (Explore's: Colours › Grid)",
     });
   if (tab === 'Light')
     return debugPanel({

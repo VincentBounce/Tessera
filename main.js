@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1332';
+const VERSION = '0.5.1333';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -36396,12 +36396,15 @@ const gridLineAlpha = () =>
       ? 0
       : VARIANTS[walk.variant]?.explore
         ? exploreLook.grid / 100
-        : EDGE_ALPHA *
-          (GRID_LINES[Number($('gridFinish').value)]?.[2] ??
-            ((NAV[walk.variant]?.[1] === '2D discs' || NAV[walk.variant]?.[2] === 'Rosettes') &&
-            exploreRuleOf(walk.variant) === 'distance'
-              ? GRID_LINES[1][2]
-              : 0)),
+        : GRID_LINES[Number($('gridFinish').value)]
+          ? EDGE_ALPHA * GRID_LINES[Number($('gridFinish').value)][2]
+          : Math.max(
+              groundLineTuning.opacity,
+              (NAV[walk.variant]?.[1] === '2D discs' || NAV[walk.variant]?.[2] === 'Rosettes') &&
+                exploreRuleOf(walk.variant) === 'distance'
+                ? EDGE_ALPHA * GRID_LINES[1][2]
+                : 0,
+            ), // (over Grid's palettes: the debug panel's Lines, or Faint where Explore colours by Distance)
   gridRgb = () =>
     VARIANTS[walk.variant]?.explore || tilesPalette()
       ? [groundLineTuning.red, groundLineTuning.green, groundLineTuning.blue].map((v) => 255 * v)
@@ -42271,7 +42274,7 @@ const HALO_PASSES = 32; // (the blur's passes a frame's halos take at most: 8 st
 // Glint (the debug panel's Light, a 3D view's): the light's glint from each tile's own colour (0: never past it) to white
 // added (1: a pale face facing it washed white, as before v0.5.236); its mode's default at each tab (see DISPLAY_DEFAULTS)
 const glintTuning = { glint: 0.5 };
-const groundLineTuning = { red: 0, green: 0, blue: 0 }; // (the lines' colour over colours, Explore's colourings and Grid's palettes, black: tried in the debug panel's Lines tab, see gridRgb)
+const groundLineTuning = { red: 0, green: 0, blue: 0, opacity: 0 }; // (the lines over colours, Explore's colourings and Grid's palettes: their colour, black; over Grid's palettes their opacity, none but Faint ones on the discs: tried in the debug panel's Lines tab, see gridRgb, gridLineAlpha)
 const lineGlowOn = () => SHINES[shineNow()][0] === 'Glow' && !$('shineRow').hidden && !glowWhyNot({ w: walk.variant });
 const lineGlowHalo = () => ({
   steps: [1, 2, 4, 8].slice(0, Math.max(1, Math.min(4, Math.round(lineGlow.reach)))),

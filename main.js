@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1329';
+const VERSION = '0.5.1330';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23684,9 +23684,9 @@ const planeColouring = (kind, W, torus = planeTorus(kind)) => {
 // palette of its, the theme's (TILES_PALETTES, Grid's last choices, after its lines: see GRID_LINES; exploreLevels on the grid shown), packed; off,
 // null: one ground for all, Earth's sea or the theme's (see blankTile)
 const TILES_PALETTES = {
-  light: ['Mist', 'Blush', 'Celadon', 'Lilac'],
-  dark: ['Slate', 'Garnet', 'Moss', 'Plum'],
-}; // (Explore's palettes by name, the page's theme's: pale in the light, the black live cells read over them, dark in the dark, the light ones; a pill each pair, its place kept from one theme to the other)
+  light: ['Mist', 'Blush', 'Celadon', 'Lilac', 'Terracotta', 'Bauhaus', 'Macaron', 'Sage'],
+  dark: ['Slate', 'Garnet', 'Moss', 'Plum', 'Azulejo', 'Stained glass', 'Abyss', 'Embers'],
+}; // (Explore's palettes by name, the page's theme's: pale in the light, the black live cells read over them, dark in the dark, the light ones, then Explore's first four in the light, its next four in the dark; a pill each pair, its place kept from one theme to the other)
 // under Earth, Grid's palettes one: its sea's blues, the theme's (any palette picked: it)
 const EARTH_PALETTES = { light: 'Ocean', dark: 'Deep ocean' };
 const tilesPalettes = () => (oceanOn() ? [EARTH_PALETTES[themeName()]] : TILES_PALETTES[themeName()]);

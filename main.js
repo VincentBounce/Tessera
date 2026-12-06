@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1337';
+const VERSION = '0.5.1338';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6610,13 +6610,17 @@ function renderHeadTiles() {
   pillRow(
     $('gridFinishRow'),
     'Grid',
-    "The cells seen apart: off, the grid's lines (their opacity), or each cell none has painted in its colour in Explore (its colouring there), in a palette",
+    "The cells told apart: by the grid's lines, at an opacity, or by a ground, Explore's colouring of the grid in a palette",
     [
       ...GRID_LINES.map(([name, words, factor]) => [
         factor ? `${Math.round(100 * EDGE_ALPHA * factor)}%` : name,
         words,
       ]),
-      ...tilesPalettes().map((name) => [name, `The cells' ground in ${name}`, ({ w }) => viewWhyNot('tiles', w)]),
+      ...tilesPalettes().map((name) => [
+        name,
+        EXPLORE_PALETTES.find(([n]) => n === name)?.[2],
+        ({ w }) => viewWhyNot('tiles', w),
+      ]), // (its colours' words, Explore's palette's)
     ],
     Math.min(Number($('gridFinish').value), GRID_LINES.length + tilesPalettes().length - 1), // (under Earth, any palette its one)
     defaultOf('gridFinish', tabVariant()),

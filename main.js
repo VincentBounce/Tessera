@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1321';
+const VERSION = '0.5.1322';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32110,7 +32110,7 @@ const frontOf = (g, P) => {
   const front = cellCosines(g)(0);
   return P.reduce((a, p) => (front(p) > front(a) + 1e-9 ? p : a));
 };
-// the solids whose one colour's pattern lies on a corner, laid as on a surface with no frame (see patternOnCell), not in a
+// the solids whose patterns lie on a corner, laid as on a surface with no frame (see patternOnCell), not in a
 // face's: the dodecahedron's triangles (6 round each corner, as on the plane; 5 round each pentagon's middle)
 const CORNER_PATTERNS = ['dodeca'];
 function framelessSpot(g, i, K) {
@@ -32690,10 +32690,10 @@ const CUBE_FACES = [1, 2, 3, 4, 6]; // the cube: its colours on faces
 // the triangle faces of a count of spots (faces dealt out whole: their patch faces, see triFace)
 const TRI_FACES = { tetra: () => ({}), octa: () => ({}), icosa: () => ({ 8: CORNERS8 }) };
 for (const k of ['tetra', 'octa', 'icosa']) TRI_FACES[`${k}Kite`] = () => TRI_FACES[k]();
-// the dodecahedron: a pentagon's 5 triangles (cut from its middle, as the plane's), the pattern in its
-// first; the stella: a tip's 3 triangles, the pattern in the one most facing it
-TRI_FACES.dodeca = () => ({});
-TRI_FACES.stella = () => ({ 2: [CORNERS8[0], CORNERS8[7]], 4: TETRA_CORNERS, 8: CORNERS8 });
+// the dodecahedron and the stella: the cube's corners, each colour its own (the dodecahedron's, its pattern on it, see
+// CORNER_PATTERNS; the stella's tips, its pattern in the one of a tip's 3 triangles most facing it)
+TRI_FACES.dodeca = () => ({ 2: [CORNERS8[0], CORNERS8[7]], 4: TETRA_CORNERS, 8: CORNERS8 });
+TRI_FACES.stella = TRI_FACES.dodeca;
 for (const k of ['dodeca', 'stella']) TRI_FACES[`${k}Kite`] = () => TRI_FACES[k]();
 // colour i's face for its pattern, as a direction (null: none for this count)
 const triFace = (surface, K, i) =>
@@ -33311,9 +33311,12 @@ function patternAt(i, K, cells, partial = false, to = null, round = !partial, F 
   const kind = patternKind(i), // (its face's grid: see laidChoices)
     ms = cells.map(([x, y]) => cellMiddle(kind, x, y)),
     mid = [0, 1].map((d) => (Math.min(...ms.map((m) => m[d])) + Math.max(...ms.map((m) => m[d]))) / 2); // (its cells' box's)
-  const corner = K === 1 && CORNER_PATTERNS.includes(VARIANTS[walk.variant].surface);
+  const surface = VARIANTS[walk.variant].surface,
+    corner =
+      CORNER_PATTERNS.includes(surface) &&
+      (K === 1 ? frontOf(walk.surface, solidCorners(walk.surface)) : triFace(surface, K, i)); // (its colour's corner: in front, else its own, see TRI_FACES)
   if (frameless(walk.surface) || corner) {
-    const centre = corner ? centreCells(frontOf(walk.surface, solidCorners(walk.surface)))[0] : partMiddle(i, K),
+    const centre = corner ? centreCells(corner)[0] : partMiddle(i, K),
       at = patternOnCell(null, cells, centre, mid); // (no frame: its box's middle on its part's middle cell, by that cell's own heading, see headingHere)
     return at.every((t) => t >= 0) && keepsShape(cells, at) ? cells.map((c, k) => [at[k], c[2]]) : [];
   }

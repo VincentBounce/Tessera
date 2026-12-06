@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1336';
+const VERSION = '0.5.1337';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23546,12 +23546,12 @@ const EXPLORE_RULES = [
   ],
 ];
 const EXPLORE_PALETTES = [
-  ['Terracotta', ['#C8553D', '#F28F3B', '#FFD5C2', '#588B8B'], 'Baked clay, apricot and a sea green'],
+  ['Clay', ['#C8553D', '#F28F3B', '#FFD5C2', '#588B8B'], 'Baked earth, apricot and a sea green'],
   ['Bauhaus', ['#E63946', '#F1C40F', '#1D3557', '#F1FAEE'], 'Red, yellow, navy and white'],
   ['Macaron', ['#FFB5A7', '#FCD5CE', '#B8E0D2', '#9DC3C2'], 'Soft pinks and mints'],
   ['Sage', ['#D4A373', '#FAEDCD', '#CCD5AE', '#8A9A5B'], 'Sand, cream and sage greens'],
   ['Azulejo', ['#1F3A93', '#3E6FB0', '#A9C6E8', '#F4F1EA'], "Blues and cream, as Portugal's glazed tiles"],
-  ['Stained glass', ['#8B1E3F', '#3C153B', '#F2A541', '#1B998B'], 'Wine, plum, amber and jade'],
+  ['Jewel', ['#8B1E3F', '#3C153B', '#F2A541', '#1B998B'], 'Wine, plum, amber and jade'],
   ['Abyss', ['#0B132B', '#1C2541', '#3A506B', '#5BC0BE', '#C6F1EE'], 'From night blue to sea foam'],
   ['Embers', ['#2B0F0E', '#7A1F1A', '#D1495B', '#F79256', '#FCE38A'], 'From soot to flame'],
   ['Mist', ['#E6EDF3', '#DCE5EE', '#D1DDE8', '#C6D4E2'], 'Faded blues of one hue, barely apart'],
@@ -23698,8 +23698,8 @@ const planeColouring = (kind, W, torus = planeTorus(kind)) => {
 // palette of its, the theme's (TILES_PALETTES, Grid's last choices, after its lines: see GRID_LINES; exploreLevels on the grid shown), packed; off,
 // null: one ground for all, Earth's sea or the theme's (see blankTile)
 const TILES_PALETTES = {
-  light: ['Mist', 'Blush', 'Celadon', 'Lilac', 'Terracotta', 'Bauhaus', 'Macaron', 'Sage'],
-  dark: ['Slate', 'Garnet', 'Moss', 'Plum', 'Azulejo', 'Stained glass', 'Abyss', 'Embers'],
+  light: ['Mist', 'Blush', 'Celadon', 'Lilac', 'Clay', 'Bauhaus', 'Macaron', 'Sage'],
+  dark: ['Slate', 'Garnet', 'Moss', 'Plum', 'Azulejo', 'Jewel', 'Abyss', 'Embers'],
 }; // (Explore's palettes by name, the page's theme's: pale in the light, the black live cells read over them, dark in the dark, the light ones, then Explore's first four in the light, its next four in the dark; a pill each pair, its place kept from one theme to the other)
 // under Earth, Grid's palettes one: its sea's blues, the theme's (any palette picked: it)
 const EARTH_PALETTES = { light: 'Ocean', dark: 'Deep ocean' };

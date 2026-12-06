@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1322';
+const VERSION = '0.5.1323';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32690,10 +32690,14 @@ const CUBE_FACES = [1, 2, 3, 4, 6]; // the cube: its colours on faces
 // the triangle faces of a count of spots (faces dealt out whole: their patch faces, see triFace)
 const TRI_FACES = { tetra: () => ({}), octa: () => ({}), icosa: () => ({ 8: CORNERS8 }) };
 for (const k of ['tetra', 'octa', 'icosa']) TRI_FACES[`${k}Kite`] = () => TRI_FACES[k]();
-// the dodecahedron and the stella: the cube's corners, each colour its own (the dodecahedron's, its pattern on it, see
-// CORNER_PATTERNS; the stella's tips, its pattern in the one of a tip's 3 triangles most facing it)
-TRI_FACES.dodeca = () => ({ 2: [CORNERS8[0], CORNERS8[7]], 4: TETRA_CORNERS, 8: CORNERS8 });
-TRI_FACES.stella = TRI_FACES.dodeca;
+// the stella and the dodecahedron: the cube's corners, each colour its own (the stella's tips, its pattern in the one of a
+// tip's 3 triangles most facing it; the dodecahedron's, its pattern on it, see CORNER_PATTERNS), and the dodecahedron's 5
+// colours its first pentagon's corners, in turn (alike by a fifth of a turn: its 20 corners in no 5 parts alike)
+TRI_FACES.stella = () => ({ 2: [CORNERS8[0], CORNERS8[7]], 4: TETRA_CORNERS, 8: CORNERS8 });
+TRI_FACES.dodeca = () => ({
+  ...TRI_FACES.stella(),
+  5: POLYHEDRA.dodeca.faces.slice(0, 5).map(([, i]) => POLYHEDRA.dodeca.P[i]),
+});
 for (const k of ['dodeca', 'stella']) TRI_FACES[`${k}Kite`] = () => TRI_FACES[k]();
 // colour i's face for its pattern, as a direction (null: none for this count)
 const triFace = (surface, K, i) =>

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1325';
+const VERSION = '0.5.1326';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32715,7 +32715,9 @@ const patternsOn = () => {
     repeats = () => !APERIODIC[cellKind(walk.surface)]; // (a surface's grid that repeats: the pinwheel's never does, its patterns a disc's, see CENTRED)
   return (
     !!cellsPlane() ||
-    (frameless(walk.surface) && repeats()) || // (a globe, Boy's surface: laid from a tile's heading, see headingHere)
+    (frameless(walk.surface) &&
+      repeats() &&
+      (!walk.surface.projective || K <= regularSpots().faces.filter((f) => f.ok).length)) || // (a globe, Boy's surface: laid from a tile's heading, see headingHere; Boy's, a face's middle each colour, see framelessSpot)
     (!!walk.surface?.torus && repeats()) || // (a sheet)
     (['cube', 'pits', 'bumps'].includes(m.surface.replace(/Tetrakis$/, '')) && CUBE_FACES.includes(K)) ||
     (HULL_GRIDS.includes(m.surface) && (K === 1 || !!hullColours(m.surface, K))) || // (its grid, a cut's too, each colour its face's: see patternKind; a pinwheel's faces its solid's, its cells no grid)

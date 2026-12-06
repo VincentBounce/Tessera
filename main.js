@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1338';
+const VERSION = '0.5.1339';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -33791,6 +33791,7 @@ function middleCells(i = 0, K = 1) {
     const spot = K > 1 ? patchSpots(VARIANTS[walk.variant].surface, K)?.[i] : null;
     return centreCells(spot ?? frontSpot());
   }
+  if (g.holed && K === 1) return centreCells(frontOf(g, solidCorners(g))); // (a solid with holes, the Sponge: its face's frame finds none of its cells; its corner in front, whole)
   const F = patternFrame(i, K);
   if (!F) return []; // (no place: no middle, see patternPlace)
   const c = F.centre,

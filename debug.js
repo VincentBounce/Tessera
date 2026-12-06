@@ -374,7 +374,7 @@ const DEBUG_TABS = [
   ['Shine', (w) => shows('shine', w)], // (Display › Shine: their light's numbers, the live cell's colour; Glow's)
   ['Light', (w) => shows('glint', w)], // (a 3D view's light: its glint)
   ['Pose', (w) => shows('glint', w)], // (a 3D view's shape turned: see debug.js's debugPoseTab)
-  ['Lines', (w) => !!VARIANTS[w].explore], // (Explore's lines' colour over its colourings: see main.js's exploreLineTuning)
+  ['Lines', (w) => !!VARIANTS[w].explore || shows('tiles', w)], // (the lines' colour over colours, Explore's and Grid's palettes': see main.js's groundLineTuning)
 ];
 function debugTuning() {
   ALIVE_FIRST ??= { dark: PALETTES.dark.alive, light: PALETTES.light.alive };
@@ -404,10 +404,10 @@ function debugTuning() {
     return debugPanel({
       key: 'lines',
       tabs,
-      title: 'Colours › Grid',
-      numbers: exploreLineTuning,
+      title: 'Lines over colours',
+      numbers: groundLineTuning,
       onNumbers: () => (needsFull = true),
-      note: 'Its lines over the colourings: each share of red, green and blue, 0 to 1 (black at first)',
+      note: "The lines over Explore's colourings and Grid's palettes: each share of red, green and blue, 0 to 1 (black at first)",
     });
   if (tab === 'Light')
     return debugPanel({

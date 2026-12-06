@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1307';
+const VERSION = '0.5.1308';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17565,12 +17565,18 @@ function boyMesh(base, f) {
     return ids.get(key);
   };
   const tiles = [],
-    baseTiles = []; // (each tile's on the solid: its colours there, see FIGURE_PARTS)
+    baseTiles = [], // (each tile's on the solid: its colours there, see FIGURE_PARTS)
+    flatCen = [],
+    centreOf = (t) => [0, 1, 2].map((d) => g.cen[3 * t + d]),
+    tileAt = new Map([...Array(g.n).keys()].map((t) => [roundedKey(centreOf(t)), t]));
   for (let t = 0; t < g.n; t++)
-    if (upHalf([0, 1, 2].map((d) => g.cen[3 * t + d]))) {
+    if (upHalf(centreOf(t))) {
       tiles.push(Array.from({ length: k }, (_, q) => corner(g.poly[k * t + q])));
       baseTiles.push(t);
+      flatCen.push(...boySpin(centreOf(t)));
     }
+  // (a face and its opposite one, glued: one face, the smaller number; a face the equator cuts kept in two halves, one each)
+  const faceOf = (t) => Math.min(g.cellFaces[t], g.cellFaces[tileAt.get(roundedKey(centreOf(t).map((x) => -x)))]);
   const axis = (v) => dot3(unit([0, 1, 2].map((d) => flat[3 * v + d])), boySpin(BOY_FRAME[2])),
     centre = ids.size && [...ids.values()].reduce((a, v) => (axis(v) > axis(a) ? v : a)),
     round = tiles.find((c) => c.includes(centre)); // (its first start at the corner nearest its axis: the cube's (1, 1, 1))
@@ -17582,8 +17588,9 @@ function boyMesh(base, f) {
       centres: solidFaceCentres(g, solidCorners(g)).map((c) => boySpin(c)),
     }, // (its solid's: its starts found there, see startList)
     flatVerts: new Float64Array(flat),
+    flatCen: new Float64Array(flatCen), // (its tiles' centres on its solid, as its flat form: see cellCosines)
     baseTiles: Int32Array.from(baseTiles),
-    cellFaces: g.cellFaces && typedOf(Int32Array, baseTiles, (t) => g.cellFaces[t]), // (its solid's faces: Tiles face by face, see pieceByPiece)
+    cellFaces: g.cellFaces && typedOf(Int32Array, baseTiles, faceOf), // (its solid's faces, each glued to its opposite one: Sides, Tiles face by face, see pieceByPiece)
     // its tiles' headings its solid's, by construction (their corners kept as listed, see setHeadings): a pattern laid as there
     e0: g.e0 && typedOf(Int8Array, baseTiles, (t) => g.e0[t]),
     hand: g.hand && typedOf(Int8Array, baseTiles, (t) => g.hand[t]), // (none: the pinwheel's, its own headings none)
@@ -18747,11 +18754,13 @@ const FACE_ADJECTIVES = { 3: 'triangular', 4: 'square', 5: 'pentagonal', 6: 'hex
 // sides), read there
 const leastMeshes = remember('leastMeshes', {}),
   leastMesh = (kind) => (leastMeshes[kind] ??= SURFACES[kind].mesh(SURFACES[kind].sizes[0]));
-// a surface's solid's faces, by its cells' (see cellFaces); none off SOLIDS (a ring, a globe, a rosette: known by the list)
+// a solid's grid, or Boy's surface's (its solid's, halved: see boyMesh): its solid's faces, corners and centres its own
+const onSolid = (kind) => SOLIDS.includes(kind) || !!BOY_BASES[kind];
+// a surface's solid's faces, by its cells' (see cellFaces); none off a solid (a ring, a globe, a rosette: known by the list)
 // (no mesh built: a greyed control's search judges hundreds of them, 2.3 s a hover of Sides till v0.5.360)
 const facesCount = (kind) => {
-  const g = SOLIDS.includes(kind) && leastMesh(kind); // (a solid's only: no mesh built for a ring, a globe, a rosette)
-  return g?.cellFaces ? g.cellFaces.reduce((m, f) => Math.max(m, f + 1), 0) : 0;
+  const g = onSolid(kind) && leastMesh(kind); // (a solid's only: no mesh built for a ring, a globe, a rosette)
+  return g?.cellFaces ? new Set(g.cellFaces).size : 0; // (Boy's: a face and its opposite one, one)
 };
 // its cells as a rectangle as wide as the grid lies, for an idea of its resolution (grey, as the walk's description): the plane's a
 // square, a ring's or a strip's its sheet laid flat (a Möbius strip's loop, 2L × W; a ring's, its least mesh's proportions, its columns
@@ -23777,7 +23786,7 @@ function exploreLevels(nbr, n, { faces, kinds, apart, alternated, halves, lunes 
   if (rule === 'sides') {
     // (the faces' graph, their sides touching; From's Corners: each cell's nearest corner's region instead, see spotColours,
     // a cell as near two of them no one's)
-    const corners = look.from && solidCorners(walk.surface),
+    const corners = look.from && solidPointsOn(walk.surface, solidCorners(walk.surface)),
       region = corners ? spotColours({ items: corners, colour: corners.map((_, k) => k) }, walk.surface) : faces,
       touching = Array.from({ length: region.reduce((m, f) => Math.max(m, f), -1) + 1 }, () => new Set());
     for (let t = 0; t < n; t++)
@@ -23894,7 +23903,7 @@ function renderExplore() {
       compute();
     },
     ({ w, exploreRule }) =>
-      ['distance', 'sides'].includes(exploreRule) && SOLIDS.includes(surfaceOf(VARIANTS[w]))
+      ['distance', 'sides'].includes(exploreRule) && onSolid(surfaceOf(VARIANTS[w]))
         ? ''
         : 'Only for Distance and Sides, on a solid.',
   );
@@ -31532,15 +31541,32 @@ const solidCountsMemo = remember('solidCountsMemo', {}),
 // one's). By its own middle, never its face's (a cell across two faces, a Penrose sphere's rhombus, given one of them: its
 // parts 927 to 972 cells for 6 colours); a face's cells whole all the same where its items are faces' middles, a face's
 // middle the nearest to its own cells
+// a mesh's cells as they lie on its solid (Boy's surface: its solid's flat form, see boyMesh), cell t's nearness to a direction
+// d: their cosine (Boy's: its size, a point and its opposite one the same)
+function cellCosines(g) {
+  const C = g.flatCen ?? g.cen,
+    fold = !!g.projective;
+  return (t) => {
+    const x = C[3 * t],
+      y = C[3 * t + 1],
+      z = C[3 * t + 2],
+      r = Math.hypot(x, y, z) || 1;
+    return (d) => (fold ? Math.abs : Number)((x * d[0] + y * d[1] + z * d[2]) / r);
+  };
+}
+// a solid's points P as its mesh tells them apart (Boy's surface: a point and its opposite one, one)
+const solidPointsOn = (g, P) =>
+  g.projective ? P.filter((p, i) => !P.slice(0, i).some((q) => dot3(p, q) < -1 + 1e-9)) : P;
 function spotColours(col, g) {
   const { items, colour } = col,
     out = new Int32Array(g.n),
-    C = g.cen;
+    cosines = cellCosines(g);
   for (let t = 0; t < g.n; t++) {
     let top = -Infinity,
       k = -1;
+    const near = cosines(t);
     for (let i = 0; i < items.length; i++) {
-      const v = items[i][0] * C[3 * t] + items[i][1] * C[3 * t + 1] + items[i][2] * C[3 * t + 2];
+      const v = near(items[i]);
       if (v > top + 1e-9) {
         top = v;
         k = colour[i];
@@ -31946,9 +31972,11 @@ const FIGURE_PARTS = {
       // (its tiles as they lie on the solid: as many cells a colour on it, not on the whole solid, where the solid asks so)
       const g = walk.surface,
         base = BOY_BASES[VARIANTS[walk.variant].surface],
-        solid = SURFACES[base].mesh(g.size),
-        cen = typedOf(Float64Array, 3 * g.n, (i) => solid.cen[3 * g.baseTiles[Math.floor(i / 3)] + (i % 3)]);
-      return spotColours(colouring(base, K, true), { n: g.n, cen, asManyCells: solid.asManyCells });
+        { items, colour } = colouring(base, K, true);
+      return spotColours(
+        { items: items.map((p) => boySpin(p)), colour }, // (as its flat form lies: see boyMesh)
+        { n: g.n, cen: g.flatCen, asManyCells: SURFACES[base].mesh(g.size).asManyCells },
+      );
     },
   },
   // a hull solid (see hullColourings): a colour's faces its own (two opposite faces a colour: both, its part two pieces, as
@@ -33637,18 +33665,17 @@ function middleCells(i = 0, K = 1) {
   middleMemo.set(key, cells);
   return cells;
 }
-// Explore's Distance's first cells: on a solid, its faces' centres all (see solidFaceCentres), or its corners (look.from 1: its
-// From's Corners); a globe's, its north cap; Boy's surface's, the cell in front; else the grid's middle
+// Explore's Distance's first cells: on a solid (Boy's surface's too), its faces' centres all (see solidFaceCentres), or its
+// corners (look.from 1: its From's Corners); a globe's, its north cap; else the grid's middle
 const distanceFrom = (look) =>
-  walk.plane || !SOLIDS.includes(surfaceOf(VARIANTS[walk.variant]))
+  walk.plane || !onSolid(surfaceOf(VARIANTS[walk.variant]))
     ? walk.surface?.globe && !walk.plane
       ? [walk.surface.n - 1] // (a globe: its north cap, its rings its parallels)
-      : frameless(walk.surface) && !walk.plane
-        ? [0] // (Boy's surface: no frame, no middle, see patternPlace; tile 0, in front: see frontSpot)
-        : middleCells()
-    : (look.from ? solidCorners(walk.surface) : solidFaceCentres(walk.surface, solidCorners(walk.surface))).flatMap(
-        (d) => centreCells(d),
-      );
+      : middleCells()
+    : solidPointsOn(
+        walk.surface,
+        look.from ? solidCorners(walk.surface) : solidFaceCentres(walk.surface, solidCorners(walk.surface)),
+      ).flatMap((d) => centreCells(d));
 // The cells at the middle (one colour's: see middleCells); on a solid, the open cells nearest a direction d (a colour's spot)
 function centreCells(d) {
   if (!d) return middleCells();
@@ -33659,14 +33686,8 @@ function centreCells(d) {
   if (known) return known;
   const near = new Float64Array(g.n).fill(-Infinity),
     { start } = cornerNeighbours(g), // (its grid's, as its Life's are: an Ant's too, which has none, till v0.5.882)
-    c = g.cen;
-  for (let t = 0; t < g.n; t++) {
-    if (start[t] === start[t + 1]) continue;
-    const x = c[3 * t],
-      y = c[3 * t + 1],
-      z = c[3 * t + 2];
-    near[t] = (x * d[0] + y * d[1] + z * d[2]) / (Math.hypot(x, y, z) || 1);
-  }
+    cosines = cellCosines(g);
+  for (let t = 0; t < g.n; t++) if (start[t] !== start[t + 1]) near[t] = cosines(t)(d);
   const best = near.reduce((m, v) => Math.max(m, v), -Infinity),
     found = [...near.keys()].filter((t) => near[t] > best - 1e-9);
   g.centres.set(key, found);

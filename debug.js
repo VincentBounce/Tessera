@@ -67,6 +67,11 @@ function debugButton(words, title, click) {
   b.addEventListener('click', click);
   return b;
 }
+// the view shown's Display settings each its default again, as a link opened sets them (see main.js's syncDefaults)
+function resetDisplay() {
+  scopesSet = {};
+  syncDefaults();
+}
 function debugPanel(spec) {
   let panel = document.getElementById('debugPanel');
   if (!spec) {
@@ -108,6 +113,9 @@ function debugPanel(spec) {
     first = firsts ?? firstOf(numbers);
   panel.replaceChildren();
   const button = (...made) => panel.append(debugButton(...made)); // (its buttons under the sliders)
+  panel.append(
+    debugButton('Reset display', 'Every Display setting back to its default for the view shown', resetDisplay),
+  );
   if (tabs) panel.append(tabs);
   const head = document.createElement('h4');
   head.textContent = title;

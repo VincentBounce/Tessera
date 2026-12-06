@@ -516,7 +516,7 @@ function debugPartsTab(tabs) {
     whole = !!wild && wild.every((part) => part.every((t) => walk.life.seed[t])), // (All on: every part's cells alive)
     spots = walk.life && walk.variant === tabVariant() && regularSpots();
   debugPanel({
-    key: `parts|${walk.variant}|${K}|${code}|${start}|${whole}|${JSON.stringify(spots)}`,
+    key: `parts|${walk.variant}|${K}|${code}|${start}|${whole}|${!!spots}`,
     tabs,
     title: `Parts › Start › ${start}`,
     numbers: {},
@@ -533,21 +533,22 @@ function debugPartsTab(tabs) {
           }),
         ),
       ),
-      // where a pattern may lie on the solid shown: its corners, its faces' middles, picked where its grid is the plane's (see
-      // regularSpots)
+      // where a pattern may lie on the solid shown: its corners, its faces' middles, so many where its grid is the plane's of
+      // all (see regularSpots), picked where some are
       textTabs(
         [
-          ['Corners', 'corners', "The solid's corners"],
-          ['Faces', 'faces', "Its faces' middles"],
-        ].map(([text, key, title]) =>
-          tile({
-            text,
+          ['Corners', 'corners', "The solid's corners: so many where a pattern may lie, of all"],
+          ['Faces', 'faces', "Its faces' middles: so many where a pattern may lie, of all"],
+        ].map(([name, key, title]) => {
+          const ok = spots ? spots[key].filter((s) => s.ok).length : 0;
+          return tile({
+            text: spots ? `${name} ${ok}/${spots[key].length}` : name,
             title,
-            on: !!spots?.[key],
-            can: !!spots?.[key],
+            on: ok > 0,
+            can: ok > 0,
             greyed: spots ? 'Its grid not the plane’s there: no pattern' : 'Not on a solid with headings',
-          }),
-        ),
+          });
+        }),
       ),
       // Wild's All: each part laid whole at gen 0, to see the parts (off: its soup again)
       tile({

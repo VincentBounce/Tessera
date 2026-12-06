@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1311';
+const VERSION = '0.5.1312';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -31589,14 +31589,15 @@ function regularTiles() {
     (t) => headed[t] && g.poly.subarray(k * t, k * t + k).every((v) => Math.abs(turn[v] - 2 * Math.PI) < 1e-6),
   ));
 }
-// the solid shown's corners and its faces' middles: whether its grid there is the plane's, every tile there regular (see
-// regularTiles, centreCells); null where regularTiles is
+// the solid shown's corners and its faces' middles (Boy's surface's: a point and its opposite one, one), each { at, ok }: its
+// direction, and whether its grid there is the plane's, every tile there regular (see regularTiles, centreCells); null where
+// regularTiles is
 function regularSpots() {
   const g = walk.surface,
     regular = regularTiles();
   if (!regular) return null;
-  const at = (P) => solidPointsOn(g, P).every((d) => centreCells(d).every((t) => regular[t]));
-  return (g.regularSpots ??= { corners: at(solidCorners(g)), faces: at(solidFaceCentres(g, solidCorners(g))) });
+  const of = (P) => solidPointsOn(g, P).map((at) => ({ at, ok: centreCells(at).every((t) => regular[t]) }));
+  return (g.regularSpots ??= { corners: of(solidCorners(g)), faces: of(solidFaceCentres(g, solidCorners(g))) });
 }
 function spotColours(col, g) {
   const { items, colour } = col,
@@ -32073,11 +32074,12 @@ const frameless = (g) => !!(g?.globe || g?.projective);
 // a frameless surface's colour i of K: the point its part lies round, known by its construction (a globe's: its hemisphere's
 // pole, its lune's middle on the equator, see globeLune; Boy's surface's: its colouring's spot, a corner, a face's middle…,
 // as its flat form lies, see boyMesh; one colour, its solid's point nearest tile 0 where its grid is the plane's: a face's
-// middle, else a corner, see regularSpots)
+// middle, else a corner, see regularSpots; none regular, its faces' middles)
 function framelessSpot(g, i, K) {
   if (g.projective && K === 1) {
-    const C = solidCorners(g),
-      P = regularSpots()?.faces === false ? C : solidFaceCentres(g, C),
+    const { faces = [], corners = [] } = regularSpots() ?? {},
+      ok = (S) => S.filter((s) => s.ok).map((s) => s.at),
+      P = [ok(faces), ok(corners), solidFaceCentres(g, solidCorners(g))].find((S) => S.length),
       front = cellCosines(g)(0);
     return P.reduce((a, p) => (front(p) > front(a) + 1e-9 ? p : a));
   }

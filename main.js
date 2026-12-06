@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1323';
+const VERSION = '0.5.1324';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32111,8 +32111,9 @@ const frontOf = (g, P) => {
   return P.reduce((a, p) => (front(p) > front(a) + 1e-9 ? p : a));
 };
 // the solids whose patterns lie on a corner, laid as on a surface with no frame (see patternOnCell), not in a
-// face's: the dodecahedron's triangles (6 round each corner, as on the plane; 5 round each pentagon's middle)
-const CORNER_PATTERNS = ['dodeca'];
+// face's: the dodecahedron's triangles (6 round each corner, as on the plane; 5 round each pentagon's middle) and its
+// hexagons (3 round each corner; a pentagon at each face's middle)
+const CORNER_PATTERNS = ['dodeca', 'dodecaHex'];
 function framelessSpot(g, i, K) {
   if (g.projective && K === 1) {
     return frontOf(g, solidFaceCentres(g, solidCorners(g))); // (its faces' middles: the plane's grid round each, never its corners)
@@ -32699,6 +32700,7 @@ TRI_FACES.dodeca = () => ({
   5: POLYHEDRA.dodeca.faces.slice(0, 5).map(([, i]) => POLYHEDRA.dodeca.P[i]),
 });
 for (const k of ['dodeca', 'stella']) TRI_FACES[`${k}Kite`] = () => TRI_FACES[k]();
+TRI_FACES.dodecaHex = TRI_FACES.dodeca; // (its hexagons round the same corners, a pentagon at each face's middle: see CORNER_PATTERNS)
 // colour i's face for its pattern, as a direction (null: none for this count)
 const triFace = (surface, K, i) =>
   colouring(surface, K)?.faces ? patchSpots(surface, K)[i] : (TRI_FACES[surface]?.()[K]?.[i] ?? null);

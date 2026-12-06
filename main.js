@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1297';
+const VERSION = '0.5.1298';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -20986,12 +20986,16 @@ const battleFits = (
   if (solid.any.includes(K) || !solid.some.includes(K)) return solid.any.includes(K); // (no group of K: none)
   const memo = (battleCountsMemo[`${w}|${size}|${j}`] ??= {});
   const fits = () => {
-    const g = surface.mesh(j <= 1 ? startClassLeast(kind, size) : size),
-      start = walkStart(g, variant, j > 1 ? Math.min(j, startList(g).length) : 1),
-      apart = startSpread(g, !!variant.edges, start);
-    return battleGroups(g, K, 1, (G) => apart(G) > 1e-9).length > 0; // (one group is enough to know)
+    const g = surface.mesh(j <= 1 ? startClassLeast(kind, size) : size);
+    return startsApart(g, variant, walkStart(g, variant, j > 1 ? Math.min(j, startList(g).length) : 1), K);
   };
   return (memo[K] ??= fits());
+};
+// whether mesh g has a group of K setting the walkers of a battle's start apart (see battleGroups, startSpread; one group is
+// enough to know)
+const startsApart = (g, variant, start, K) => {
+  const apart = startSpread(g, !!variant.edges, start);
+  return battleGroups(g, K, 1, (G) => apart(G) > 1e-9).length > 0;
 };
 const battleCountsMemo = remember('battleCountsMemo', {});
 // a solid's least size whose start 1 is the same kind of point as at size: the same rest by its startPeriod (a solid of

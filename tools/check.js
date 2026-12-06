@@ -1249,9 +1249,8 @@
       // judges it on its class's least mesh (start 1 may be another kind of point there: Tetra, Triangles, Edges at 12 to 72,
       // the user's call 2026-12-01, see startList's sort; what matters is the counts offered alike)
       const fitsAt = (size, K) => {
-        const g = S.mesh(size),
-          apart = startSpread(g, !!variant.edges, walkStart(g, variant, 1));
-        return battleGroups(g, K, 1, (G) => apart(G) > 1e-9).length > 0;
+        const g = S.mesh(size);
+        return startsApart(g, variant, walkStart(g, variant, 1), K);
       };
       const sizes = sizesOf(kind, variant).filter((size) => S.tiles(size) <= 30000);
       for (const size of sizes) {

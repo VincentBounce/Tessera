@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1334';
+const VERSION = '0.5.1335';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -993,6 +993,7 @@ const PALETTES = {
     alive: '#e6edf3',
     edgeRgb: [255, 255, 255],
     edgeAlpha: 0.25,
+    groundLineAlpha: 0.8, // (the lines over Grid's palettes, black, where Explore colours by Distance: see gridLineAlpha)
     shade: 0.6,
     fadeEdges: true,
   },
@@ -1020,6 +1021,7 @@ const PALETTES = {
     alive: '#1f2328',
     edgeRgb: [0, 0, 0],
     edgeAlpha: 0.2,
+    groundLineAlpha: 0.11,
     shade: 0.35,
     fadeEdges: true,
     tileLift: 0.22,
@@ -1055,7 +1057,18 @@ const TRAIL_INK = {
   light: ['#b9ae98', '#e7e0d0'],
   dark: ['#636b7c', '#3a4150'],
 };
-let PALETTE, MONO, UNLIT, OCEAN, LANDS, LIFE_ALIVE, EDGE_RGB, EDGE_ALPHA, SHADE, FADE_EDGES, TILE_LIFT; // TILE_LIFT: the tiles' rainbow mixed with white  // EDGE_RGB, EDGE_ALPHA: the tile edges; SHADE: how dark a tile turned away gets
+let PALETTE,
+  MONO,
+  UNLIT,
+  OCEAN,
+  LANDS,
+  LIFE_ALIVE,
+  EDGE_RGB,
+  EDGE_ALPHA,
+  GROUND_LINE_ALPHA,
+  SHADE,
+  FADE_EDGES,
+  TILE_LIFT; // TILE_LIFT: the tiles' rainbow mixed with white  // EDGE_RGB, EDGE_ALPHA: the tile edges; SHADE: how dark a tile turned away gets
 function setPalette(theme) {
   const P = PALETTES[theme];
   // the surfaces' tile edges light on a dark page, dark on a light one, as the 2D grid
@@ -1065,6 +1078,7 @@ function setPalette(theme) {
   LIFE_ALIVE = P.alive;
   EDGE_RGB = P.edgeRgb;
   EDGE_ALPHA = P.edgeAlpha;
+  GROUND_LINE_ALPHA = P.groundLineAlpha;
   SHADE = P.shade;
   FADE_EDGES = !!P.fadeEdges;
   TILE_LIFT = P.tileLift ?? 0;
@@ -36402,10 +36416,10 @@ const gridLineAlpha = () =>
               gridLineTuning.opacity,
               (NAV[walk.variant]?.[1] === '2D discs' || NAV[walk.variant]?.[2] === 'Rosettes') &&
                 exploreRuleOf(walk.variant) === 'distance'
-                ? EDGE_ALPHA * GRID_LINES[1][2]
+                ? GROUND_LINE_ALPHA
                 : 0,
-            ), // (over Grid's palettes: the debug panel's Lines, or Faint where Explore colours by Distance)
-  gridRgb = () => (VARIANTS[walk.variant]?.explore ? [0, 0, 0] : EDGE_RGB), // (Explore's black over its colours, the theme's else)
+            ), // (over Grid's palettes: the debug panel's Grid, or the theme's where Explore colours by Distance)
+  gridRgb = () => (VARIANTS[walk.variant]?.explore || tilesPalette() ? [0, 0, 0] : EDGE_RGB), // (black over colours, Explore's and Grid's palettes', the theme's else)
   gridLinesShown = () => gridLineAlpha() > 0;
 function edgeAlpha(sh) {
   if (!FADE_EDGES) return gridLineAlpha();

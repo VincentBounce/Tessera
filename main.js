@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1310';
+const VERSION = '0.5.1311';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -31557,16 +31557,15 @@ function cellCosines(g) {
 // a solid's points P as its mesh tells them apart (Boy's surface: a point and its opposite one, one)
 const solidPointsOn = (g, P) =>
   g.projective ? P.filter((p, i) => !P.slice(0, i).some((q) => dot3(p, q) < -1 + 1e-9)) : P;
-// the solid shown's corners and its faces' middles (Boy's surface's too, see onSolid): whether its grid there is the plane's,
-// each tile there (see centreCells) with its plane cell's heading and each of its corners a whole turn of its plane cells'
-// angles round it (the cube's squares: 3 round a corner, 270°; the dodecahedron's triangles: 5 round a face's middle, 300°; its
-// hexagons': a pentagon there, no heading); null off a solid, or for a tiling that never repeats (no headings: see byHeading).
-// Kept by its mesh
-function regularSpots() {
+// the solid shown's tiles whose every corner is as the plane's (Boy's surface's too, see onSolid): each tile with its plane
+// cell's heading, and a whole turn of its plane cells' angles round each of its corners (the cube's squares: 3 round a corner,
+// 270°; the dodecahedron's triangles: 5 round a face's middle, 300°; its hexagons': a pentagon there, no heading), 1 each; null
+// off a solid, or for a tiling that never repeats (no headings: see byHeading). Kept by its mesh
+function regularTiles() {
   const g = walk.surface,
     kind = patternKind();
   if (!onSolid(VARIANTS[walk.variant].surface) || !byHeading(kind)) return null;
-  if (g.regularSpots) return g.regularSpots;
+  if (g.regularTiles) return g.regularTiles;
   const k = g.sides,
     turn = new Float64Array(g.verts.length / 3),
     headed = new Uint8Array(g.n);
@@ -31584,13 +31583,20 @@ function regularSpots() {
       );
     });
   }
-  const whole = (t) =>
-      headed[t] && g.poly.subarray(k * t, k * t + k).every((v) => Math.abs(turn[v] - 2 * Math.PI) < 1e-6),
-    regular = (P) => solidPointsOn(g, P).every((d) => centreCells(d).every(whole));
-  return (g.regularSpots = {
-    corners: regular(solidCorners(g)),
-    faces: regular(solidFaceCentres(g, solidCorners(g))),
-  });
+  return (g.regularTiles = typedOf(
+    Uint8Array,
+    g.n,
+    (t) => headed[t] && g.poly.subarray(k * t, k * t + k).every((v) => Math.abs(turn[v] - 2 * Math.PI) < 1e-6),
+  ));
+}
+// the solid shown's corners and its faces' middles: whether its grid there is the plane's, every tile there regular (see
+// regularTiles, centreCells); null where regularTiles is
+function regularSpots() {
+  const g = walk.surface,
+    regular = regularTiles();
+  if (!regular) return null;
+  const at = (P) => solidPointsOn(g, P).every((d) => centreCells(d).every((t) => regular[t]));
+  return (g.regularSpots ??= { corners: at(solidCorners(g)), faces: at(solidFaceCentres(g, solidCorners(g))) });
 }
 function spotColours(col, g) {
   const { items, colour } = col,
@@ -32066,8 +32072,15 @@ const faceRuns = (K, g) => {
 const frameless = (g) => !!(g?.globe || g?.projective);
 // a frameless surface's colour i of K: the point its part lies round, known by its construction (a globe's: its hemisphere's
 // pole, its lune's middle on the equator, see globeLune; Boy's surface's: its colouring's spot, a corner, a face's middle…,
-// as its flat form lies, see boyMesh)
+// as its flat form lies, see boyMesh; one colour, its solid's point nearest tile 0 where its grid is the plane's: a face's
+// middle, else a corner, see regularSpots)
 function framelessSpot(g, i, K) {
+  if (g.projective && K === 1) {
+    const C = solidCorners(g),
+      P = regularSpots()?.faces === false ? C : solidFaceCentres(g, C),
+      front = cellCosines(g)(0);
+    return P.reduce((a, p) => (front(p) > front(a) + 1e-9 ? p : a));
+  }
   if (g.globe) {
     const a = (2 * Math.PI * (i + 0.5)) / K;
     return duelUpDown(K) ? [0, 0, 1 - 2 * i] : [Math.cos(a), Math.sin(a), 0];
@@ -33260,8 +33273,11 @@ function patternAt(i, K, cells, partial = false, to = null, round = !partial, F 
     ms = cells.map(([x, y]) => cellMiddle(kind, x, y)),
     mid = [0, 1].map((d) => (Math.min(...ms.map((m) => m[d])) + Math.max(...ms.map((m) => m[d]))) / 2); // (its cells' box's)
   if (frameless(walk.surface)) {
-    const at = patternOnCell(null, cells, partMiddle(i, K), mid); // (no frame: its box's middle on its part's middle cell, by that cell's own heading, see headingHere)
-    return at.every((t) => t >= 0) && keepsShape(cells, at) ? cells.map((c, k) => [at[k], c[2]]) : [];
+    const centre = partMiddle(i, K),
+      at = patternOnCell(null, cells, centre, mid); // (no frame: its box's middle on its part's middle cell, by that cell's own heading, see headingHere)
+    return at.every((t) => t >= 0) && keepsShape(cells, at) && (partial || laidRegular([...at, centre])) // (its spot regular too: never round a cube's corner)
+      ? cells.map((c, k) => [at[k], c[2]])
+      : [];
   }
   if (!F) return []; // (no place, see patternPlace)
   const p = F.from(to ?? F.centre),
@@ -33272,7 +33288,18 @@ function patternAt(i, K, cells, partial = false, to = null, round = !partial, F 
     if (t >= 0) out.push([t, cells[c][2]]);
     else if (!partial) return [];
   }
-  return out;
+  return partial || laidRegular(out.map(([t]) => t)) ? out : [];
+}
+// whether a pattern's tiles lie where the grid is the plane's: each and its neighbours regular (see regularTiles: never round
+// a cube's corner of 3 squares, nor a dodecahedron's face's middle of 5 triangles); anywhere off a solid
+function laidRegular(ts) {
+  const regular = regularTiles();
+  if (!regular) return true;
+  const { start, list } = gridNeighbours();
+  return ts.every((t) => {
+    for (let q = start[t]; q < start[t + 1]; q++) if (!regular[list[q]]) return false;
+    return !!regular[t];
+  });
 }
 // whether a pattern laid on a surface (see patternFrom) keeps its shape: each of its cells laid, and every two side by side
 // on the plane side by side there (past a solid's corner, three or four faces round a point the plane has six or four round,
@@ -33690,9 +33717,9 @@ function middleCells(i = 0, K = 1) {
   if (K === 1 && !walk.plane && g.faceMids?.length < g.faces?.length) return centreCells(g.faceMids[g.cellFaces[0]]); // (a face of several triangles, a dodecahedron's pentagon: its middle)
   const shape = K === 1 && walk.plane && planeShape(walk.plane.kind, walk.plane.W);
   if (shape) return [...Array(shape.rings[0][1]).keys()]; // (a hexagon's: its first ring, the cells round its middle, a cell's middle or a point between cells; its cells' first, see planeShape, planeGrid)
-  // (no frame, a globe's and Boy's surface's, its pinwheel's too: tile 0 in front for one colour (see frontSpot), else the cells
-  // nearest its part's spot, a patch's centre there, see FIGURE_PARTS)
-  if (frameless(g)) return K === 1 ? [0] : centreCells(framelessSpot(g, i, K));
+  // (no frame, a globe's and Boy's surface's, its pinwheel's too: the cells nearest its part's spot, a patch's centre there,
+  // see FIGURE_PARTS; a globe's one colour, tile 0 in front, see frontSpot)
+  if (frameless(g)) return K === 1 && g.globe ? [0] : centreCells(framelessSpot(g, i, K));
   if (APERIODIC[patternKind()] && !cellsPlane() && !g.disc) {
     // (cells with no lattice on a surface, the Penrose sphere's: those nearest the colour's spot, or the cell in front)
     const spot = K > 1 ? patchSpots(VARIANTS[walk.variant].surface, K)?.[i] : null;

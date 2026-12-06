@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1313';
+const VERSION = '0.5.1314';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -26611,13 +26611,13 @@ const PATTERNS_NONE = [
 // Start's Patterns: a menu a colour, the rule's patterns, those laid whole at its spot to pick (see patternChoices), the others
 // greyed; a pick laid at once, as Text's words (see laidPicks)
 function renderPatternMenus() {
-  const choices = patternChoices(),
-    patterns = rulePatterns(patternKind());
+  const choices = patternChoices();
   const menus = document.createElement('div');
   menus.className = 'tool-block'; // (the menus one block, the draws under it: as Digits' cards and ⚄ All, ⚄ Digits)
   menus.append(
     ...choices.map((list, i) => {
-      const menu = document.createElement('select');
+      const menu = document.createElement('select'),
+        patterns = rulePatterns(patternKind(i)); // (its face's grid's: see patternKind)
       if (!list.length) {
         const [words, why] = PATTERNS_NONE[patterns.length ? 1 : 0];
         menu.add(new Option(words));
@@ -26665,10 +26665,8 @@ function renderPatternMenus() {
 const SPREADER_TYPES = ['Gun', 'Puffer', 'Infinite_growth', 'Methuselah', 'Replicator'],
   spreads = (type) => SPREADER_TYPES.includes(type);
 // each colour's choices (see patternChoices) of the types kept, and a draw of one each among them (Start's draws, Surprise me!'s)
-const patternsAmong = (choices, kept) => {
-  const typeOf = new Map(rulePatterns(patternKind()).map((p) => [p[3], p[6]]));
-  return choices.map((list) => [...list.keys()].filter((c) => kept(typeOf.get(list[c].name))));
-};
+const patternsAmong = (choices, kept) =>
+  choices.map((list) => [...list.keys()].filter((c) => kept(list[c].pattern[6]))); // (its row's type, its grid's: see laidChoices)
 const drawnPicks = (choices, among) =>
   among.map((a, i) => choiceWord(choices[i], a[Math.floor(Math.random() * a.length)]));
 function patternDraws(choices) {

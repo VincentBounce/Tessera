@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1298';
+const VERSION = '0.5.1299';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24141,19 +24141,23 @@ const PATTERN_WORDS = {
   Gun: 'shoots every # gens',
   Seed: 'becomes # ships', // (its n its ships: a seed of them, its debris left)
 };
+const DIES_OUT_WORDS = 'dies out at gen #'; // (a methuselah that dies out: its words, see PATTERN_ROWS' dies)
 const patternWordsOf = (type, n, words = PATTERN_WORDS[type] ?? '') =>
   words.replace('# ships', n === 1 ? 'a ship' : '# ships').replace('#', n ?? 0);
-const LIFE_PATTERNS = PATTERN_ROWS.map(([id, kind, rules, name, cells, type, n = null, words]) => [
-  id,
-  kind,
-  rules,
-  name,
-  cells,
-  patternWordsOf(type, n, words),
-  type,
-  false,
-  n,
-]); // ([id, grid, rules, name, cells, words, type, off, n]: a disc's off, see CENTRED)
+const LIFE_PATTERNS = PATTERN_ROWS.map(
+  ([id, kind, rules, name, cells, type, n = null, { words, dies = false } = {}]) => [
+    id,
+    kind,
+    rules,
+    name,
+    cells,
+    patternWordsOf(type, n, words ?? (dies ? DIES_OUT_WORDS : undefined)),
+    type,
+    false,
+    n,
+    dies,
+  ],
+); // ([id, grid, rules, name, cells, words, type, off, n, dies]: a disc's off, see CENTRED)
 // whether a solid's colours can each lie in two pieces through its centre (Boy's surface's, see FIGURE_PARTS.projective): in
 // colours, by the colouring its parts are of (a hull solid's, its colours each holding their faces' opposites, see
 // hullColours; another's, colouring's mirror); one colour, the solid its own copy so
@@ -33319,6 +33323,7 @@ for (const [kind, list] of Object.entries(CENTRED))
       type,
       off,
       n,
+      false, // (none dies out)
     ]),
   );
 const DRAW_BY_ID = new Map([BRUSH_CELL, ...LIFE_PATTERNS, BRUSH_PASTED].map((p) => [p[0], p]));
@@ -41722,7 +41727,7 @@ const patternTitle = (p) => {
   if (n === null) return `${name} · ${patternCells(p)} cells`;
   if (p[6] === 'Seed') return `${name} · ${n} ship${n === 1 ? '' : 's'}`; // (its n its ships)
   return ['Methuselah', 'Infinite_growth'].includes(p[6])
-    ? `${name} ${p[6] === 'Infinite_growth' ? '' : p[5].startsWith('dies out') ? '†' : '∎'}${n}` // (a methuselah's generation: † it dies out, ∎ it settles)
+    ? `${name} ${p[6] === 'Infinite_growth' ? '' : p[9] ? '†' : '∎'}${n}` // (a methuselah's generation: † it dies out, ∎ it settles)
     : `p${n} ${name}`; // (its period first, as LifeWiki's names say it: p46 gun)
 };
 const patternCells = (p) => (discPattern(p) ? p[4].length : orientPattern(p[1], p[4], 0, false).length),

@@ -2,15 +2,16 @@
 // main.js's tables (2026-12-04), edited by hand since. Prettier leaves it as written (.prettierignore).
 //
 // PATTERN_ROWS, a pattern a row: [id, its grid's kind, its rules, its name (LifeWiki's title), its cells (an RLE, as Draw
-// lays it), its type (PATTERN_TYPES), n, words]: n its number (its period; a methuselah's generation it settles at, a
-// spreader's the walls of 256 reached at); words what it does where its type's words do not say it (see PATTERN_WORDS),
-// # its number. Sorted by type, then cells, the fewest first: Draw shows them in this order (see LIFE_PATTERNS).
+// lays it), its type (PATTERN_TYPES), n, { words, dies }]: n its number (its period; a methuselah's generation it settles
+// at, a spreader's the walls of 256 reached at); then, if any, words what it does where its type's words do not say it (see
+// PATTERN_WORDS), # its number, and dies a methuselah that dies out at n (Die hard: †, see patternTitle). Sorted by type,
+// then cells, the fewest first: Draw shows them in this order (see LIFE_PATTERNS).
 const PATTERN_ROWS = [
-  ['justfriends-ship', 'square', ['B2-a/S12'], 'Ship', 'o$o$bo!', 'Spaceship', 6, 'flies diagonally, period #'],
+  ['justfriends-ship', 'square', ['B2-a/S12'], 'Ship', 'o$o$bo!', 'Spaceship', 6, { words: 'flies diagonally, period #' }],
   ['brian-ship0', 'square', ['B2/S/C3'], 'Glider', '2A$2B!', 'Spaceship', 1],
   ['seeds-ship0', 'square', ['B2/S'], 'Glider', 'A$.A$.A$A!', 'Spaceship', 1],
   ['kitegliders-ship', 'kite', ['B36/S1258'], 'Glider', '11.A$4.A2.A3.A!', 'Spaceship', 16],
-  ['tship', 'square', ['B3/S2-i34q', 'B2i34c/S2-i3'], 'T-ship', '3o$bo!', 'Spaceship', 5, 'flies, period # · 4 cells (tlife\'s name)'],
+  ['tship', 'square', ['B3/S2-i34q', 'B2i34c/S2-i3'], 'T-ship', '3o$bo!', 'Spaceship', 5, { words: 'flies, period # · 4 cells (tlife\'s name)' }],
   ['pythagoraslife-ship', 'pythagorean', ['B28/S28'], 'Spaceship', 'A.2A$3.A$2.A!', 'Spaceship', 2],
   ['dual314-b258s0456c4-ship', 'dual314', ['B258/S0456/C4'], 'Spaceship', '19.3B2.A$3.A!', 'Spaceship', 8],
   ['dual314-b25s0456c4-ship', 'dual314', ['B25/S0456/C4'], 'Spaceship', '19.3B2.A$3.A!', 'Spaceship', 8],
@@ -31,7 +32,7 @@ const PATTERN_ROWS = [
   ['b2sc3-cat4', 'square', ['B2/S/C3'], 'Spaceship', 'B$A.A$.2B$2.A!', 'Spaceship', 4],
   ['dual16gliders-ship', 'dual16', ['B236/S046/C4'], 'Spaceship', '7.AB5.BA2.A3.AB!', 'Spaceship', 10],
   ['dual16ships-ship', 'dual16', ['B237/S056/C4'], 'Spaceship', '.B4.ABA.A3.AB!', 'Spaceship', 10],
-  ['type15life-ship', 'pent15', ['B247/S034/C4'], 'Spaceship', 'AB.B$A2CA!', 'Spaceship', 24, 'flies, period # (turned half way at 12)'],
+  ['type15life-ship', 'pent15', ['B247/S034/C4'], 'Spaceship', 'AB.B$A2CA!', 'Spaceship', 24, { words: 'flies, period # (turned half way at 12)' }],
   ['b3s2i34q-cat3', 'square', ['B3/S2-i34q'], 'Ant', '2A$.2A$3.A$.2A!', 'Spaceship', 4],
   ['comets-ship0', 'hex', ['B2345/S134/C5'], 'Glider', '.AC$2ABA$AC!', 'Spaceship', 4],
   ['demi10ships-ship', 'demi10', ['B29/S168'], 'Spaceship', '3.2A2.A.2A$2A3.A!', 'Spaceship', 24],
@@ -72,7 +73,7 @@ const PATTERN_ROWS = [
   ['b36s23-cat2', 'square', ['B36/S23'], 'Lightweight_spaceship', '.2A$3A$2A.A$.3A$2.A!', 'Spaceship', 4],
   ['b3s2i34q-cat6', 'square', ['B3/S2-i34q'], 'Spaceship', '.2A$3A5.A$.2A3.3A$8.A!', 'Spaceship', 5],
   ['hexclassic-ship', 'hex', ['B2/S34'], 'Spaceship', '5.A$4.2A$3.A$4.A$3.A$.A2.A2$2.A$.A$2.A$A!', 'Spaceship', 14], // (Catagolue xq14_0ig5l3z102, on hexagons)
-  ['daynight-butterfly', 'square', ['B3678/S34678'], 'Butterfly', '.3A$3A.A$3.2A$3.2A$3.A!', 'Spaceship', 3, 'flies diagonally, period #'], // (LifeWiki's Day & Night, 12P3H1V1)
+  ['daynight-butterfly', 'square', ['B3678/S34678'], 'Butterfly', '.3A$3A.A$3.2A$3.2A$3.A!', 'Spaceship', 3, { words: 'flies diagonally, period #' }], // (LifeWiki's Day & Night, 12P3H1V1)
   ['bays45-34-glider', 'tri', ['B45/S34'], 'Glider', '3.A.A$2.3A2.3A$.2A3.3A!', 'Spaceship', 7], // (Carter Bays' TriLife, Golly's TriLife.zip (glider-p7-B45S34.rle): its squares cut by \, ours by /, mirrored)
   ['itrails-ship', 'capitalI', ['B2/S24/C8'], 'Spaceship', '4.C2A$2.FD2A$.GCDC$FGF!', 'Spaceship', 3],
   ['kisships-ship', 'kischecker', ['B367/S127/C4'], 'Spaceship', '12.A$2.A4.3B2.BA$.BA.AB.BA.A!', 'Spaceship', 10],
@@ -109,21 +110,21 @@ const PATTERN_ROWS = [
   ['comets-ship4', 'hex', ['B2345/S134/C5'], 'Spaceship', '8.2AC$6.2AB2D$4.2A2C.C$2.A2BCD.D$3AD3.2B$BA4.ABA$2C$B!', 'Spaceship', 8],
   ['daynight-40p5h1v0', 'square', ['B3678/S34678'], '40P5H1V0', '3.3A$.2A.2A$2.A.A.A$.2A2.A$2.4A.2A$2.2A2.2A.2A$6.4A$6.A2.A$3.A$.4A$.A$2A.A!', 'Spaceship', 5], // (LifeWiki's Day & Night, 40P5H1V0)
   ['daynight-63p6h1v0', 'square', ['B3678/S34678'], '63P6H1V0', '7.A$6.A.A$6.3A$6.A.A4$6.3A$6.3A$4.A2.A2.A$3.A.5A.A$3.9A$4A.5A.4A$2A.A.5A.A.2A$.2A4.A4.2A$7.A!', 'Spaceship', 6], // (LifeWiki's Day & Night, 63P6H1V0)
-  ['daynight-76p6h1v1', 'square', ['B3678/S34678'], '76P6H1V1', '10.A$9.3A$12.A$8.2A$8.A.2A$7.A.A.A$3.3A.A.3A$5.2A.2A.A$.A.3A.4A$.8A.A$.9A$A.5A.A$2.4A$2.6A$A.2A.A$.2A2.A$.A!', 'Spaceship', 6, 'flies diagonally, period #'], // (LifeWiki's Day & Night, 76P6H1V1)
+  ['daynight-76p6h1v1', 'square', ['B3678/S34678'], '76P6H1V1', '10.A$9.3A$12.A$8.2A$8.A.2A$7.A.A.A$3.3A.A.3A$5.2A.2A.A$.A.3A.4A$.8A.A$.9A$A.5A.A$2.4A$2.6A$A.2A.A$.2A2.A$.A!', 'Spaceship', 6, { words: 'flies diagonally, period #' }], // (LifeWiki's Day & Night, 76P6H1V1)
   ['daynight-rocket', 'square', ['B3678/S34678'], 'Rocket', '7.2A$8.A$4.A3.A3.2A$3.2A.8A9.2A$2.11A.A3.2A.6A13.2A$.13A2.11A7.A4.3A$26A10.5A.A$.13A2.11A7.A4.3A$2.11A.A3.2A.6A13.2A$3.2A.8A9.2A$4.A3.A3.2A$8.A$7.2A!', 'Spaceship', 40], // (LifeWiki's Day & Night, the rocket)
-  ['gosper', 'square', ['B3/S23'], 'Gosper_glider_gun', '24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$10bo5bo7bo$11bo3bo$12b2o!', 'Gun', 30, 'a glider every # gens'],
+  ['gosper', 'square', ['B3/S23'], 'Gosper_glider_gun', '24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$10bo5bo7bo$11bo3bo$12b2o!', 'Gun', 30, { words: 'a glider every # gens' }],
   ['b3s23-simkin-glider-gun', 'square', ['B3/S23'], 'Simkin_glider_gun', '2A5.2A$2A5.2A2$4.2A$4.2A5$22.2A.2A$21.A5.A$21.A6.A2.2A$21.3A3.A3.2A$26.A4$20.2A$20.A$21.3A$23.A!', 'Gun', 120], // (LifeWiki simkinglidergun.cells)
   ['b3s23-p184-gun', 'square', ['B3/S23'], 'glider_gun', '19.A$17.3A$16.A$16.2A$30.A$28.3A$27.A$27.2A5$20.2A$19.A.A$19.A$19.2A.A$2.2A17.2A$.A.A$.A$2A8$6.2A$5.A.A$5.A$4.2A!', 'Gun', 184], // (LifeWiki p184gun.cells)
   ['b3s23-p46-gun', 'square', ['B3/S23'], 'Gun', '24.2A$24.2A$36.A$10.2A22.3A$2A7.A.A13.2A6.A$2A7.A15.2A6.2A$9.3A4$9.3A21.3A$2A7.A20.2A$2A7.A.A13.A4.2A$10.2A11.A.A4.A.A$24.2A!', 'Gun', 46], // (LifeWiki p46gun2021.cells)
   ['b3s23-new-gun-1', 'square', ['B3/S23'], 'New_gun_1', '25.2A5.2A$25.2A5.2A12$27.2A.2A$26.A5.A2$25.A7.A$25.A2.A.A2.A$25.3A3.3A5$17.A$2A15.2A$2A16.2A$13.2A2.2A4$13.2A2.2A$2A16.2A7.2A$2A15.2A8.2A$17.A!', 'Gun', 46], // (LifeWiki newgun1.cells)
-  ['b3s23-block-laying-switch-engine-predecessor', 'square', ['B3/S23'], 'Block-laying_switch_engine_predecessor', '11.A.A$2A8.A$2A9.A2.A$13.3A!', 'Puffer', 288, 'flies, period #, leaving a trail of debris'], // (LifeWiki blocklayingswitchenginepredecessor.cells)
-  ['b3s23-glider-producing-switch-engine-predecessor', 'square', ['B3/S23'], 'Glider-producing_switch_engine_predecessor', '.A.A$A$.A2.A$3.3A$26.2A$26.2A!', 'Puffer', 384, 'flies, period #, leaving a trail of debris'], // (LifeWiki gliderproducingswitchenginepredecessor.rle)
-  ['b3s23-noah-s-ark', 'square', ['B3/S23'], 'Noah\'s_ark', '10.A.A$9.A$10.A2.A$12.3A6$.A$A.A2$A2.A$2.2A$3.A!', 'Puffer', 1344, 'flies, period #, leaving a trail of debris'], // (LifeWiki noahsark.cells)
-  ['comets-puffer', 'hex', ['B2345/S134/C5'], 'Puffer', 'A.A$A.2A$2.A.A$5A$3.2A$3.2A!', 'Puffer', 96, 'flies at half speed, period #, leaving a trail of debris'], // (its engine's core back every 48, the puffer whole with what it leaves every 96: tools/patternsearch.js, FS.pufferPeriod),
-  ['b3s23-puffer1', 'square', ['B3/S23'], 'Puffer_train', '3.A$4.A$A3.A$.4A4$A$.2A$2.A$2.A$.A3$3.A$4.A$A3.A$.4A!', 'Puffer', 140, 'flies, period #, leaving a trail of debris'], // (Golly Life/Puffers/puffer-train.rle)
-  ['b3s23-coe-ship', 'square', ['B3/S23'], 'Coe_ship', '4.6A$2.2A5.A$2A.A5.A$4.A3.A$6.A$6.2A$5.4A$5.2A.2A$7.2A!', 'Puffer', 16, 'flies, period #, leaving a trail of debris'], // (LifeWiki coeship.cells)
-  ['snowflakes-seed', 'hex', ['B1/S0123456'], 'Infinite_growth', 'A!', 'Infinite_growth', 117, 'grows a snowflake'],
-  ['mazectric-seed', 'square', ['B3/S1234'], 'Infinite_growth', '.A$A$.A!', 'Infinite_growth', 337, 'grows corridors for ever'],
+  ['b3s23-block-laying-switch-engine-predecessor', 'square', ['B3/S23'], 'Block-laying_switch_engine_predecessor', '11.A.A$2A8.A$2A9.A2.A$13.3A!', 'Puffer', 288, { words: 'flies, period #, leaving a trail of debris' }], // (LifeWiki blocklayingswitchenginepredecessor.cells)
+  ['b3s23-glider-producing-switch-engine-predecessor', 'square', ['B3/S23'], 'Glider-producing_switch_engine_predecessor', '.A.A$A$.A2.A$3.3A$26.2A$26.2A!', 'Puffer', 384, { words: 'flies, period #, leaving a trail of debris' }], // (LifeWiki gliderproducingswitchenginepredecessor.rle)
+  ['b3s23-noah-s-ark', 'square', ['B3/S23'], 'Noah\'s_ark', '10.A.A$9.A$10.A2.A$12.3A6$.A$A.A2$A2.A$2.2A$3.A!', 'Puffer', 1344, { words: 'flies, period #, leaving a trail of debris' }], // (LifeWiki noahsark.cells)
+  ['comets-puffer', 'hex', ['B2345/S134/C5'], 'Puffer', 'A.A$A.2A$2.A.A$5A$3.2A$3.2A!', 'Puffer', 96, { words: 'flies at half speed, period #, leaving a trail of debris' }], // (its engine's core back every 48, the puffer whole with what it leaves every 96: tools/patternsearch.js, FS.pufferPeriod),
+  ['b3s23-puffer1', 'square', ['B3/S23'], 'Puffer_train', '3.A$4.A$A3.A$.4A4$A$.2A$2.A$2.A$.A3$3.A$4.A$A3.A$.4A!', 'Puffer', 140, { words: 'flies, period #, leaving a trail of debris' }], // (Golly Life/Puffers/puffer-train.rle)
+  ['b3s23-coe-ship', 'square', ['B3/S23'], 'Coe_ship', '4.6A$2.2A5.A$2A.A5.A$4.A3.A$6.A$6.2A$5.4A$5.2A.2A$7.2A!', 'Puffer', 16, { words: 'flies, period #, leaving a trail of debris' }], // (LifeWiki coeship.cells)
+  ['snowflakes-seed', 'hex', ['B1/S0123456'], 'Infinite_growth', 'A!', 'Infinite_growth', 117, { words: 'grows a snowflake' }],
+  ['mazectric-seed', 'square', ['B3/S1234'], 'Infinite_growth', '.A$A$.A!', 'Infinite_growth', 337, { words: 'grows corridors for ever' }],
   ['meth-meth', 'hex', ['B234/S234'], 'Infinite_growth', '2.A.A$.A2.A$4.A$2A$2.A!', 'Infinite_growth', 189],
   ['few-meth', 'hex', ['B2/S24/C3'], 'Infinite_growth', '4.A$4.A$2A2.A$4A!', 'Infinite_growth', 196],
   ['maze-meth', 'square', ['B3/S12345'], 'Infinite_growth', 'A3.A$2.A$2A$5A!', 'Infinite_growth', 362],
@@ -144,15 +145,15 @@ const PATTERN_ROWS = [
   ['tlife-meth4', 'tri', ['B3/S23'], 'Methuselah', '3A$.A!', 'Methuselah', 430],
   ['demi20embers-meth', 'demi20', ['B379/S0237/C4'], 'Methuselah', '11.A5.A.2A!', 'Methuselah', 2146],
   ['demi20sparks-meth', 'demi20', ['B367/S023/C4'], 'Methuselah', '2.A7.A3.A2.A!', 'Methuselah', 1590],
-  ['rpentomino', 'square', ['B3/S23'], 'R-pentomino', 'b2o$2o$bo!', 'Methuselah', 1103, 'settles at gen #, 6 gliders flying off'],
+  ['rpentomino', 'square', ['B3/S23'], 'R-pentomino', 'b2o$2o$bo!', 'Methuselah', 1103, { words: 'settles at gen #, 6 gliders flying off' }],
   ['longkis-meth', 'kischecker', ['B36/S0158/C3'], 'Methuselah', '5.2A$A3.A.A!', 'Methuselah', 723],
   ['demi13life-meth', 'demi13', ['B357/S0345'], 'Methuselah', '.A.2A8.A$8.A!', 'Methuselah', 1255],
   ['longkites-meth', 'kite', ['B3/S1247'], 'Methuselah', '7.A.2A$4.3A!', 'Methuselah', 157],
   ['kagomelife-meth', 'trihex', ['B349/S0134/C5'], 'Methuselah', 'A$.A$3.A.A$5.A2.A!', 'Methuselah', 355],
   ['tetrakis-b3v23s056-meth', 'tetrakis', ['B3v23/S056'], 'Methuselah', 'A5.A3.2A$4.A6.A!', 'Methuselah', 340],
   ['twistembers-meth', 'twisttri', ['B235/S0457/C5'], 'Methuselah', '8.A$A.A.2A.A!', 'Methuselah', 863],
-  ['acorn', 'square', ['B3/S23'], 'Acorn', 'bo$3bo$2o2b3o!', 'Methuselah', 5206, 'settles at gen #, 13 gliders flying off'],
-  ['diehard', 'square', ['B3/S23'], 'Die_hard', '6bo$2o$bo3b3o!', 'Methuselah', 130, 'dies out at gen #'],
+  ['acorn', 'square', ['B3/S23'], 'Acorn', 'bo$3bo$2o2b3o!', 'Methuselah', 5206, { words: 'settles at gen #, 13 gliders flying off' }],
+  ['diehard', 'square', ['B3/S23'], 'Die_hard', '6bo$2o$bo3b3o!', 'Methuselah', 130, { dies: true }],
   ['kitesimmer-meth', 'kite', ['B346/S0127/C4'], 'Methuselah', '2.A4.A$3A.A5.A!', 'Methuselah', 321],
   ['elongatedfuses-meth', 'elongated', ['B3/S0239'], 'Methuselah', '3.A$3.3A$A3.2A!', 'Methuselah', 2183],
   ['tetrakisembers-meth', 'tetrakis', ['B3/S278'], 'Methuselah', '2A.A$2A.A2.A!', 'Methuselah', 710],
@@ -163,17 +164,17 @@ const PATTERN_ROWS = [
   ['longrhombitri-meth', 'rhombitri', ['B29/S067/C4'], 'Methuselah', '2.2A2.A.A$5.A$2.A2.A5.A!', 'Methuselah', 2369],
   ['type15classic-meth', 'pent15', ['B256/S67'], 'Methuselah', '22.A$14.A$13.A4.A3.A$5.A14.A$19.A!', 'Methuselah', 1277],
   ['hbrink-meth', 'hex', ['B24/S134/C4'], 'Methuselah', '4.A$.A2.A$A.2A$A2.A$.A!', 'Methuselah', 1810],
-  ['kitedrift-meth', 'kite', ['B35/S2356/C4'], 'Methuselah', 'A10.A$.5A.A3.A!', 'Methuselah', 799, 'settles at gen #, a ship flying off'],
+  ['kitedrift-meth', 'kite', ['B35/S2356/C4'], 'Methuselah', 'A10.A$.5A.A3.A!', 'Methuselah', 799, { words: 'settles at gen #, a ship flying off' }],
   ['floretlife-meth', 'floret', ['B26/S3578/C3'], 'Methuselah', 'A3.A2.A2.A$A2.A4.2A.A!', 'Methuselah', 1566],
   ['longkisrhombille-meth', 'kisrhombille', ['B38/S169/C3'], 'Methuselah', '.A3.A6.A2.2A$6.A5.A6.A.A!', 'Methuselah', 463],
   ['kagomeembers-meth', 'trihex', ['B348/S0134/C5'], 'Methuselah', 'A2.A$3.A4.A$2A2.2A$8.A!', 'Methuselah', 498],
-  ['dual314-b258s0456c4-meth', 'dual314', ['B258/S0456/C4'], 'Methuselah', '8.A13.A5.A$3.A3.A4.A.A5.A6.A!', 'Methuselah', 190, 'settles at gen #, 3 ships flying off'],
-  ['dual314-b25s0456c4-meth', 'dual314', ['B25/S0456/C4'], 'Methuselah', '8.A13.A5.A$3.A3.A4.A.A5.A6.A!', 'Methuselah', 190, 'settles at gen #, 3 ships flying off'],
+  ['dual314-b258s0456c4-meth', 'dual314', ['B258/S0456/C4'], 'Methuselah', '8.A13.A5.A$3.A3.A4.A.A5.A6.A!', 'Methuselah', 190, { words: 'settles at gen #, 3 ships flying off' }],
+  ['dual314-b25s0456c4-meth', 'dual314', ['B25/S0456/C4'], 'Methuselah', '8.A13.A5.A$3.A3.A4.A.A5.A6.A!', 'Methuselah', 190, { words: 'settles at gen #, 3 ships flying off' }],
   ['cairo-b2v023v1s156v2-meth', 'cairo', ['B2v02.3v1/S156v2'], 'Methuselah', '.A.A2.2A2$.A.A3.A$A4.A!', 'Methuselah', 4359],
   ['kite-b34v1236s0127c4-meth', 'kite', ['B34v1236/S0127/C4'], 'Methuselah', '3.A.A3.2A.A$2.2A6.A6.A!', 'Methuselah', 581],
   ['hexclassic-meth', 'hex', ['B2/S34'], 'Methuselah', '4.A$4.A$3.A$4A$3A!', 'Methuselah', 254],
   ['kitelife-meth', 'kite', ['B3/S235/C3'], 'Methuselah', '.A2.A.A3.2A$.2A2.2A4.A!', 'Methuselah', 771],
-  ['kitegliders-meth', 'kite', ['B36/S1258'], 'Methuselah', 'A.A2.A.A2.2A$2.A3.A2.2A!', 'Methuselah', 110, 'settles at gen #, a glider flying off'],
+  ['kitegliders-meth', 'kite', ['B36/S1258'], 'Methuselah', 'A.A2.A.A2.2A$2.A3.A2.2A!', 'Methuselah', 110, { words: 'settles at gen #, a glider flying off' }],
   ['rhombitrilife-meth', 'rhombitri', ['B279/S069/C4'], 'Methuselah', '.A5.A$A3.3A2.A$2.A6.2A!', 'Methuselah', 3210],
   ['snubembers-meth', 'snubtri', ['B359/S0146/C3'], 'Methuselah', '9.A$4.A.A4.A3.A$2.2A3.A6.A11.A!', 'Methuselah', 390],
   ['elongatedlife-meth', 'elongated', ['B3/S023'], 'Methuselah', '.A.2A.A$5A2.A!', 'Methuselah', 780],
@@ -181,7 +182,7 @@ const PATTERN_ROWS = [
   ['tetrakislife-meth', 'tetrakis', ['B37/S1'], 'Methuselah', 'A.A.A5.A$2A2.A3.3A!', 'Methuselah', 4016],
   ['demi2life-meth', 'demi2', ['B35/S0138'], 'Methuselah', '.A.A6.A$.A2.A2.A3.4A!', 'Methuselah', 157],
   ['type15life-meth', 'pent15', ['B247/S034/C4'], 'Methuselah', '13.2A7.2A$18.A$14.A3.A.A$23.A$5.A!', 'Methuselah', 363],
-  ['square-b39s2389-meth', 'square', ['B39/S2389'], 'Methuselah', '3A2.A$A2.2A2$A.A.A!', 'Methuselah', 1243, 'settles at gen #, 2 gliders flying off'],
+  ['square-b39s2389-meth', 'square', ['B39/S2389'], 'Methuselah', '3A2.A$A2.2A2$A.A.A!', 'Methuselah', 1243, { words: 'settles at gen #, 2 gliders flying off' }],
   ['kite-b3s123v0257c5-meth', 'kite', ['B3/S123v0257/C5'], 'Methuselah', '2A2.2A5.A$2A4.A3.2A!', 'Methuselah', 788],
   ['b3s23-cat9', 'square', ['B3/S23'], 'Rabbits_relation_17423', '.A$2A.A$4.2A$A2.A$A$A!', 'Methuselah', 1541],
   ['kislife-meth', 'kischecker', ['B389/S0157/C3'], 'Methuselah', '.A.A2.A$6.A.2A$2.3A2.A.A!', 'Methuselah', 1233],
@@ -190,7 +191,7 @@ const PATTERN_ROWS = [
   ['type11life-meth', 'pent11', ['B247/S0345/C4'], 'Methuselah', '3.A9.A4.3A$2A7.A3.2A3.A!', 'Methuselah', 542],
   ['steinsparks-meth', 'pent14', ['B24/S0345/C4'], 'Methuselah', '5.A3.A4.A$6.A2.A.2A.3A$16.A!', 'Methuselah', 420],
   ['rhombitri-b3s02358-meth', 'rhombitri', ['B3/S02358'], 'Methuselah', '3.3A.2A.A$3.2A2.2A.A!', 'Methuselah', 2188],
-  ['square-b389s23-meth', 'square', ['B389/S23'], 'Methuselah', '4.2A$A.A2.A$6A!', 'Methuselah', 1108, 'settles at gen #, a glider flying off'],
+  ['square-b389s23-meth', 'square', ['B389/S23'], 'Methuselah', '4.2A$A.A2.A$6A!', 'Methuselah', 1108, { words: 'settles at gen #, a glider flying off' }],
   ['kite-b3v012s0234v3-meth', 'kite', ['B3v012/S0234v3'], 'Methuselah', '6.A.2A5.A.A$2A.A3.A2.2A!', 'Methuselah', 544],
   ['b3s23-cat12', 'square', ['B3/S23'], 'Rabbits_relation_17465', 'A.3A$A4.A$A.A.A$.A2.A!', 'Methuselah', 1962],
   ['snublife-meth', 'snubtri', ['B38/S1369'], 'Methuselah', '19.A$A11.A.A2.2A2.A.A2.A$5.A.A4.A!', 'Methuselah', 2497],
@@ -212,7 +213,7 @@ const PATTERN_ROWS = [
   ['tlife-meth', 'tri', ['B3/S23'], 'Methuselah', '4.A2.2A$.A3.2A.A$3A.A.3A$2.2A.A$.A.A!', 'Methuselah', 1166],
   ['b3s23-cat7', 'square', ['B3/S23'], 'Iwona', '14.3A6$2.A$3.2A$3.A14.A$18.A$18.A$19.A$18.2A$7.2A$8.A5$2A$.A!', 'Methuselah', 955],
   ['b3s23-cat11', 'square', ['B3/S23'], 'Justyna', '17.A$16.A2.A$17.3A$17.A2.A2$2A16.A$.A16.A$18.A8$19.3A$11.3A!', 'Methuselah', 2896],
-  ['highlife-rep', 'square', ['B36/S23'], 'Replicator', '2b3o$bo2bo$o3bo$o2bo$3o!', 'Replicator', 12, 'copies of itself every # gens, along a diagonal'],
+  ['highlife-rep', 'square', ['B36/S23'], 'Replicator', '2b3o$bo2bo$o3bo$o2bo$3o!', 'Replicator', 12, { words: 'copies of itself every # gens, along a diagonal' }],
   ['pythagoraslife-osc', 'pythagorean', ['B28/S28'], 'Oscillator', 'A$A!', 'Oscillator', 2],
   ['octagonlife-osc', 'truncsquare', ['B278/S2'], 'Oscillator', 'A.A!', 'Oscillator', 2],
   ['octagonchimes-osc', 'truncsquare', ['B27/S28'], 'Oscillator', 'A.A!', 'Oscillator', 2],
@@ -350,33 +351,33 @@ const PATTERN_ROWS = [
   ['callahan-p14', 'hex', ['B2o/S2m34'], 'Oscillator', '3.A.A$2.3A.A$.A2.2A$.A.A.A$A2.2A$3A.A$A.A!', 'Oscillator', 14], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 999)
   ['demi2ships-osc', 'demi2', ['B23/S1478/C5'], 'Oscillator', '6.A5.2BA2.A$A2.B4.B.BADC2.D$B.A.A3.AC.AC.D.2C!', 'Oscillator', 52],
   ['daynight-p7', 'square', ['B3678/S34678'], 'Oscillator', '.A.A$6A$6A$A2.2A$3.3A$2.3A!', 'Oscillator', 7], // (LifeWiki's Day & Night: the smallest of its period)
-  ['callahan-p33', 'hex', ['B2o/S2m34'], 'Oscillator', '3.3A$3.A.2A$.A.2A.A$A.A.2A$A.2A.A$.A.2A$3A!', 'Oscillator', 33, 'period # (its rotor 11)'], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 988)
+  ['callahan-p33', 'hex', ['B2o/S2m34'], 'Oscillator', '3.3A$3.A.2A$.A.2A.A$A.A.2A$A.2A.A$.A.2A$3A!', 'Oscillator', 33, { words: 'period # (its rotor 11)' }], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 988)
   ['cairogliders-osc', 'cairo', ['B23/S6/C3'], 'Oscillator', 'A.B2.AB2A$B3.BA.ABA$3.2A2B2.A$B2.A.A3B$2.B3.A!', 'Oscillator', 6],
   ['callahan-p66-tentacle', 'hex', ['B2o/S2m34'], 'tentacle', '10.A$8.2A$3.2A3.A$2.A.3A.A$2.A.A.2A$.2A.2A$A.2A$2A$.A!', 'Oscillator', 66], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 177)
   ['callahan-p22-b', 'hex', ['B2o/S2m34'], 'b', '8.2A$4.A.3A3.A$.5A.A2.2A$2.A.4A$.3A2.A$A.2A!', 'Oscillator', 22], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1051)
-  ['callahan-p28', 'hex', ['B2o/S2m34'], 'Oscillator', '8.A$8.A$6.4A$4.3A2.A.A$A.2A4.A2.A$3A5.5A$2.A6.A$.A6.A$.2A!', 'Oscillator', 28, 'period # (its rotor 7)'], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 942)
+  ['callahan-p28', 'hex', ['B2o/S2m34'], 'Oscillator', '8.A$8.A$6.4A$4.3A2.A.A$A.2A4.A2.A$3A5.5A$2.A6.A$.A6.A$.2A!', 'Oscillator', 28, { words: 'period # (its rotor 7)' }], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 942)
   ['daynight-p11', 'square', ['B3678/S34678'], 'Oscillator', '3.A2.A$3.3A.A$3.5A$2.5A$.5A$5A$A.3A$.A2.A!', 'Oscillator', 11], // (LifeWiki's Day & Night: the smallest of its period)
   ['daynight-p10', 'square', ['B3678/S34678'], 'Oscillator', '6.A$4.A.3A$4.5A$2A2.4A$9A$.4A2.2A$.2A!', 'Oscillator', 10], // (LifeWiki's Day & Night: the smallest of its period)
-  ['callahan-p22', 'hex', ['B2o/S2m34'], 'Oscillator', '11.A$10.A$8.3A$5.3A2.A$2.A4.A.3A$2.3A.3A$.2A.3A$2.A.A$.3A$A.A$2.A!', 'Oscillator', 22, 'period # (its rotor 11)'], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 976)
+  ['callahan-p22', 'hex', ['B2o/S2m34'], 'Oscillator', '11.A$10.A$8.3A$5.3A2.A$2.A4.A.3A$2.3A.3A$.2A.3A$2.A.A$.3A$A.A$2.A!', 'Oscillator', 22, { words: 'period # (its rotor 11)' }], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 976)
   ['callahan-p46', 'hex', ['B2o/S2m34'], 'Oscillator', '8.A$5.A.3A$3.4A$3.A.A$3.4A$2.A.A.A$.5A$2.A.A$5A$2.A.A$.A!', 'Oscillator', 46], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1097)
-  ['callahan-p102', 'hex', ['B2o/S2m34'], 'Oscillator', '5.A$2.A.2A$2.3A2.A$2.A.A$.3A2.2A.A$A3.2A.2A$3.A.2A.A$3.A2.2A$2.A.2A.A$2.2A!', 'Oscillator', 102, 'period # (its rotor 17)'], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1009)
+  ['callahan-p102', 'hex', ['B2o/S2m34'], 'Oscillator', '5.A$2.A.2A$2.3A2.A$2.A.A$.3A2.2A.A$A3.2A.2A$3.A.2A.A$3.A2.2A$2.A.2A.A$2.2A!', 'Oscillator', 102, { words: 'period # (its rotor 17)' }], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1009)
   ['callahan-p9', 'hex', ['B2o/S2m34'], 'Oscillator', '3.2A$2.A.2A$2.2A.A$.A.2A$3A.3A$.A2.A.2A$3.A3.A$3.2A.A$3.2A.A$2.A.3A$2.2A!', 'Oscillator', 9], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 960)
   ['daynight-p15', 'square', ['B3678/S34678'], 'Oscillator', '2A.2A4.2A$4A3.4A$.9A$4A3.4A$2A4.2A.2A!', 'Oscillator', 15], // (LifeWiki's Day & Night: the smallest of its period)
   ['kisrhombillelife-osc', 'kisrhombille', ['B356/S6789/C5'], 'Oscillator', '16.AD2C2.2A.B3.ADC3.A.BA.A3.A$11.AD2BCB2A.5A.B.D2.2A.AC2A2B!', 'Oscillator', 60],
   ['bays45-34-osc', 'tri', ['B45/S34'], 'Oscillator', '10.2A$8.3A$6.4A3.3A$4.3A3.4A$2.4A3.3A$3A3.4A$5.3A$4.2A!', 'Oscillator', 4], // (Carter Bays' TriLife, Golly's TriLife.zip (osc-p4-B45S34.rle): its squares cut by \, ours by /, mirrored)
   ['daynight-p9', 'square', ['B3678/S34678'], 'Oscillator', '.2A5.2A$3A5.3A$2A7.2A$5.A$4.3A$3.5A$4.3A$5.A$2A7.2A$3A5.3A$.2A5.2A!', 'Oscillator', 9], // (LifeWiki's Day & Night: the smallest of its period)
   ['callahan-p18', 'hex', ['B2o/S2m34'], 'Oscillator', '12.A$10.2A$10.3A$8.3A$7.A2.A$3.2A.5A$3.2A2.2A$.2A.3A$2.2A.2A$.A.2A$.2A.2A$A.2A$2A.A!', 'Oscillator', 18], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1026)
-  ['callahan-p87', 'hex', ['B2o/S2m34'], 'Oscillator', '9.A$8.3A$6.2A.A$3.3A.2A$3.A4.A$3.A3.A$2.A2.3A$2.3A.2A$.A.A.A$6A$2.A2.A$.A.A2.A$3A$3A!', 'Oscillator', 87, 'period # (its rotor 29)'], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1082)
-  ['callahan-p95', 'hex', ['B2o/S2m34'], 'Oscillator', '8.3A.A$8.A.4A$5.5A.A$5.A.A.2A$4.5A.A$5.A.4A$.A.2A2.2A$.2A.2A$A.2A$2A.A$.A!', 'Oscillator', 95, 'period # (its rotor 19)'], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1038)
-  ['pulsar', 'square', ['B3/S23'], 'Pulsar', '2b3o3b3o$$o4bobo4bo$o4bobo4bo$o4bobo4bo$2b3o3b3o$$2b3o3b3o$o4bobo4bo$o4bobo4bo$o4bobo4bo$$2b3o3b3o!', 'Oscillator', 3, 'beats with period #'],
-  ['callahan-p78', 'hex', ['B2o/S2m34'], 'Oscillator', '6.2A.A$3.3A.5A$.A.A.A.A.A$.4A.4A$.A2.2A.A.3A$2A.A2.2A.A.A$.A3.A.2A$5.2A.A2$3.2A$2.A!', 'Oscillator', 78, 'period # (its rotor 26)'], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1065)
-  ['callahan-p21', 'hex', ['B2o/S2m34'], 'Oscillator', '7.A.A$7.2A$3.A.2A.2A$3.3A3.3A$2.A2.A4.A$2.2A2.2A.A$.A.3A.A.A$2.A.A.3A$2.2A2.A.A$2A.2A.2A$.2A.2A$A.2A$2.A!', 'Oscillator', 21, 'period # (its rotor 7)'], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 927)
-  ['b3s23-wwei23-backrake', 'square', ['B3/S23'], 'wwei23_backrake', '9.A7.A$.3A4.3A5.3A$A2.A3.A2.2A4.A.2A$3.A3.A3.A5.3A$3.A4.2A2.A4.2A$A.A8.A!', 'Rake', 12, 'flies, period #, shooting spaceships'], // (LifeWiki wwei23backrake.cells)
-  ['b3s23-backrake-2', 'square', ['B3/S23'], 'Backrake_2', '3.A$2.3A$.2A.A5.A$.3A5.3A$2.2A4.A2.2A3.3A$8.3A4.A2.A$18.A$18.A$18.A$2.3A12.A$2.A2.A$2.A$2.A$3.A7$3A$A2.A11.A$A13.3A$A12.2A.A$A12.3A$.A12.2A!', 'Rake', 12, 'flies, period #, shooting spaceships'], // (LifeWiki backrake2.cells)
-  ['b3s23-backward-space-rake', 'square', ['B3/S23'], 'Backward_space_rake', '12.2A5.4A$10.2A.2A3.A3.A$10.4A8.A$11.2A5.A2.A2$9.A$8.2A8.2A$7.A9.A2.A$8.5A4.A2.A$9.4A3.2A.2A$12.A4.2A4$19.4A$18.A3.A$.4A17.A$A3.A13.A2.A$4.A$A2.A!', 'Rake', 20, 'flies, period #, shooting spaceships'], // (LifeWiki backwardspacerake.cells)
-  ['b3s23-space-rake', 'square', ['B3/S23'], 'Space_rake', '11.2A5.4A$9.2A.2A3.A3.A$9.4A8.A$10.2A5.A2.A2$8.A$7.2A8.2A$6.A9.A2.A$7.5A4.A2.A$8.4A3.2A.2A$11.A4.2A4$18.4A$A2.A13.A3.A$4.A16.A$A3.A12.A2.A$.4A!', 'Rake', 20, 'flies, period #, shooting spaceships'], // (LifeWiki spacerake.cells)
-  ['comets-seed', 'hex', ['B2345/S134/C5'], 'Ship_pair', '3A$3A!', 'Seed', null, 'breaks at once into 2 ships'],
-  ['daynight-rocket-predecessor', 'square', ['B3678/S34678'], 'Rocket_predecessor', '.2A$A.2A$8A$A.2A$.2A!', 'Seed', null, 'becomes a rocket'], // (LifeWiki's Day & Night)
+  ['callahan-p87', 'hex', ['B2o/S2m34'], 'Oscillator', '9.A$8.3A$6.2A.A$3.3A.2A$3.A4.A$3.A3.A$2.A2.3A$2.3A.2A$.A.A.A$6A$2.A2.A$.A.A2.A$3A$3A!', 'Oscillator', 87, { words: 'period # (its rotor 29)' }], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1082)
+  ['callahan-p95', 'hex', ['B2o/S2m34'], 'Oscillator', '8.3A.A$8.A.4A$5.5A.A$5.A.A.2A$4.5A.A$5.A.4A$.A.2A2.2A$.2A.2A$A.2A$2A.A$.A!', 'Oscillator', 95, { words: 'period # (its rotor 19)' }], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1038)
+  ['pulsar', 'square', ['B3/S23'], 'Pulsar', '2b3o3b3o$$o4bobo4bo$o4bobo4bo$o4bobo4bo$2b3o3b3o$$2b3o3b3o$o4bobo4bo$o4bobo4bo$o4bobo4bo$$2b3o3b3o!', 'Oscillator', 3, { words: 'beats with period #' }],
+  ['callahan-p78', 'hex', ['B2o/S2m34'], 'Oscillator', '6.2A.A$3.3A.5A$.A.A.A.A.A$.4A.4A$.A2.2A.A.3A$2A.A2.2A.A.A$.A3.A.2A$5.2A.A2$3.2A$2.A!', 'Oscillator', 78, { words: 'period # (its rotor 26)' }], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 1065)
+  ['callahan-p21', 'hex', ['B2o/S2m34'], 'Oscillator', '7.A.A$7.2A$3.A.2A.2A$3.3A3.3A$2.A2.A4.A$2.2A2.2A.A$.A.3A.A.A$2.A.A.3A$2.2A2.A.A$2A.2A.2A$.2A.2A$A.2A$2.A!', 'Oscillator', 21, { words: 'period # (its rotor 7)' }], // (Paul Callahan's hexagonal Life, 1997, radicaleye.com/lifepage/hexrule.txt line 927)
+  ['b3s23-wwei23-backrake', 'square', ['B3/S23'], 'wwei23_backrake', '9.A7.A$.3A4.3A5.3A$A2.A3.A2.2A4.A.2A$3.A3.A3.A5.3A$3.A4.2A2.A4.2A$A.A8.A!', 'Rake', 12, { words: 'flies, period #, shooting spaceships' }], // (LifeWiki wwei23backrake.cells)
+  ['b3s23-backrake-2', 'square', ['B3/S23'], 'Backrake_2', '3.A$2.3A$.2A.A5.A$.3A5.3A$2.2A4.A2.2A3.3A$8.3A4.A2.A$18.A$18.A$18.A$2.3A12.A$2.A2.A$2.A$2.A$3.A7$3A$A2.A11.A$A13.3A$A12.2A.A$A12.3A$.A12.2A!', 'Rake', 12, { words: 'flies, period #, shooting spaceships' }], // (LifeWiki backrake2.cells)
+  ['b3s23-backward-space-rake', 'square', ['B3/S23'], 'Backward_space_rake', '12.2A5.4A$10.2A.2A3.A3.A$10.4A8.A$11.2A5.A2.A2$9.A$8.2A8.2A$7.A9.A2.A$8.5A4.A2.A$9.4A3.2A.2A$12.A4.2A4$19.4A$18.A3.A$.4A17.A$A3.A13.A2.A$4.A$A2.A!', 'Rake', 20, { words: 'flies, period #, shooting spaceships' }], // (LifeWiki backwardspacerake.cells)
+  ['b3s23-space-rake', 'square', ['B3/S23'], 'Space_rake', '11.2A5.4A$9.2A.2A3.A3.A$9.4A8.A$10.2A5.A2.A2$8.A$7.2A8.2A$6.A9.A2.A$7.5A4.A2.A$8.4A3.2A.2A$11.A4.2A4$18.4A$A2.A13.A3.A$4.A16.A$A3.A12.A2.A$.4A!', 'Rake', 20, { words: 'flies, period #, shooting spaceships' }], // (LifeWiki spacerake.cells)
+  ['comets-seed', 'hex', ['B2345/S134/C5'], 'Ship_pair', '3A$3A!', 'Seed', null, { words: 'breaks at once into 2 ships' }],
+  ['daynight-rocket-predecessor', 'square', ['B3678/S34678'], 'Rocket_predecessor', '.2A$A.2A$8A$A.2A$.2A!', 'Seed', null, { words: 'becomes a rocket' }], // (LifeWiki's Day & Night)
   ['b3s23-block', 'square', ['B3/S23'], 'Block', '2A$2A!', 'Still_life'], // (LifeWiki's archive, checked in the app: period 1)
   ['b3s23-tub', 'square', ['B3/S23'], 'Tub', '.A$A.A$.A!', 'Still_life'], // (LifeWiki's archive, checked in the app: period 1)
   ['b36s23-block', 'square', ['B36/S23'], 'Block', '2A$2A!', 'Still_life'], // (Catagolue xs4_33, found 5,147,810,660 times; checked in the app: period 1)

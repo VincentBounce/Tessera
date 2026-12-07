@@ -311,6 +311,7 @@
           name = (b.querySelector('.mode-name') ?? b.querySelector('span') ?? b).textContent.trim();
         return (
           b.offsetParent !== null &&
+          !(el === b && b.dataset.tipHtml) && // (its own tooltip in HTML: a hunt's result's, see resultsTable)
           !(tip && tip.replace(/^[^:]*:\s*/, '') !== name && (el === b || el.dataset.tipHtml))
         );
       })

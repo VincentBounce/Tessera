@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1343';
+const VERSION = '0.5.1344';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32483,29 +32483,21 @@ function renderHunt() {
   // its results, a table (see resultsTable): its columns by what it ranks, the first its score (Longest's gens, a battle's
   // gens in contact × how even), coloured by how rare it is among all the starts tried (see scoreRarity)
   const n = walk.life.seed.length,
-    gens = (r) => `${r.P ? '' : '≥ '}${formatNumber(r.T)}`,
-    ends = (r) => (r.extinct ? 'dies out' : r.P === 1 ? 'settles' : r.P ? `p${formatNumber(r.P)} loop` : 'still on'),
-    from = ['From', (r) => formatNumber(r.live)];
+    gens = (r) => `${r.P ? '' : '≥ '}${r.T}`,
+    ends = (r) => (r.extinct ? 'dies out' : r.P === 1 ? 'settles' : r.P ? `p${r.P} loop` : 'still on'),
+    from = ['From', (r) => String(r.live)];
   const columns =
     K > 1
       ? [
-          ['Score', (r) => formatNumber(Math.round(r.contacts * r.balance))],
-          ['Contact', (r) => formatNumber(r.contacts)],
+          ['Score', (r) => String(Math.round(r.contacts * r.balance))],
+          ['Contact', (r) => String(r.contacts)],
           ['Even', (r) => r.balance.toFixed(2)],
-          [
-            'Ends',
-            (r) =>
-              r.winner
-                ? `${teamName(r.winner - 1)} ${formatNumber(r.alone)}`
-                : r.P
-                  ? `${ends(r)} ${formatNumber(r.T)}`
-                  : `≥ ${formatNumber(r.T)}`,
-          ],
+          ['Ends', (r) => (r.winner ? `${teamName(r.winner - 1)} ${r.alone}` : r.P ? `${ends(r)} ${r.T}` : `≥ ${r.T}`)],
         ]
       : ({
-          peak: [['Peak', (r) => formatNumber(r.peak)], ['At gen', (r) => formatNumber(r.peakAt)], from],
+          peak: [['Peak', (r) => String(r.peak)], ['At gen', (r) => String(r.peakAt)], from],
           cover: [
-            ['Reached', (r) => (r.allAt ? `all, ${formatNumber(r.allAt)}` : `${Math.floor((100 * r.reached) / n)} %`)],
+            ['Reached', (r) => (r.allAt ? `all, ${r.allAt}` : `${Math.floor((100 * r.reached) / n)} %`)],
             ['Gens', gens],
             from,
           ],

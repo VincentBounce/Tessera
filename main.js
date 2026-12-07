@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1345';
+const VERSION = '0.5.1346';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24347,7 +24347,7 @@ function discPatch(items, W, mid, norm = Math.hypot, each = flatEach) {
 // A grid of tiles laid flat (rows, its cells; out, the tiles round them, its walls those touching a cell; each(item, f): f(x, y)
 // for each of its corners), placed as the squares' grid of side W, mid at its middle: its polygons, cells then walls (see
 // packedPolygons), its core (the items marked core: its middle's), its tiles' kinds and width; a disc's (see discPatch), one
-// tile cut again and again (the pinwheel's triangle: every tile a cell, no wall, see PINWHEEL_TRIANGLE)
+// tile cut again and again (the pinwheel's triangle: every tile a cell, its walls a band round it, see PINWHEEL_TRIANGLE)
 function tilePatch(rows, out, W, mid, each = flatEach, nearOut = () => true) {
   // (nearOut(item): whether a cell may touch the tiles round it, its walls; a disc's, its last ring only, see discPatch: not
   // each corner of its million cells looked for among its walls', 2.4 s of a hats' disc till v0.5.772)
@@ -25065,6 +25065,7 @@ const PINWHEEL_TRIANGLE = Object.assign(
         [0, L],
       ],
     ]; // (its right angle's corner, its long leg's end, its short leg's)
+    const [A, B, C] = tris[0];
     for (let c = 0; c < k; c++) tris = tris.flatMap(pinwheelSplit);
     const items = cornersOnSides(tris).map((p, i) => ({
       p: p.flat(),
@@ -25077,7 +25078,20 @@ const PINWHEEL_TRIANGLE = Object.assign(
         return side([r, r]) * side(R) >= 0;
       });
     items[tris.findIndex(inside)].core = true;
-    return tilePatch(items, [], W, [L, L / 2]);
+    // its walls: a band a tile's short leg wide round it (every tile its legs 1 and 2), a trapezoid a side, from its corners
+    // to the outer triangle's, its sides each 1 out (its hypotenuse x + 2y = 2L, √5 out)
+    const h = 2 * L + Math.sqrt(5),
+      [a, b, c] = [
+        [-1, -1],
+        [h + 2, -1],
+        [-1, (h + 1) / 2],
+      ],
+      band = [
+        [A, B, b, a],
+        [B, C, c, b],
+        [C, A, a, c],
+      ].map((q) => ({ p: q.flat() }));
+    return tilePatch(items, band, W, [L, L / 2]);
   }),
   {
     outline: 'triangle',

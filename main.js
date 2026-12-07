@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1342';
+const VERSION = '0.5.1343';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -30949,7 +30949,7 @@ function bordersOf(L, a) {
  * (alive, the key, born of each colour, cells beside another colour's) kept LIFE_H generations (more as fewer runs go on), read back then; a run
  * ended (repeating, all reached, or the cap), its place a new start's. */
 function huntRuns(L, { cells, all, choices, nth }, cap, goal, report) {
-  // goal: one colour's (see HUNT_GOALS)
+  // goal: see HUNT_GOALS
   const n = L.seed.length,
     K = L.colours,
     { start, list } = L.nbr,
@@ -31071,7 +31071,7 @@ function huntRuns(L, { cells, all, choices, nth }, cap, goal, report) {
     const winner = s.colours === 1 ? s.byColour.findIndex((c, k) => k && c) : 0,
       extinct = s.alive + s.dying === 0;
     return {
-      score: touching * balance + T / 1e6,
+      score: goal === 'dies' && !extinct ? -Infinity : touching * balance + T / 1e6,
       contacts: touching,
       T,
       P,
@@ -31245,15 +31245,23 @@ function huntRuns(L, { cells, all, choices, nth }, cap, goal, report) {
   setTimeout(slice, 0);
   return hunt;
 }
-const hunt = { run: null, top: [], scores: [], status: '', picked: null, goal: 'longest', key: '' }; // goal in one colour: longest, dies, peak or cover (colours: a battle)
+const hunt = { run: null, top: [], scores: [], status: '', picked: null, goal: 'longest', key: '' }; // goal: longest, dies, peak, cover or full (a battle: longest or dies)
 let huntKept = 0; // the results kept so far, all hunts: each one's number its identity (picked: the one played's)
 // What the hunt looks for in one colour: the longest life, the longest till it dies out, the most cells alive at once,
-// or every cell alive once the soonest (seen in Heatmap), the last two from a start in a zone, not the whole grid; the
-// longest battle (in colours, the goals hidden); last, the longest that ends with FULL_END of its cells alive or more (as
-// it settles or loops: a rule whose soups fill the grid). Each: its picture, its name, its words
+// or every cell alive once the soonest (seen in Heatmap), the last two from a start in a zone, not the whole grid; last,
+// the longest that ends with FULL_END of its cells alive or more (as it settles or loops: a rule whose soups fill the grid).
+// In colours, the first two only (BATTLE_GOALS): the longest battle, the longest dying out. Each: its picture, its name, its words
 const HUNT_GOALS = {
-  longest: ['goalLongest', 'Longest', 'The start that lives on the most generations, however it ends'],
-  dies: ['goalDies', 'Dies out', 'The start that lives on the most generations and ends empty, to the last cell'],
+  longest: [
+    'goalLongest',
+    'Longest',
+    'The start that lives on the most generations, however it ends; in a battle, the longest fight, its colours touching and even',
+  ],
+  dies: [
+    'goalDies',
+    'Dies out',
+    'The start that lives on the most generations and ends empty, to the last cell; in a battle, the longest fight that ends so',
+  ],
   peak: ['goalPeak', 'Peak', 'The start that has the most cells alive at once, from a zone (not the whole grid)'],
   cover: [
     'goalCover',
@@ -31261,8 +31269,8 @@ const HUNT_GOALS = {
     'Fastest to reach all cells: the start whose cells are all alive once the soonest (Heatmap shows it), from a zone (not the whole grid)',
   ],
   full: ['goalFull', 'Ends ≥3/4', 'The start that lasts longest and ends with 3/4 of its cells alive or more'],
-  battle: ['goalBattle', 'Battle', 'The longest fight, its colours touching and even: in colours, the only hunt'],
 };
+const BATTLE_GOALS = ['longest', 'dies']; // (a battle's: the others a colour's own)
 const FULL_END = 0.75; // (Ends ≥3/4: this share of the cells alive or more as it ends)
 const peakHunt = () => walk.life.colours === 1 && (hunt.goal === 'peak' || hunt.goal === 'cover'); // (a zone's: the whole grid a soup full already)
 function pickGoal(goal) {
@@ -32326,7 +32334,7 @@ const huntOn = () =>
 function huntFits() {
   const K = lifeParts(),
     laid = `${gridKey()}|${K}|${walk.life.ruleText}|${placementKey()}`, // (its parts' places too: where a picture or a pattern is laid)
-    key = `${laid}|${lifeParts() === 1 ? hunt.goal : ''}|${plane.seedRadius}`; // (Seed's radius)
+    key = `${laid}|${hunt.goal}|${plane.seedRadius}`; // (Seed's radius)
   if (hunt.laidKey !== laid) {
     hunt.laidKey = laid;
     hunt.laid = {};
@@ -32409,7 +32417,7 @@ function renderHunt() {
     busy = !!hunt.run;
   const what =
     K > 1
-      ? 'the longest battle'
+      ? { longest: 'the longest battle', dies: 'the longest battle dying out' }[hunt.goal]
       : {
           longest: 'the longest life',
           dies: 'the longest life dying out',
@@ -32418,14 +32426,13 @@ function renderHunt() {
           cover: 'the fastest to reach all cells',
         }[hunt.goal];
   for (const b of $('huntGoals').querySelectorAll('button')) {
-    const battle = b.dataset.goal === 'battle';
     setTile(b, {
-      on: battle ? K > 1 : K === 1 && b.dataset.goal === hunt.goal,
+      on: b.dataset.goal === hunt.goal,
       whyNot: ({ lifeTeams: teams = lifeTeams }) =>
-        battle === teams > 1 ? '' : battle ? 'Not in Solo.' : 'Not in a battle.',
+        teams > 1 && !BATTLE_GOALS.includes(b.dataset.goal) ? 'Not in a battle.' : '',
       enabledBy: 'lifeTeams',
     });
-  } // (a battle's in teams)
+  }
   // one line under the button: what the zone has put on the grid, and (Life) what a hunt will try; how far it got while it
   // runs, what it found after
   const L = walk.life,
@@ -32461,10 +32468,12 @@ function renderHunt() {
   setTile($('huntBtn'), {
     whyNot: busy
       ? null
-      : ({ start = plane.start }) =>
-          peakHunt() && (start === 'wild' || start === 'digits')
-            ? 'Not from Wild nor Digits: the grid is full already, no peak to look for.'
-            : '',
+      : ({ start = plane.start, lifeTeams: teams = lifeTeams }) =>
+          teams > 1 && !BATTLE_GOALS.includes(hunt.goal)
+            ? `${HUNT_GOALS[hunt.goal][1]}: not in a battle.`
+            : peakHunt() && (start === 'wild' || start === 'digits')
+              ? 'Not from Wild nor Digits: the grid is full already, no peak to look for.'
+              : '',
   }); // (by the setup's start: a click on it lights the starts that allow it, see enablersFor; running, Stop, never greyed)
   $('huntBtn').title = `${hunts}\n${shown}`;
   $('huntBtn').dataset.limits =
@@ -32687,25 +32696,19 @@ function huntClick() {
     plan = huntPlan(),
     all = plan.all;
   hunt.top = [];
-  hunt.run = huntRuns(
-    L,
-    plan,
-    HUNT_GENERATIONS[K === 1 ? 0 : 1],
-    K === 1 ? hunt.goal : null,
-    (top, n, done, [on, g] = [], scores) => {
-      if (top) hunt.top = top;
-      hunt.scores = scores;
-      if (done) {
-        hunt.status = `All ${formatNumber(all)} tried · ${hunt.top.length ? `${formatNumber(hunt.top.length)} kept` : K > 1 ? 'no battle' : hunt.goal === 'dies' ? 'none dies out' : hunt.goal === 'full' ? 'none ends 3/4 alive' : 'nothing lasts'}`;
-        stopHunt();
-        return;
-      }
-      const [b, e] = plan.space ?? [],
-        of = all ? formatNumber(all) : b ? powerWords(b, e) : ''; // (the starts it has: all, or so many a cell's or colour's choices)
-      hunt.status = `${all ? '' : '🎲 '}${of ? `${formatNumber(n)} / ${of}` : formatNumber(n)} tried · ${formatNumber(hunt.top.length)} kept · ${formatNumber(on)} running, up to gen ${formatNumber(g)}`; // (🎲: drawn at random, not each in turn)
-      renderHunt();
-    },
-  );
+  hunt.run = huntRuns(L, plan, HUNT_GENERATIONS[K === 1 ? 0 : 1], hunt.goal, (top, n, done, [on, g] = [], scores) => {
+    if (top) hunt.top = top;
+    hunt.scores = scores;
+    if (done) {
+      hunt.status = `All ${formatNumber(all)} tried · ${hunt.top.length ? `${formatNumber(hunt.top.length)} kept` : hunt.goal === 'dies' ? 'none dies out' : K > 1 ? 'no battle' : hunt.goal === 'full' ? 'none ends 3/4 alive' : 'nothing lasts'}`;
+      stopHunt();
+      return;
+    }
+    const [b, e] = plan.space ?? [],
+      of = all ? formatNumber(all) : b ? powerWords(b, e) : ''; // (the starts it has: all, or so many a cell's or colour's choices)
+    hunt.status = `${all ? '' : '🎲 '}${of ? `${formatNumber(n)} / ${of}` : formatNumber(n)} tried · ${formatNumber(hunt.top.length)} kept · ${formatNumber(on)} running, up to gen ${formatNumber(g)}`; // (🎲: drawn at random, not each in turn)
+    renderHunt();
+  });
   hunt.status = hunt.run ? 'Starting…' : 'Too big to hunt';
   renderHunt();
 }
@@ -42022,7 +42025,7 @@ $('brushFlip').addEventListener('click', () => {
 });
 $('huntBtn').addEventListener('click', huntClick);
 $('backBtn').addEventListener('click', () => searchBack(backSearch.life !== walk.life));
-// one choice, a tab group: in one colour the four, in colours Battle (picked by itself, see renderHunt)
+// one choice, a tab group: in colours, BATTLE_GOALS' only
 $('huntGoals').replaceChildren(
   tileGroup(
     Object.entries(HUNT_GOALS).map(([goal, [pic, name, words]]) => {
@@ -42031,12 +42034,9 @@ $('huntGoals').replaceChildren(
         text: name,
         title: words,
         byDefault: goal === 'longest' ? 'yes' : '',
-        click:
-          goal === 'battle'
-            ? null
-            : () => {
-                if (goal !== hunt.goal) pickGoal(goal);
-              },
+        click: () => {
+          if (goal !== hunt.goal) pickGoal(goal);
+        },
       }); // (see hunt)
       b.dataset.goal = goal;
       return b;

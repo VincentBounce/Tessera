@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1344';
+const VERSION = '0.5.1345';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -41271,7 +41271,7 @@ function tick(now = performance.now()) {
   if (playing || reversing) {
     stepsDue += (stepsPerSecond() / screenHz()) * Math.max(1, Math.round(dt * screenHz())); // by the frames the screen showed (a frame lost: two), not their trembling times: each step as many frames (see evenSpeed)
     const k = Math.floor(stepsDue),
-      from = walk.lifeGoal ?? stepShown; // (on from where it was going: a batch on the card, its steps not lost)
+      from = stepAsked(); // (on from where it was going: a batch on the card, its steps not lost)
     stepsDue -= k;
     if (k > 0 || walk.lifeGoal !== null) {
       // (no step this frame: its batch back taken all the same, the next one sent)
@@ -41474,10 +41474,13 @@ $('stop').addEventListener('click', () => {
   play(false);
   reverse(false);
 });
+// the step asked: Life's generation it goes to while its batches come back (see lifeTo), else the one shown; a step and a
+// step back from it, as Play goes on from it (a double click: two steps, not one from a generation passing by)
+const stepAsked = () => walk.lifeGoal ?? stepShown;
 $('step').addEventListener('click', () => {
   play(false);
   reverse(false);
-  advanceTo(stepShown + 1);
+  advanceTo(stepAsked() + 1);
 });
 $('reverse').addEventListener('click', () => playerButton('reverse').go());
 $('jump10k').addEventListener('click', () => advanceTo(stepShown + 10000 * away()));
@@ -41548,7 +41551,7 @@ $('activity').addEventListener('pointermove', (e) => {
   const g = curveStep(e);
   $('activity').classList.toggle('out', g !== null && !lifeWithin(g));
 });
-$('back').addEventListener('click', () => seekTo(stepShown - 1));
+$('back').addEventListener('click', () => seekTo(stepAsked() - 1));
 $('colourMode').addEventListener('change', () => {
   needsFull = true;
   renderColourButtons();

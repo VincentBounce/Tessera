@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1341';
+const VERSION = '0.5.1342';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -31068,8 +31068,19 @@ function huntRuns(L, { cells, all, choices, nth }, cap, goal, report) {
     // (no contact at all: the longer first)
     const balance = Math.max(0, 1 - cv / Math.sqrt(K - 1)),
       touching = s.inContact[Math.min(T, s.inContact.length - 1)]; // 1 all even, 0 one colour doing it all (CV at most √(K − 1))
-    const winner = s.colours === 1 ? s.byColour.findIndex((c, k) => k && c) : 0;
-    return { score: touching * balance + T / 1e6, contacts: touching, T, P, end, balance, winner, alone: s.alone };
+    const winner = s.colours === 1 ? s.byColour.findIndex((c, k) => k && c) : 0,
+      extinct = s.alive + s.dying === 0;
+    return {
+      score: touching * balance + T / 1e6,
+      contacts: touching,
+      T,
+      P,
+      end,
+      balance,
+      winner,
+      alone: s.alone,
+      extinct,
+    };
   };
   // a random start: each cell alive (of its colour) as dense as drawn
   // (each colour at least one cell alive: a colour of few cells would else often start with none)
@@ -31249,8 +31260,8 @@ const HUNT_GOALS = {
     'Reach all',
     'Fastest to reach all cells: the start whose cells are all alive once the soonest (Heatmap shows it), from a zone (not the whole grid)',
   ],
-  battle: ['goalBattle', 'Battle', 'The longest fight, its colours touching and even: in colours, the only hunt'],
   full: ['goalFull', 'Ends ≥3/4', 'The start that lasts longest and ends with 3/4 of its cells alive or more'],
+  battle: ['goalBattle', 'Battle', 'The longest fight, its colours touching and even: in colours, the only hunt'],
 };
 const FULL_END = 0.75; // (Ends ≥3/4: this share of the cells alive or more as it ends)
 const peakHunt = () => walk.life.colours === 1 && (hunt.goal === 'peak' || hunt.goal === 'cover'); // (a zone's: the whole grid a soup full already)
@@ -32478,7 +32489,7 @@ function renderHunt() {
               r.winner
                 ? `${teamName(r.winner - 1)} ${formatNumber(r.alone)}`
                 : r.P
-                  ? `settles ${formatNumber(r.T)}`
+                  ? `${ends(r)} ${formatNumber(r.T)}`
                   : `≥ ${formatNumber(r.T)}`,
           ],
         ]

@@ -1750,7 +1750,7 @@
         if (hullColours(VARIANTS[w].surface, K)?.unlike) continue; // (unlike by choice: the pyramid's Duel Up / Down, its Quintet, see hullColourings)
         checked++;
         if (lifeTeams !== K) {
-          fail(`${named}: ${K} colours offered, ${lifeTeams} taken`);
+          fail(`${named}: ${K} colours offered, ${lifeTeams} taken (${setupHash()})`);
           continue;
         } // (its parts asked of the K built only: K's of a grid built with other teams, none, a throw till v0.5.850)
         const sizes = huntParts(null, K).map((p) => p.length);

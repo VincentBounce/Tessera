@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1346';
+const VERSION = '0.5.1347';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -31259,7 +31259,7 @@ function huntRuns(L, { cells, all, choices, nth }, cap, goal, report) {
   setTimeout(slice, 0);
   return hunt;
 }
-const hunt = { run: null, top: [], scores: [], status: '', picked: null, goal: 'longest', key: '' }; // goal: longest, dies, peak, cover or full (a battle: longest or dies)
+const hunt = { run: null, top: [], scores: [], status: '', running: '', picked: null, goal: 'longest', key: '' }; // goal: longest, dies, peak, cover or full (a battle: longest or dies)
 let huntKept = 0; // the results kept so far, all hunts: each one's number its identity (picked: the one played's)
 // What the hunt looks for in one colour: the longest life, the longest till it dies out, the most cells alive at once,
 // or every cell alive once the soonest (seen in Heatmap), the last two from a start in a zone, not the whole grid; last,
@@ -32493,7 +32493,7 @@ function renderHunt() {
   $('huntBtn').dataset.limits =
     `Each start played up to ${formatNumber(HUNT_GENERATIONS[K === 1 ? 0 : 1])} gens${K === 1 ? '' : ' (a battle)'}` +
     `${z === 'numbers' ? `\nNumbers: the fractions p/q, q up to 999, and the roots √n, n up to 9,999 (${formatNumber(DRAWN)})` : ''}\nThe 8 best kept`;
-  $('huntStatus').innerHTML = withIcons(hunt.status); // (its zone: in its button's tooltip)
+  $('huntStatus').innerHTML = withIcons(hunt.status + (hunt.run ? hunt.running : '')); // (its zone: in its button's tooltip; what runs, while it runs)
   // its results, a table (see resultsTable): its columns by what it ranks, the first its score (Longest's gens, a battle's
   // gens in contact × how even), coloured by how rare it is among all the starts tried (see scoreRarity)
   const n = walk.life.seed.length,
@@ -32712,10 +32712,12 @@ function huntClick() {
     }
     const [b, e] = plan.space ?? [],
       of = all ? formatNumber(all) : b ? powerWords(b, e) : ''; // (the starts it has: all, or so many a cell's or colour's choices)
-    hunt.status = `${all ? '' : '🎲 '}${of ? `${formatNumber(n)} / ${of}` : formatNumber(n)} tried · ${formatNumber(hunt.top.length)} kept · ${formatNumber(on)} running, up to gen ${formatNumber(g)}`; // (🎲: drawn at random, not each in turn)
+    hunt.status = `${all ? '' : '🎲 '}${of ? `${formatNumber(n)} / ${of}` : formatNumber(n)} tried · ${formatNumber(hunt.top.length)} kept`; // (🎲: drawn at random, not each in turn)
+    hunt.running = ` · ${formatNumber(on)} running, up to gen ${formatNumber(g)}`;
     renderHunt();
   });
   hunt.status = hunt.run ? 'Starting…' : 'Too big to hunt';
+  hunt.running = '';
   renderHunt();
 }
 

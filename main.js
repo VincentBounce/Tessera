@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1363';
+const VERSION = '0.5.1364';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -43332,6 +43332,8 @@ syncDefaults(); // (the page's first settings, DISPLAY_DEFAULTS': its boxes none
 $('variant').addEventListener('change', () => {
   syncDefaults();
   $('startNo').value = 1;
+  if (population.size) rememberDrawing(); // (a drawing its grid's: another one, a blank page; Undo brings it back)
+  population = new Map();
   if (VARIANTS[tabVariant()].explore) setExploreRule(linkDefault(getSetup(), 'exploreRule')); // (a grid picked: the shape's colouring, as its link's default)
   compute();
 });

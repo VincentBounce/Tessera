@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1375';
+const VERSION = '0.5.1376';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -8188,7 +8188,7 @@ const spaceTimeTile = tile({
   toggle: true,
   byDefault: 'off',
   title:
-    "The generations stacked up, in 3D, time going up, a cube a live cell, as many gens as asked under the play buttons (a glider: a slanting line; an oscillator: a column); turned as a 3D walk. With walls: through a torus's edges no tree grows",
+    "The generations stacked up as played, in 3D, time going up, a cube a live cell (a glider: a slanting line; an oscillator: a column); turned as a 3D walk. With walls: through a torus's edges no tree grows",
   click: () => {
     spaceTime = !spaceTime;
     if (spaceTime) plane.torus = false;
@@ -11737,7 +11737,8 @@ function compute() {
     setBusy(false);
   } // (Elementary's rows, see elementaryReady)
   const job = ++computeJob; // a walk built later is this one's only if no other compute came since
-  championCode = null; // a new start: no loaded champion any more
+  if (champion?.key === foundKey()) pendingChampion ??= champion.code; // (the same start on the same grid, built again: Stacks, Walls… its cells found kept, as a link's)
+  champion = null; // (another start: no loaded champion any more)
   const F = readFormula();
   syncNumberMenu();
   if (F.error) {
@@ -33856,7 +33857,7 @@ function setLifeSeed(seed, how) {
   const picked = seed.pick && startZone() === 'patterns'; // (a hunt's Patterns start: its patterns, its link's)
   if (picked) plane.picks = seed.pick.map((c, i) => choiceWord(patternChoices()[i], c));
   countSeed(L);
-  championCode = how && !how.zone && !picked ? encodeCells(L.seed, L.colours + 1) : null; // a hunt's, a battle's, a saved start, in its shortest form (a zone's or the grid's own, its patterns too: its pop says it, see getSetup)
+  champion = how && !how.zone && !picked ? { code: encodeCells(L.seed, L.colours + 1), key: foundKey() } : null; // a hunt's, a battle's, a saved start, in its shortest form (a zone's or the grid's own, its patterns too: its pop says it, see getSetup)
   lifeStart = how;
   describe(walk.base);
   restart();
@@ -33878,7 +33879,12 @@ function setLifeSeed(seed, how) {
  */
 
 /* ---- 10.1 Life starts as short codes ------------------------------------------------------ */
-let championCode = null; // the loaded champion's cells, encoded (see encodeCells)
+let champion = null; // the loaded champion: its cells, encoded (code, see encodeCells), and the start and grid they are on (key)
+// a start found's start and grid: its zone, its grid's shape and size, its teams (see compute: kept while they are)
+const foundKey = () => {
+  const s = getSetup();
+  return [popOf(s), s.mode, s.shape, s.gridSize, s.teams].join('|');
+};
 let pendingChampion = null; // a champion to restore once a loaded setup is built
 
 // Cells as a short code, whichever is shorter, in base64url:
@@ -34057,7 +34063,7 @@ function getSetup() {
     const box = $(DISPLAY_DEFAULTS[key][0]);
     if (shows(key, w)) s[field] = box.type === 'checkbox' ? Number(box.checked) : Number(box.value);
   }
-  if (championCode) s.popFound = championCode;
+  if (champion) s.popFound = champion.code;
   if (walk.variant === w && stepShown !== (lifeTime() ? 0 : firstShown())) s.step = stepShown; // (the step or generation shown, when not the one it opens at)
   lazyField(s, 'version', () =>
     setupFrom &&

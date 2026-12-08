@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1349';
+const VERSION = '0.5.1350';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -1614,6 +1614,15 @@ const PRESETS = {
     f: 'copelanderdos',
     wiki: 'Copeland–Erdős_constant',
   },
+  selfDescriptive: {
+    group: 'Sequences',
+    sym: 'SD',
+    name: 'Self-descriptive',
+    detail:
+      "0.100136142538930…: each base's self-descriptive numbers (1210₄, 2020₄, 21200₅… 6210001000₁₀…), written one after another in the walk's base",
+    f: 'selfdescriptive',
+    wiki: 'Self-descriptive_number',
+  },
   kempner: {
     group: 'Sequences',
     sym: 'κ',
@@ -1657,6 +1666,8 @@ const FORMULA_NOTES = {
   rabbit: () => 'the Fibonacci word (0 and 1): 1 becomes 10 and 0 becomes 1, again and again',
   liouville: () => "Liouville's (0 and 1): digit k is 1 when k is a factorial, 1, 2, 6, 24, 120…",
   copelanderdos: (b) => `the primes written one after another in base ${b}: 2, 3, 5, 7, 11, 13…`,
+  selfdescriptive: (b) =>
+    `each base's self-descriptive numbers (digit i counts the i's), written one after another in base ${b}: 100, 136, 1425, 389305…`,
   kempner: () => "Kempner's number (0 and 1): digit k is 1 when k is a power of 2, 1, 2, 4, 8…",
   moserdebruijn: () => 'the Moser–de Bruijn sequence (0 and 1): digit k is 1 when k has only 0s and 1s in base 4',
   dragon: () => 'the folds of a strip folded in two again and again (0 and 1): the dragon curve, as turns',
@@ -8230,7 +8241,7 @@ const withIcons = (text) =>
  *   'rat'   an exact fraction            22/7, 2^-1, (16/81)^(3/4)
  *   'real'  computed with guard digits   pi, sqrt(2), 2^pi, ln(3)
  *   'seq'   a sequence of digits defined base by base (random, champernowne, copelanderdos, primebarcode, primegaps,
- *           and the 0s and 1s of dragon, thuemorse, rabbit, liouville, kempner, moserdebruijn).
+ *           selfdescriptive, and the 0s and 1s of dragon, thuemorse, rabbit, liouville, kempner, moserdebruijn).
  *           It is not a number, so it only stands alone: random(5)+1 is refused.
  * The kind decides where digits come from: sequences on the page (seqDigits), everything else in
  * the worker. An exact number, an integer or a fraction, has digits after the point as a real does: 0s once it ends.
@@ -8256,6 +8267,7 @@ const FORMULA_NAMES = {
   kolakoski: ['seq', 'K'], // (Kolakoski: no pattern proved)
   liouville: ['seq', 'L'],
   copelanderdos: ['seq', 'CE'],
+  selfdescriptive: ['seq', 'SD'],
   kempner: ['seq', 'κ', true],
   moserdebruijn: ['seq', 'MB', true],
 };
@@ -8914,6 +8926,18 @@ function seqDigits(ast, n, base) {
       i = 0;
       for (let k = 2; k <= limit && i < n; k++) if (!composite[k]) i = wholeDigitsInto(digits, i, k, base);
     }
+  } else if (name === 'selfdescriptive') {
+    // each base B's self-descriptive numbers, digit i counting the i's (1210 and 2020 in base 4, 21200 in base 5, none in
+    // bases 2, 3 and 6, from base 7 one: (B−4)·B^(B−1) + 2·B^(B−2) + B^(B−3) + B³), written in base b one after another
+    const terms = function* () {
+      yield* [100n, 136n, 1425n];
+      for (let B = 7n; ; B++) yield (B - 4n) * B ** (B - 1n) + 2n * B ** (B - 2n) + B ** (B - 3n) + B ** 3n;
+    };
+    let i = 0;
+    for (const term of terms()) {
+      for (const symbol of digitString(term, base)) if (i < n) digits[i++] = DIGIT_SYMBOLS.indexOf(symbol);
+      if (i === n) break;
+    }
   } else if (name === 'kolakoski') {
     // 1 2 2 1 1 2 …: run i is as long as term i, its terms 1 and 2 by turns
     const k = [1, 2, 2];
@@ -9043,7 +9067,7 @@ const RIVAL_FIRSTS = [
 // a walker's formula field, the same for every walker (A's the Digits' own, then B's, C's… in a battle's Walkers, see
 // renderWalkTeams): its number at first, its words, ↵; A's Show digits in it (see showDigitsTip)
 const FORMULA_WORDS =
-  "Typed in base 10, then written in the base its use needs (the walk's, or Life's: 2, alive or dead), as the chip beside it says. Any number as a formula: pi, e, phi, gamma, catalan, erdos, rho, sqrt(3), cbrt(2), root(x, k), ln(x), exp(x), log(x, b), zeta(k), 22/7, 2^pi, 8^(1/3), 2^127-1, primorial(p)+1, randprime(size, seed), and + − × ÷ ^ ( ). Digit sequences, used alone: random(seed), champernowne, copelanderdos, primebarcode, primegaps, liouville, kempner, moserdebruijn, dragon. Press Enter to compute";
+  "Typed in base 10, then written in the base its use needs (the walk's, or Life's: 2, alive or dead), as the chip beside it says. Any number as a formula: pi, e, phi, gamma, catalan, erdos, rho, sqrt(3), cbrt(2), root(x, k), ln(x), exp(x), log(x, b), zeta(k), 22/7, 2^pi, 8^(1/3), 2^127-1, primorial(p)+1, randprime(size, seed), and + − × ÷ ^ ( ). Digit sequences, used alone: random(seed), champernowne, copelanderdos, selfdescriptive, primebarcode, primegaps, liouville, kempner, moserdebruijn, dragon. Press Enter to compute";
 function formulaField(id, first) {
   const box = document.createElement('div');
   box.className = 'field formula-field';
@@ -9210,7 +9234,8 @@ function numberDigitsIn(bases) {
 const DRAWN_CARDS = [
   ...['pi', 'e', 'phi', 'erdos', 'thuemorse', 'rabbit', 'sqrt2', 'cbrt2', 'plastic', 'ln2', 'fifth', 'epi'],
   ...['gelfondSchneider', 'basel', 'zeta3', 'coprime', 'ramanujan', 'champernowne', 'primeBarcode', 'primeGaps'],
-  ...['dragon', 'rudinshapiro', 'kolakoski', 'liouville', 'copelanderdos', 'kempner', 'moserdebruijn', 'primeConstant'],
+  ...['dragon', 'rudinshapiro', 'kolakoski', 'liouville', 'copelanderdos', 'selfDescriptive', 'kempner'],
+  ...['moserdebruijn', 'primeConstant'],
 ]
   .map((id) => PRESETS[id].f)
   .concat('random(1)');

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1355';
+const VERSION = '0.5.1356';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6302,10 +6302,13 @@ const SCOPE_PARTS = {
 // called); the others as picked
 let scopesSet = {};
 const scopeOf = (key, w, steps) => DISPLAY_DEFAULTS[key][1].map((part) => SCOPE_PARTS[part](w, steps)).join('|'); // (its scope's parts at w)
-// whether the Display describes the walk shown: each setting set for its own scope (one whose scope moved on, set for the
-// next walk: see syncDefaults)
+// whether the Display describes the walk shown: the same tab's (its view's settings, see DISPLAY_BY_TAB), each setting it
+// shows set for its own scope (one whose scope moved on, set for the next walk: see syncDefaults)
 const displayOfShown = () =>
-  Object.keys(scopesSet).every((key) => scopesSet[key] === scopeOf(key, walk.variant, walk.n));
+  SCOPE_PARTS.tab(tabVariant()) === SCOPE_PARTS.tab(walk.variant) &&
+  Object.keys(scopesSet).every(
+    (key) => !shows(key, walk.variant) || scopesSet[key] === scopeOf(key, walk.variant, walk.n),
+  );
 // The Display settings a link writes where the view shows them (see shows), each [its link's word, its setting]: its box's
 // value (a choice by its place, see A choice's number in a link; a switch 1 or 0), read over the defaults (see applySetup)
 const LINK_DISPLAY = [

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1372';
+const VERSION = '0.5.1373';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -26297,14 +26297,20 @@ function stackBox(stack) {
   const { W, row } = walk.plane;
   return [-(row - 1) / 2, (row - 1) / 2, -(W - 1) / 2, (W - 1) / 2, 0, stack.layers.length - 1];
 }
-// its cubes from the from-th on (those before sent already, see gpuCubes), room for its most: their places and colours, States
-// in colours each its colour; else none, the rainbow up by its generation (time: its height, see cubeV)
-function stackCubes(mode, from) {
+// its cubes' colours by the look: States in colours, each its colour; else the rainbow up, by its generation (time)
+function stackCubes(mode) {
   const L = walk.life,
-    { keys, at } = L.stack,
+    { keys, layers, at } = L.stack,
+    col = new Uint8Array(keys.length * 3),
     civ = civColours(L.colours, L.C).map(rgbOf),
-    col = mode === 'mono' && L.colours > 1 ? Uint8Array.from(keys.slice(from).flatMap((k) => civ[k])) : null;
-  return { at: Float32Array.from(at.slice(3 * from)), col, room: STACK_MOST };
+    rainbow = rainbowNow().map(rgbOf);
+  for (let g = 0, i = 0; g < layers.length; g++)
+    for (; i <= layers[g]; i++)
+      col.set(
+        mode === 'mono' && L.colours > 1 ? civ[keys[i]] : rainbow[Math.floor((g * BANDS) / layers.length)],
+        3 * i,
+      );
+  return { at: Float32Array.from(at), col };
 }
 // The angle the view turns its world by (drawn turned, see turnLayer; a frame or the pointer in the turned world): a
 // rectangle's (a slanted grid's straight sheet, see planeKind), its side U across; any other grid's, as it is (its tiles as
@@ -38142,7 +38148,7 @@ fn bar(c: vec3f, nrm: vec3f, a0: vec3f, b0: vec3f, k: u32) -> Bar {
   let o = bar(c, vec3f(0.0), a, b0, k); var d = deep(o.p); if (!o.on) { d.pos = vec4f(2.0, 2.0, 2.0, 1.0); } return d;
 }
 @vertex fn cubeV(@location(0) corner: vec3f, @location(1) nrm: vec3f, @location(2) at: vec3f, @location(3) col: vec4f) -> Lit {
-  return light(select(rainbow(at.z), col.rgb, col.a > 0.0), nrm, at + corner, 0.0); // (no colour: the rainbow by its height, Space-time's)
+  return light(col.rgb, nrm, at + corner, 0.0);
 }
 // the depths seen from the light: a tile's corner or a cube's
 struct Deep { @builtin(position) pos: vec4f, @location(0) cutv: f32 }
@@ -38604,16 +38610,15 @@ function gpuHalo(enc, drawLamps, { steps, cast }, scale = 1) {
   }
 }
 // a vertex buffer, made again only when it grows
-const gpuBuffer = (name, data, usage = GPUBufferUsage.VERTEX, at = 0, room = 0) => {
-  // (at: its bytes from there, those before kept; room: its bytes' most, made once for all)
+const gpuBuffer = (name, data, usage = GPUBufferUsage.VERTEX) => {
   const D = GPU.draw,
-    bytes = Math.max(16, Math.ceil(Math.max(room, at + data.byteLength) / 4) * 4);
-  if (!D[name] || D[name].size < at + data.byteLength) {
+    bytes = Math.max(16, Math.ceil(data.byteLength / 4) * 4);
+  if (!D[name] || D[name].size < bytes) {
     D[name]?.destroy();
     D[name] = D.device.createBuffer({ size: bytes, usage: usage | GPUBufferUsage.COPY_DST });
     D.groups = null;
   }
-  D.device.queue.writeBuffer(D[name], at, data.buffer, data.byteOffset, data.byteLength - (data.byteLength % 4));
+  D.device.queue.writeBuffer(D[name], 0, data.buffer, data.byteOffset, data.byteLength - (data.byteLength % 4));
   return D[name];
 };
 // the bind group of the frame's numbers, the tiles' colours, the rainbow and the digits' colours
@@ -39694,8 +39699,7 @@ function gpuHeads(D, rp, pass, slot, heads = headsOf(), name = 'head') {
   rp.setVertexBuffer(2, D[`${name}Col`]);
   heads.forEach((_, j) => rp.draw(from[j + 1] - from[j], 1, from[j], j));
 }
-function gpuCubes(count, of, make, reach, N = 0) {
-  // (N: its rainbow's length, cubes coloured by their height: Space-time's layers, see cubeV)
+function gpuCubes(count, of, make, reach) {
   const D = gpuDrawSetup();
   if (!D) return false;
   const { device } = D,
@@ -39705,36 +39709,27 @@ function gpuCubes(count, of, make, reach, N = 0) {
     gpuBuffer('cube', shape.triangles);
     D.keys.cubeShape = shape;
   }
-  const sent = D.keys.cubes === of && D.keys.cubesMode === mode ? D.cubesSent : 0;
-  if (!sent || sent < count) {
-    // (sent once, those come since after them: Space-time's layers as laid)
-    const { at, col, room = 0 } = make(mode, sent),
-      n = at.length / 3,
-      rgba = new Uint8Array(4 * n); // (no colour: alpha 0, the rainbow by its height)
-    if (col)
-      for (let p = 0; p < n; p++) {
-        rgba.set(col.subarray(3 * p, 3 * p + 3), 4 * p);
-        rgba[4 * p + 3] = 255;
-      }
-    gpuBuffer('cubeAt', at, undefined, 12 * sent, 12 * room);
-    gpuBuffer('cubeCol', rgba, undefined, 4 * sent, 4 * room);
+  if (D.keys.cubes !== of || D.keys.cubesMode !== mode || D.cubeColours.length < count) {
+    // (Space-time's grown past those sent: all sent again, its rainbow theirs)
+    const { at, col } = make(mode),
+      rgba = new Uint8Array((4 * col.length) / 3);
+    for (let p = 0; p < col.length / 3; p++) rgba.set(col.subarray(3 * p, 3 * p + 3), 4 * p);
+    gpuBuffer('cubeAt', at);
+    gpuBuffer('cubeCol', rgba);
     D.keys.cubes = of;
     D.keys.cubesMode = mode;
-    D.cubesSent = sent + n;
-    if (!sent) D.cubeColours = new Uint32Array(rgba.buffer);
+    D.cubeColours = new Uint32Array(rgba.buffer);
   }
   const bars = !cubesWalk() && !walk.stacked; // (a 3D walk along its lines: a bar a step, growing as it glides, no fade, as a 2D line)
-  if (!walk.stacked) {
-    const blank = texelRgba(blankTile()),
-      want = D.cubeColours.map((c, k) => (bars || k < count ? c : blank)); // (cubes not come yet: blank, so they fade in as they come)
-    device.queue.writeBuffer(D.cubeCol, 0, eased('cubes', want));
-  } // (Space-time's layers at once, as laid: Life's)
+  const blank = texelRgba(blankTile()),
+    want = D.cubeColours.map((c, k) => (bars || k < count ? c : blank)); // (cubes not come yet: blank, so they fade in as they come)
+  device.queue.writeBuffer(D.cubeCol, 0, walk.stacked ? want : eased('cubes', want)); // (Space-time's layers at once, played again too, as from its start: Life's; a walk's cubes fade in)
   if (bars && !D.barMesh) gpuBuffer('barMesh', CELL_SHAPES.cube.triangles);
   const depth = 4 * (reach + 2),
     verts = (bars ? CELL_SHAPES.cube : shape).triangles.length / 6;
   new Uint8Array(D.words).fill(0);
   const enc = device.createCommandEncoder(),
-    slot = gpuView(D.words, 0, depth, { halfW: BAR_HALF_WIDTH, N });
+    slot = gpuView(D.words, 0, depth, { halfW: BAR_HALF_WIDTH });
   const drawBars = (p, at = slot) => {
     const walked = Math.min(Math.ceil(glideAt()), walk.n);
     if (!walked) return;
@@ -41338,7 +41333,6 @@ function tick(now = performance.now()) {
           walk.life.stack,
           stackCubes,
           Math.hypot(x0, y0, top + 1),
-          layers.length,
         ); // (its farthest corner; its layers up to the one asked, laid already: played again, as they were; its memory full past them)
         updateStats();
       }

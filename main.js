@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1356';
+const VERSION = '0.5.1357';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -4284,7 +4284,7 @@ const VARIANTS = {
         label: `${shape} (${side === 'edges' ? 'along the grid' : 'from cell to cell'}, by a rule)`,
         lattice,
         [side === 'edges' ? 'lines' : 'cells']: true,
-        ...(twin ? { twin } : { fill: false }), // (one side alone, Cairo's cells: no area filled)
+        ...(twin ? { twin } : { area: false }), // (one side alone, Cairo's cells: no area filled)
         net: lattice,
       },
     ]),
@@ -4296,7 +4296,7 @@ const VARIANTS = {
     base: 2,
     lattice: 'square',
     cells: true,
-    fill: false,
+    area: false,
     antOf: 'walkSquaresTurtleEdges',
     get rule() {
       return antRuleText('antSquaresCells');
@@ -4307,7 +4307,7 @@ const VARIANTS = {
     base: 2,
     lattice: 'tri',
     cells: true,
-    fill: false,
+    area: false,
     antOf: 'walkTrianglesTurtleEdges',
     get rule() {
       return antRuleText('antTrianglesCells');
@@ -4332,7 +4332,7 @@ const VARIANTS = {
     base: 2,
     lattice: 'hex',
     cells: true,
-    fill: false,
+    area: false,
     antOf: 'walkHexTurtleEdges',
     get rule() {
       return antRuleText('antHexCells');
@@ -4343,7 +4343,7 @@ const VARIANTS = {
     base: 2,
     lattice: 'cairo',
     cells: true,
-    fill: false,
+    area: false,
     antOf: 'walkCairoTurtleCells',
     get rule() {
       return antRuleText('antCairoCells');
@@ -4372,7 +4372,7 @@ const VARIANTS = {
     arrows: '□■',
     lattice: 'cairo',
     skipZeros: true,
-    fill: false,
+    area: false,
     rule: 'along a spiral of Cairo pentagons: <b>1</b> draw the step, <b>0</b> move without drawing',
   },
   walkHexSpiral: {
@@ -12908,7 +12908,7 @@ for (const [w, [walkVariant, place]] of Object.entries(SURFACE_ANTS)) {
     surface,
     initial,
     turns,
-    fill: false,
+    area: false,
     antOf: walkVariant,
     label: `${VARIANTS[walkVariant].label.split(' — ')[0]} ant — base 2 (Langton's ant)`, // (its walk's words)
     get rule() {
@@ -13690,7 +13690,7 @@ for (const [w, m] of Object.entries(VARIANTS))
       rule: { get: () => walkRuleText(w), enumerable: true },
     }); // (fields as the others: a copy of it, {...m}, has them)
     if (m.net === 'square' && !m.surface)
-      Object.defineProperty(m, 'fill', {
+      Object.defineProperty(m, 'area', {
         get: () => (walkCommandsOf(w).some((t) => WALK_NETS.square.diagonals.includes(t)) ? false : undefined),
       });
   }
@@ -40129,7 +40129,7 @@ const areaWhyNot = (w, teams = walkTeams, p = battleRule, look = $('colourMode')
     ? 'On cells, the walk colours its cells itself (in a battle, its lands).'
     : battleAt(w, teams) && battleWaysOf(battleRuleInUse(w, p)).wins === 'land'
       ? 'This battle colours its lands (a rule won by the last alive, its bodies alone, keeps Area).'
-      : !useful('area', w) || VARIANTS[w].fill === false
+      : !useful('area', w) || VARIANTS[w].area === false
         ? 'The walk closes no area to fill (a spiral, an ant…).'
         : ['visits', 'digit'].includes(look)
           ? 'Heatmap and Commands give the cells their own colours.'

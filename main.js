@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1351';
+const VERSION = '0.5.1352';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -13571,18 +13571,21 @@ const surfaceCommands = (net) => Object.keys(WALK_NETS[net].turns).filter((t) =>
 const SURFACE_NOTCHES = { square: 4, hex: 6, tri: 3 }; // (a turn on the spot: a notch an edge of its cells, of its grid's corners)
 function surfaceActs(variant, commands = variant.net && ruleCommands(walkRuleOf(variant))) {
   if (!commands) return (variant.turns ?? []).map((t) => ['turn', t]);
+  const net = WALK_NETS[variant.net];
   return commands.map((t) =>
-    t === 'l' || t === 'r'
-      ? ['pivot', t === 'r' ? 1 : -1]
-      : t === 'a'
-        ? ['parity']
-        : t === 'B'
-          ? ['back']
-          : variant.edges
-            ? ['turn', t === 'U' ? 180 : variant.turns[surfaceCommands(variant.net).indexOf(t)]]
-            : cellTurn(variant.net, t) === 'straight'
-              ? ['straight']
-              : ['turn', cellTurn(variant.net, t)],
+    Object.hasOwn(net.ways ?? {}, t)
+      ? ['way', [net.dirs[net.ways[t]][0], -net.dirs[net.ways[t]][1]]] // (the plane's rows down, the sheet's north)
+      : t === 'l' || t === 'r'
+        ? ['pivot', t === 'r' ? 1 : -1]
+        : t === 'a'
+          ? ['parity']
+          : t === 'B'
+            ? ['back']
+            : variant.edges
+              ? ['turn', t === 'U' ? 180 : variant.turns[surfaceCommands(variant.net).indexOf(t)]]
+              : cellTurn(variant.net, t) === 'straight'
+                ? ['straight']
+                : ['turn', cellTurn(variant.net, t)],
   ); // (on cells: its command's edge, see cellTurn; straight, half way round)
 }
 // A command's turn on cells, edges on from the one come in by (see surfaceStep), by construction from its network's commands left
@@ -13607,23 +13610,34 @@ const cellSides = (kind) =>
     return [...out];
   })());
 // why a command cannot go on a walk, or '': not its network's; a diagonal along the edges; on a surface, no fixed way (no north)
+// a compass's way on a surface: the flat sheet's, on the squares folded (the surfaces named by their fold: torus, mobius,
+// klein; see FOLDS), n e s w (no diagonal: no edge goes that way)
+const sheetWay = (m, t) =>
+  m.net === 'square' &&
+  Object.hasOwn(FOLDS, m.surface) &&
+  Object.hasOwn(WALK_NETS.square.ways, t) &&
+  !WALK_NETS.square.diagonals.includes(t);
+const noNorth = (t) =>
+  `${t} is not on this surface: only a torus's, a Möbius strip's or a Klein bottle's squares have a north, their flat sheet's.`;
 const walkCommandWhy = (m, t) =>
-  !!m.surface && !m.edges
-    ? cellCommandWhy(m, t)
-    : m.surface
-      ? (surfaceCommands(m.net).includes(t) && m.turns[surfaceCommands(m.net).indexOf(t)] != null) ||
-        t === 'U' ||
-        (t === 'B' && SURFACE_NOTCHES[m.net] % 2 === 0) ||
-        (SURFACE_NOTCHES[m.net] && spotCommands(m.net).includes(t))
-        ? ''
-        : Object.hasOwn(WALK_NETS[m.net].ways ?? {}, t)
-          ? `${t} is not on a surface: there is no north there.`
-          : `${t} is not on this surface (its corners).` // (a compass's way: no north; else its corners lack it)
-      : !commandAct(m.net, t)
-        ? `${t} is not a command here.`
-        : m.lines && WALK_NETS[m.net].diagonals?.includes(t)
-          ? `${t} is a diagonal step: along the edges, it follows no line.`
-          : '';
+  sheetWay(m, t)
+    ? ''
+    : !!m.surface && !m.edges
+      ? cellCommandWhy(m, t)
+      : m.surface
+        ? (surfaceCommands(m.net).includes(t) && m.turns[surfaceCommands(m.net).indexOf(t)] != null) ||
+          t === 'U' ||
+          (t === 'B' && SURFACE_NOTCHES[m.net] % 2 === 0) ||
+          (SURFACE_NOTCHES[m.net] && spotCommands(m.net).includes(t))
+          ? ''
+          : Object.hasOwn(WALK_NETS[m.net].ways ?? {}, t)
+            ? noNorth(t)
+            : `${t} is not on this surface (its corners).` // (a compass's way: no north; else its corners lack it)
+        : !commandAct(m.net, t)
+          ? `${t} is not a command here.`
+          : m.lines && WALK_NETS[m.net].diagonals?.includes(t)
+            ? `${t} is a diagonal step: along the edges, it follows no line.`
+            : '';
 // a command on a surface's cells: its edge on every cell (see cellTurn, cellSides): straight on, cells of an even count of sides;
 // the j-th from the entry either way, cells of 2j + 1 sides at least; on the spot and parity, its network's notches
 function cellCommandWhy(m, t) {
@@ -13635,7 +13649,7 @@ function cellCommandWhy(m, t) {
       : `${t} is not on this surface: a cell of ${cellSides(surfaceOf(m)).find((n) => n % 2)} sides has no edge across to face.`;
   const turn = cellTurn(m.net, t),
     sides = cellSides(surfaceOf(m));
-  if (turn === null) return `${t} is not on a surface: there is no north there.`;
+  if (turn === null) return noNorth(t);
   if (turn === 'straight')
     return sides.every((n) => n % 2 === 0)
       ? ''
@@ -19650,11 +19664,9 @@ const cornerUv = (g, G, v) => {
 };
 const sheetWrap = (g, du, dv) => [du - g.nu * Math.round(du / g.nu), dv - g.nv * Math.round(dv / g.nv)];
 const pointAt = (list, i, R) => [list[3 * i] * R, list[3 * i + 1] * R, list[3 * i + 2] * R];
-// A step on the flat sheet of a torus, from corner a to corner b across the seams: columns east, rows north; a Klein
+// A step on the flat sheet of a torus, from point a to point b across the seams: columns east, rows north; a Klein
 // bottle's across its ends turned over ((x + nu, y) ≡ (x, nv + 2·up − y), see kleinCairoMesh): b's nearest copy, in a's sheet
-function sheetDelta(g, G, a, b) {
-  const [ua, va] = cornerUv(g, G, a),
-    [ub, vb] = cornerUv(g, G, b);
+function sheetBetween(g, [ua, va], [ub, vb]) {
   if (!g.klein) return sheetWrap(g, ub - ua, vb - va);
   const c = g.nv + (g.cairo ? 1 : 0),
     round = (dv) => dv - g.nv * Math.round(dv / g.nv);
@@ -19662,6 +19674,8 @@ function sheetDelta(g, G, a, b) {
     .map((k) => [ub + k * g.nu - ua, round((k ? c - vb : vb) - va)])
     .reduce((p, q) => (Math.hypot(...q) < Math.hypot(...p) ? q : p));
 }
+// from corner a to corner b
+const sheetDelta = (g, G, a, b) => sheetBetween(g, cornerUv(g, G, a), cornerUv(g, G, b));
 
 // The corner a walk along the edges goes to from v, having come from `from`, for a turn of angle
 // (radians): the edge nearest the turn, between two as near the left one (a rule that turns with the
@@ -19952,6 +19966,24 @@ function loopWatch(seq, ahead) {
 const mobiusAt = (g, t, [x, y]) => (t < g.front ? [x, y] : [x, 2 * g.W - y]);
 // a tile's place: a Möbius strip's two faces, one place (tile t and t + front, see mobiusMesh)
 const tilePlace = (g, t) => (g.mobius ? t % g.front : t);
+// A step on a folded surface's flat sheet (a torus's, a Klein bottle's, a Möbius strip's faces: see mobiusAt), from corner a
+// to corner b, or from tile a to tile b (their middles)
+const sheetStep = (g, p, q) => (g.mobius ? mobiusDelta(g, p, q) : sheetBetween(g, p, q)),
+  onSheet = (g, t, p) => (g.mobius ? mobiusAt(g, t, p) : p),
+  cornerStep = (g, G, a, b) =>
+    sheetStep(g, onSheet(g, G.tileOf[a], cornerUv(g, G, a)), onSheet(g, G.tileOf[b], cornerUv(g, G, b))),
+  tileStep = (g, a, b) => sheetStep(g, onSheet(g, a, cornersMean(g, a)), onSheet(g, b, cornersMean(g, b)));
+// of places, the one a step to (step(place)) goes most way (x, y) on the sheet (a compass's command, see surfaceActs)
+function mostTheWay(places, step, [x, y]) {
+  let best = places[0],
+    most = -Infinity;
+  for (const place of places) {
+    const [u, v] = step(place),
+      along = (u * x + v * y) / Math.hypot(u, v);
+    if (along > most) [best, most] = [place, along];
+  }
+  return best;
+}
 function mobiusDelta(g, p, q) {
   let best = null;
   for (let a = -1; a <= 1; a++)
@@ -19977,6 +20009,10 @@ function surfaceStep(g, alongEdges, net, acts) {
         read = parity ? 1 - q : 0,
         more = carried ? [frame] : [];
       if (kind === 'pivot') return [v, from, (p + by + N) % N, read, ...more]; // (a turn on the spot: no step)
+      if (kind === 'way') {
+        const w = mostTheWay(G.nbrs[v], (u) => cornerStep(g, G, v, u), by);
+        return [w, v, 0, read, ...(carried ? [edgeState(g, [w, v])[4]] : [])]; // (its left the one a walk starting there takes)
+      }
       if (kind === 'back')
         return [from, v, (p + N / 2) % N, read, ...(carried ? [acrossEdge(g, G, frame, v, from)] : [])]; // (a step back: come from v, then half a turn, its heading kept; its left the other side)
       const angle = (kind === 'turn' ? (by * Math.PI) / 180 : 0) - (2 * Math.PI * p) / N;
@@ -20008,7 +20044,12 @@ function surfaceStep(g, alongEdges, net, acts) {
       n = ks ? ks.length : k,
       at = ks ? ks.indexOf(entry) : entry;
     const j = mod(at + hand * ((kind === 'turn' ? by : kind === 'back' ? 0 : k / 2) - p), n),
-      edge = ks ? ks[j] : j,
+      edge =
+        kind === 'way'
+          ? mostTheWay(ks ?? [...Array(k).keys()], (e) => tileStep(g, t, g.nbr[k * t + e]), by)
+          : ks
+            ? ks[j]
+            : j,
       next = [g.nbr[k * t + edge], g.nbrEdge[k * t + edge]];
     const turned = klein && P[k * next[0] + next[1]] === P[k * t + edge]; // (the edge the same way round in both: the seam)
     if (kind === 'back') {
@@ -20033,7 +20074,6 @@ function surfaceSteps(g, variant, acts = surfaceActs(variant)) {
     const G = edgeGraph(g),
       N = SURFACE_NOTCHES[variant.net] ?? 1,
       carried = g.mobius || g.klein;
-    const corner = (v) => mobiusAt(g, G.tileOf[v], cornerUv(g, G, v));
     return {
       start: (i) => edgeState(g, starts()[i]),
       step,
@@ -20041,7 +20081,7 @@ function surfaceSteps(g, variant, acts = surfaceActs(variant)) {
         const key = ((v * G.nv + from) * N + ((p + N) % N)) * 2 + q;
         return carried ? key * 4 + G.edgeTiles.get(G.key(v, from)).indexOf(frame) : key;
       },
-      sheet: ([a], [b]) => (g.mobius ? mobiusDelta(g, corner(a), corner(b)) : sheetDelta(g, G, a, b)),
+      sheet: ([a], [b]) => cornerStep(g, G, a, b),
     };
   }
   const k = g.sides;
@@ -20049,12 +20089,7 @@ function surfaceSteps(g, variant, acts = surfaceActs(variant)) {
     start: (i) => walkStart(g, variant, i + 1),
     step,
     key: ([t, entry, p, q, hand = 1]) => (((t * k + entry) * k + ((p + k) % k)) * 2 + q) * 2 + (hand < 0 ? 1 : 0), // (its hand: a Klein bottle's, see surfaceStep)
-    sheet: ([a], [b]) => {
-      if (g.mobius) return mobiusDelta(g, mobiusAt(g, a, cornersMean(g, a)), mobiusAt(g, b, cornersMean(g, b)));
-      const p = cornersMean(g, a),
-        q = cornersMean(g, b);
-      return sheetWrap(g, q[0] - p[0], q[1] - p[1]);
-    },
+    sheet: ([a], [b]) => tileStep(g, a, b),
   };
 }
 

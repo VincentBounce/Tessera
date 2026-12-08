@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1353';
+const VERSION = '0.5.1354';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6287,8 +6287,9 @@ const DISPLAY_DEFAULTS = {
 // or 3D), its variant (and each link opened: a fresh view of it), its net (along the edges or on cells), the page's theme, a
 // battle or Solo, Explore's colouring
 let viewsOpened = 0;
-// a walk of a million steps or more: its areas not filled by default (their fill heavy, see computeFill)
-const bigWalk = () => lengthAsked() >= 1_000_000;
+// a walk of a million steps or more (the next one's asked, or a walk's steps): its areas not filled by default (their fill
+// heavy, see computeFill)
+const bigWalk = (w, steps = lengthAsked()) => steps >= 1_000_000;
 const SCOPE_PARTS = {
   tab: (w) => `${NAV[w]?.[0]}|${variantGroup(w)}`,
   bigWalk,
@@ -6300,7 +6301,11 @@ const SCOPE_PARTS = {
 // each setting whose scope changed since it was last set: its default again (a box set, checked or valued; a function
 // called); the others as picked
 let scopesSet = {};
-const scopeOf = (key, w) => DISPLAY_DEFAULTS[key][1].map((part) => SCOPE_PARTS[part](w)).join('|'); // (its scope's parts at w)
+const scopeOf = (key, w, steps) => DISPLAY_DEFAULTS[key][1].map((part) => SCOPE_PARTS[part](w, steps)).join('|'); // (its scope's parts at w)
+// whether the Display describes the walk shown: each setting set for its own scope (one whose scope moved on, set for the
+// next walk: see syncDefaults)
+const displayOfShown = () =>
+  Object.keys(scopesSet).every((key) => scopesSet[key] === scopeOf(key, walk.variant, walk.n));
 // The Display settings a link writes where the view shows them (see shows), each [its link's word, its setting]: its box's
 // value (a choice by its place, see A choice's number in a link; a switch 1 or 0), read over the defaults (see applySetup)
 const LINK_DISPLAY = [
@@ -41304,9 +41309,10 @@ function tick(now = performance.now()) {
   const dt = Math.min(0.1, raw); // seconds since the last frame (capped)
   lastTick = now;
   // the next figure on its way (a wait, see waitBegin: every change of the setup is one, till its figure replaces the one
-  // shown) in another tab: the menu describes it already (its Display by its tab, see SCOPE_PARTS), so the figure shown is
-  // drawn no more; whenever one is drawn, the menu is its own; in its own tab, the figure shown stays till replaced
-  if (waits.size && (!walk.variant || SCOPE_PARTS.tab(tabVariant()) !== SCOPE_PARTS.tab(walk.variant))) {
+  // shown) with a Display of its own (another tab, a million steps or no more…: its settings' scopes, see SCOPE_PARTS): the
+  // menu describes it already, so the figure shown is drawn no more; whenever one is drawn, the menu is its own; with the
+  // same Display, the figure shown stays till replaced
+  if (waits.size && (!walk.variant || !displayOfShown())) {
     gpuClear();
     for (const ctx of Object.values(layers)) ctx.clearRect(0, 0, canvasWidth, canvasHeight);
     requestAnimationFrame(tick);

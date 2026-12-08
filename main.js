@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1350';
+const VERSION = '0.5.1351';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -40140,7 +40140,8 @@ function fillNow() {
   return areaFill;
 }
 
-/* The fill, in typed arrays only, for walks of millions of steps. The vertices of the tiling sit on
+/* The fill, in typed arrays only, for walks of millions of steps, over the steps that can close a loop (see
+ * computeFill's from and to: a box theirs, not the whole walk's). The vertices of the tiling sit on
  * a grid of whole numbers (u, v), packed into an index id = i·NJ + j (see FILL_GRIDS: i, j, uOf, vOf):
  * 1. Each step crosses one tile edge, the link between its two vertices: the first crossing of each
  *    link is noted (a bit per forward link of the lower vertex), and listed in order.
@@ -40247,11 +40248,27 @@ function computeFill() {
   const G = FILL_GRIDS[walk.lattice],
     { xs, ys } = walk,
     last = walk.n;
+  // only the points from the first visit of a point come back to, to the last come back, can close a loop: before them
+  // and after them the walk is a path of points never seen again, enclosing nothing (a walk that never comes back, a
+  // Cardinal staircase: no point at all); a point kept (a pivot's turn) is no coming back
+  const firstVisit = new Map();
+  let from = last,
+    to = 0;
+  for (let i = 0; i <= last; i++) {
+    const key = pointKey(xs[i], ys[i]),
+      first = firstVisit.get(key);
+    if (first === undefined) firstVisit.set(key, i);
+    else if (key !== pointKey(xs[i - 1], ys[i - 1])) {
+      from = Math.min(from, first);
+      to = i;
+    }
+  }
+  from = Math.min(from, to); // (no point come back to: from and to both 0)
   let minX = Infinity,
     maxX = -Infinity,
     minY = Infinity,
     maxY = -Infinity;
-  for (let i = 0; i <= last; i++) {
+  for (let i = from; i <= to; i++) {
     if (xs[i] < minX) minX = xs[i];
     if (xs[i] > maxX) maxX = xs[i];
     if (ys[i] < minY) minY = ys[i];
@@ -40278,7 +40295,7 @@ function computeFill() {
     list = new Int32Array(2 * last),
     steps = new Int32Array(last);
   let m = 0;
-  for (let s = 0; s < last; s++) {
+  for (let s = from; s < to; s++) {
     if (walk.skipZeros && walk.digits[s] === 0) continue; // a spiral's 0 draws nothing
     const dx = xs[s + 1] - xs[s],
       dy = ys[s + 1] - ys[s],

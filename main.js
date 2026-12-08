@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1357';
+const VERSION = '0.5.1358';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6287,9 +6287,9 @@ const DISPLAY_DEFAULTS = {
 // or 3D), its variant (and each link opened: a fresh view of it), its net (along the edges or on cells), the page's theme, a
 // battle or Solo, Explore's colouring
 let viewsOpened = 0;
-// a walk of a million steps or more (the next one's asked, or a walk's steps): its areas not filled by default (their fill
-// heavy, see computeFill)
-const bigWalk = (w, steps = lengthAsked()) => steps >= 1_000_000;
+// a walk of a million steps or more (the next one's asked, or the walk shown's: see walk.asked): its areas not filled by
+// default (their fill heavy, see computeFill)
+const bigWalk = (w, asked = lengthAsked()) => asked >= 1_000_000;
 const SCOPE_PARTS = {
   tab: (w) => `${NAV[w]?.[0]}|${variantGroup(w)}`,
   bigWalk,
@@ -6301,14 +6301,7 @@ const SCOPE_PARTS = {
 // each setting whose scope changed since it was last set: its default again (a box set, checked or valued; a function
 // called); the others as picked
 let scopesSet = {};
-const scopeOf = (key, w, steps) => DISPLAY_DEFAULTS[key][1].map((part) => SCOPE_PARTS[part](w, steps)).join('|'); // (its scope's parts at w)
-// whether the Display describes the walk shown: the same tab's (its view's settings, see DISPLAY_BY_TAB), each setting it
-// shows set for its own scope (one whose scope moved on, set for the next walk: see syncDefaults)
-const displayOfShown = () =>
-  SCOPE_PARTS.tab(tabVariant()) === SCOPE_PARTS.tab(walk.variant) &&
-  Object.keys(scopesSet).every(
-    (key) => !shows(key, walk.variant) || scopesSet[key] === scopeOf(key, walk.variant, walk.n),
-  );
+const scopeOf = (key, w, asked) => DISPLAY_DEFAULTS[key][1].map((part) => SCOPE_PARTS[part](w, asked)).join('|'); // (its scope's parts at w)
 // The Display settings a link writes where the view shows them (see shows), each [its link's word, its setting]: its box's
 // value (a choice by its place, see A choice's number in a link; a switch 1 or 0), read over the defaults (see applySetup)
 const LINK_DISPLAY = [
@@ -12034,7 +12027,7 @@ function buildWalkOf() {
   visitData = firstVisitData = areaData = null; // and its cells' visits and areas too
   gpuClear(); // a surface drawn before (see 11.4d)
   areaFill = null; // a new walk: its enclosed areas are computed again, and its layer starts empty
-  Object.assign(walk, freshWalk(), { variant: digitsComputed.variant }); // (all its fields fresh; the variant it is built for: its colours by it, current.variant ahead of it while another is made, see compute)
+  Object.assign(walk, freshWalk(), { variant: digitsComputed.variant, asked: lengthAsked() }); // (all its fields fresh; the variant and length it is built for: its colours by it, current.variant ahead of it while another is made, see compute)
   needsFull = true; // (a new walk: drawn whole, its sky too, see drawGrid)
   if (VARIANTS[walk.variant].bases) return showNumber(); // (its number written, no figure)
   buildGrid(VARIANTS[walk.variant]);
@@ -40136,7 +40129,13 @@ const areaWhyNot = (w, teams = walkTeams, p = battleRule, look = $('colourMode')
           : '';
 // (the walk drawn may still be the last variant's while the new one is computed: a tiling with a fill)
 // Area (one choice: Empty, Light, Plain, see AREA_MODES): filled where it applies; Light, translucent, only over a line
-const areaOn = () => $('area').value !== 'empty' && !!walk.variant && fillAreasApply(walk.variant); // (the walk shown's: while the next is made, the tab's variant is already the next one's)
+// (the walk shown's: while the next is made, the tab's variant is already the next one's, and Area maybe set for it: by its
+// scope, see syncDefaults, none on the walk shown meanwhile)
+const areaOn = () =>
+  $('area').value !== 'empty' &&
+  !!walk.variant &&
+  fillAreasApply(walk.variant) &&
+  scopesSet.area === scopeOf('area', walk.variant, walk.asked);
 const areaPale = () => areaOn() && $('area').value === 'pale' && shows('translucent', walk.variant);
 const fillOn = () => areaOn() && walk.n && !walk.is3d && !!FILL_GRIDS[walk.lattice];
 // the fill, computed once per walk
@@ -41312,10 +41311,9 @@ function tick(now = performance.now()) {
   const dt = Math.min(0.1, raw); // seconds since the last frame (capped)
   lastTick = now;
   // the next figure on its way (a wait, see waitBegin: every change of the setup is one, till its figure replaces the one
-  // shown) with a Display of its own (another tab, a million steps or no more…: its settings' scopes, see SCOPE_PARTS): the
-  // menu describes it already, so the figure shown is drawn no more; whenever one is drawn, the menu is its own; with the
-  // same Display, the figure shown stays till replaced
-  if (waits.size && (!walk.variant || !displayOfShown())) {
+  // shown) in another tab: the menu describes it already (its Display by its tab, see SCOPE_PARTS), so the figure shown is
+  // drawn no more; whenever one is drawn, the menu is its own; in its own tab, the figure shown stays till replaced
+  if (waits.size && (!walk.variant || SCOPE_PARTS.tab(tabVariant()) !== SCOPE_PARTS.tab(walk.variant))) {
     gpuClear();
     for (const ctx of Object.values(layers)) ctx.clearRect(0, 0, canvasWidth, canvasHeight);
     requestAnimationFrame(tick);

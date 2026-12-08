@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1354';
+const VERSION = '0.5.1355';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6150,13 +6150,13 @@ function describe(base) {
 const VIEW_3D = ['autoRotate', 'upright', 'perspective', 'light', 'masts', 'glint']; // a 3D view's: Default, Free, Upright, Auto-rotate, Perspective, Side light and Glint (no row: the debug panel's Light), Masts; Space-time's too
 const DISPLAY_BY_TAB = {
   Bases: [], // (its number only: no figure, no view)
-  '2D walks': ['heatmap', 'fill', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'shine', 'tiles', 'ocean'], // (Shine: its Glow, and Halo on cells only, see lampWhyNot)
+  '2D walks': ['heatmap', 'area', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'shine', 'tiles', 'ocean'], // (Shine: its Glow, and Halo on cells only, see lampWhyNot)
   '3D walks': ['colours', 'digit', 'gridFinish', ...VIEW_3D, 'shine'], // (Shine: Glow on its edges, Halo on its cells, see gpuCubes)
   'Walks on surfaces': [
     'shape',
     'heatmap',
     'visits',
-    'fill',
+    'area',
     'translucent',
     'gridFinish',
     ...VIEW_3D,
@@ -6181,7 +6181,7 @@ const DISPLAY_BY_TAB = {
     'ocean',
     'cut',
   ], // (Glass, Cut: the surfaces' tiles only, see gpuFrame, cutOn)
-  '2D spirals': ['heatmap', 'fill', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'tiles', 'ocean'], // the 2D walks' menu, some of it greyed out
+  '2D spirals': ['heatmap', 'area', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'tiles', 'ocean'], // the 2D walks' menu, some of it greyed out
   Elementary: ['colours', 'mono', 'domain', 'entropy', 'gridFinish'], // (its cells never change once made: no Heatmap, no Trail; Domains its own)
   'Explore on the plane': [],
   'Explore on surfaces': ['shape', ...VIEW_3D, 'shine', 'cut'], // (its view's only: its colours and its lines its own, see renderExplore; no Glass: its tiles all painted, none seen through, see seen)
@@ -6362,7 +6362,7 @@ const variantGroup = (w) => {
               ? '3D walks'
               : 'Walks on surfaces';
 };
-const DISPLAY_GREYED = { '2D spirals': ['fill', 'visits', 'line'] };
+const DISPLAY_GREYED = { '2D spirals': ['area', 'visits', 'line'] };
 const greyed = (item, w) => !!DISPLAY_GREYED[variantGroup(w)]?.includes(item);
 const shows = (item, w, stacked = spaceTime) =>
   DISPLAY_BY_TAB[variantGroup(w)].includes(item) || (stacked && spaceTimeApplies(w) && VIEW_3D.includes(item)); // (stacked: Stacks on, a setup's, see spaceTime)
@@ -6436,7 +6436,7 @@ function updateDisplayMenu() {
   const spin = shows('autoRotate', tabVariant());
   $('centeredRow').hidden = !spin;
   $('centeredName').textContent = centersPattern() ? 'Centered pattern' : 'Default view'; // (as the hint says it)
-  $('fillAreasRow').hidden = !shows('fill', tabVariant()); // (an ant's greyed: it closes none, see areaWhyNot)
+  $('fillAreasRow').hidden = !shows('area', tabVariant()); // (an ant's greyed: it closes none, see areaWhyNot)
   renderAreaModes();
   $('fillLayer').style.opacity = areaPale() ? 0.35 : 1;
   renderTrailButton();
@@ -40126,7 +40126,7 @@ const areaWhyNot = (w, teams = walkTeams, p = battleRule, look = $('colourMode')
     ? 'On cells, the walk colours its cells itself (in a battle, its lands).'
     : battleAt(w, teams) && battleWaysOf(battleRuleInUse(w, p)).wins === 'land'
       ? 'This battle colours its lands (a rule won by the last alive, its bodies alone, keeps Area).'
-      : !useful('fill', w) || VARIANTS[w].fill === false
+      : !useful('area', w) || VARIANTS[w].fill === false
         ? 'The walk closes no area to fill (a spiral, an ant…).'
         : ['visits', 'digit'].includes(look)
           ? 'Heatmap and Commands give the cells their own colours.'

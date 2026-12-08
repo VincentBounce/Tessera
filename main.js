@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1366';
+const VERSION = '0.5.1367';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -7072,7 +7072,7 @@ function renderBlocksButton() {
   });
 }
 // Space-time (Life on squares, the Stacks tile beside Walls): its generations stacked up, time going up, a cube a live cell (see
-// stackStart; STACK_MOST cubes at most); with walls only (through a torus's edges no tree grows: Stacks, Walls on with it)
+// stackLayer; STACK_MOST cubes at most); with walls only (through a torus's edges no tree grows: Stacks, Walls on with it)
 let spaceTime = LINK_DEFAULTS.popStacked === 1;
 const spaceTimeApplies = (w) => {
   const m = VARIANTS[w];
@@ -7298,16 +7298,16 @@ const randomPrimeSize = () => {
   const m = $('formula').value.match(/^\s*randprime\(\s*(\d+)\s*,\s*\d+\s*\)\s*$/);
   return m ? Number(m[1]) : null;
 };
-// In generations (Elementary's rows, computed ahead; Space-time's height, its layers kept): [ − ] 2,000 gens [ + ];
-// Space-time made again. A reversible one has none: played on either way, as a Game of Life forth (see runStart)
-const gensShown = () => !!VARIANTS[tabVariant()].elementary || spaceTimeOn();
+// In generations (Elementary's rows, computed ahead): [ − ] 2,000 gens [ + ]. A Game of Life has none (Space-time too: its
+// player), nor a reversible one: played on either way, as a Game of Life forth (see runStart)
+const gensShown = () => !!VARIANTS[tabVariant()].elementary;
 // The last step or generation: walk.n (a Game of Life's, a reversible one's: none, played on), or sooner its last before its
 // loop comes round, once found (its slider, its end, its stepper's max)
 const reversibleRun = () => !!walk.life?.margolus && lifeTime();
 const runEnd = () => {
   const s = walk.life?.stable,
     n = walk.n;
-  return s && Number.isFinite(n) && !walk.stacked ? Math.min(n, s.T + s.P - 1) : n;
+  return s && Number.isFinite(n) ? Math.min(n, s.T + s.P - 1) : n;
 };
 // a run whose loop is known (Life's, a reversible one's): Play and Step go on round it, past its end (see loopRound)
 const looping = () => {
@@ -7333,7 +7333,7 @@ const endsAtLength = () => lengthUsed() && seekFar() === lengthAsked() && !runLo
 function endMark() {
   if (endsAtLength())
     return `<a class="gen-link gen-loop" href="#" data-stepper data-gen="${walk.n}" title="The length asked: a click goes there and shows its stepper, at the top right">${STEPS_GLYPH}<span class="end-words"> max defined upper-right</span></a>`; // (its end the length asked: a click goes there and highlights its stepper)
-  if (walk.stacked || walk.rows) return '';
+  if (walk.rows) return '';
   if (walk.battle) {
     const why = walk.battle.winner.until;
     return why
@@ -7379,8 +7379,7 @@ const seekFirst = () => (Number.isFinite(runStart()) ? runStart() : -Math.max(0,
 const loopBack = () => looping() && walk.life.stable.T === 0;
 function setGens(n) {
   lengthPicked = Math.min(lengthMost(), Math.max(DIGIT_STEPS[0], Math.round(n) || 2000));
-  if (walk.stacked) restart();
-  else if (VARIANTS[tabVariant()].elementary)
+  if (VARIANTS[tabVariant()].elementary)
     compute(); // (its rows built again, see elementaryRows)
   else {
     walk.n = lengthPicked;
@@ -7396,18 +7395,16 @@ function setGens(n) {
 // would draw nothing new), a whole number shorter (all its digits). The stepper's − goes below it, its + greyed
 function runStop() {
   if (gensShown()) {
-    const s = !walk.stacked && walk.life?.stable,
+    const s = walk.life?.stable,
       n = runEnd() + 1;
     const end =
-      walk.stacked && stack.end !== 'gens'
-        ? STACK_ENDS[stack.end]
-        : s && runEnd() < walk.n
-          ? s.extinct
-            ? STACK_ENDS.dead
-            : s.P === 1
-              ? ['■', 'Frozen: more would draw the same']
-              : ['↻', `Back to gen ${formatNumber(s.T)} every ${formatNumber(s.P)}: more would draw the same`]
-          : null;
+      s && runEnd() < walk.n
+        ? s.extinct
+          ? ['✝', 'All died out']
+          : s.P === 1
+            ? ['■', 'Frozen: more would draw the same']
+            : ['↻', `Back to gen ${formatNumber(s.T)} every ${formatNumber(s.P)}: more would draw the same`]
+        : null;
     return end && { n, label: `${formatNumber(n)} gens max ${end[0]}`, why: end[1] };
   }
   if (randomPrimeSize()) return null;
@@ -12241,10 +12238,6 @@ function setPerspective() {
     walk.persp = null;
     return;
   }
-  if (walk.plane) {
-    walk.persp = boxPersp(stack?.box ?? bounds3);
-    return;
-  } // Space-time: its cubes' box (being made: the box till then)
   if (walk.surface) {
     // one camera distance for both forms of the shape (the flat torus is wider)
     walk.persp = { c: [0, 0, 0], D: 2.5 * walk.R * walk.shape.maxExtent };
@@ -26272,63 +26265,30 @@ function renderBuilt() {
   renderPlaneRow(); // (its starts: Text where a picture can be laid)
   renderRuleSection(); // (what it shows of the grid: its page's blocks, their max period here; a share rule's counts)
 }
-// Space-time's cubes (see the Stacks tile beside Walls), a view of the game: Life on squares played from its start as asked
-// (Play, Step, a seek: a generation read back at a time, see lifeTo), each generation's live cells a layer of cubes, stacked
-// up (time going up: its layers, a generation each, its last cube's number), till the generations asked, or sooner its end
-// (all died, its loop gone round 5 times, STACK_MOST cubes: STACK_ENDS, walk.n its last then); made again from its start
-// with the game (see restart). The game at its top layer; below it, its layers shown only
+// Space-time's cubes (see the Stacks tile beside Walls), a view of the game as played (by Life's player), each generation's
+// live cells a layer of cubes once played (a batch's every one read back, see gpuLifeSteps), stacked up (time going up: its
+// layers, a generation each, its last cube's number), STACK_MOST cubes at most; made again from its start with the game
 let stack = null;
 const STACK_MOST = 2 ** 21; // its cubes at most: drawn turning in 19 ms, shadows and all, 40 MB (measured at 128 a side)
-const STACK_ENDS = {
-  dead: ['✝', 'All died out'],
-  loop: ['↻', 'Its loop gone round 5 times: more would draw the same'],
-  full: ['᪣', `Its memory full: ${formatNumber(STACK_MOST)} cubes at most (drawn turning in 19 ms, 40 MB)`],
-}; // (᪣: a chip, its memory; not ▣, read as Stop)
-// its first layer, the game's start
-function stackStart() {
-  const { W, row } = walk.plane;
-  stack = {
-    end: 'gens',
-    at: [],
-    keys: [],
-    layers: [],
-    box: [-(row - 1) / 2, (row - 1) / 2, -(W - 1) / 2, (W - 1) / 2, 0, 0],
-  };
-  walk.n = lengthAsked() - 1;
-  stackLayer(0);
-}
-// generation gen's layer, the game's cells now, on top; its end if it ends there (a layer a full grid more past STACK_MOST:
-// its last)
-function stackLayer(gen) {
+// generation gen's layer from its cells a (states: 1 … K alive, of that colour; past them, dying), on top, once (played again
+// or round its loop: laid already); whole or none
+function stackLayer(gen, a) {
   const L = walk.life,
     { W, row, n, xy } = walk.plane,
     K = L.colours,
-    a = L.alive, // (its states: 1 … K alive, of that colour; past them, dying)
-    below = stack.keys.length,
-    s = L.stable;
+    live = (t) => a[t] >= 1 && a[t] <= K;
+  if (gen !== stack.layers.length || gen > (runLoop()?.last ?? gen)) return;
+  let count = 0;
+  for (let t = 0; t < n; t++) if (live(t)) count++;
+  if (stack.keys.length + count > STACK_MOST) return;
   for (let t = 0; t < n; t++)
-    if (a[t] >= 1 && a[t] <= K) {
+    if (live(t)) {
       const [x, y] = xy(t);
       stack.at.push(x - (row - 1) / 2, (W - 1) / 2 - y, gen);
       stack.keys.push(a[t] - 1);
     }
   stack.layers.push(stack.keys.length - 1);
-  stack.box[5] = gen;
-  bounds3 = stack.box.slice(); // (its top shown: the game's generation)
-  if (gen >= walk.n) return;
-  const loopEnd = s ? s.T + 5 * s.P - 1 : Infinity; // (its loop 5 times: a still life 5 layers; known once found, not reached)
-  const end =
-    stack.keys.length === below
-      ? 'dead'
-      : stack.keys.length + n > STACK_MOST
-        ? 'full'
-        : loopEnd < walk.n
-          ? 'loop'
-          : null;
-  if (!end) return;
-  stack.end = end;
-  walk.n = end === 'loop' ? loopEnd : gen;
-  syncDigitsStepper(); // (its generations max)
+  bounds3 = [-(row - 1) / 2, (row - 1) / 2, -(W - 1) / 2, (W - 1) / 2, 0, gen]; // (its frame growing as they come, as a 3D walk's)
 }
 // its cubes' colours by the look: States in colours, each its colour; else the rainbow up, by its generation (time)
 function stackCubes(mode) {
@@ -30796,8 +30756,8 @@ function lifeStep(G = lifeStepGPU(walk.life, stepShown + 1)?.[0]) {
   L.bornMax = Math.max(L.bornMax, L.bornNow); // the fastest so far (the gauges' scale)
   L.deadMax = Math.max(L.deadMax, L.deadNow);
   lifeTrack(gen);
-  if (walk.stacked) stackLayer(gen);
-  if (music && lifeTime()) lifeMusic(L); // (Space-time: silent)
+  if (walk.stacked) stackLayer(gen, G.states);
+  if (music) lifeMusic(L);
 }
 
 // A reversible one a generation back: its blocks' rule run backwards (the inverse of their permutation on the same blocks,
@@ -34620,7 +34580,7 @@ function syncSaveButton() {
 // chip), Life's what it plays (its generation and its end: the step line, see endMark), a battle's walkers each in its
 // colour, else the number's (see describe)
 const barTitleNow = () =>
-  walk.stacked || walk.rows
+  walk.rows
     ? ''
     : walk.life
       ? startTitle()
@@ -35097,8 +35057,8 @@ function lifeTo(target, until = Infinity) {
         L,
         stepShown + 1,
         false,
-        Math.min(k, walk.stacked ? 1 : LIFE_BATCH, round ? Math.max(1, round - stepShown) : Infinity),
-      ); // (playing round a loop: to its last generation at most; Space-time: a generation's cells read back each, its layer)
+        Math.min(k, LIFE_BATCH, round ? Math.max(1, round - stepShown) : Infinity),
+      ); // (playing round a loop: to its last generation at most)
     if (!batch) {
       if (GPU?.game?.pending) waiting = stepShown + k;
       break;
@@ -35111,7 +35071,7 @@ function lifeTo(target, until = Infinity) {
       k--;
       stepShown++;
       if (stepShown > (L.reached ?? 0)) L.reached = stepShown; // (the furthest, for a reversible one's slider)
-      const s = lifeTime() && L.stable; // (Space-time: its own end, see stackLayer)
+      const s = L.stable;
       if (!s) continue;
       if (!L.footBy) {
         L.footBy = new Float64Array(L.colours + 1);
@@ -35152,7 +35112,7 @@ function lifeTo(target, until = Infinity) {
         ended = true;
       } // (a round of its loop played: Play again, another; none: 0, not gen 0)
     }
-    const end = L.margolus || walk.stacked ? runEnd() : runLoop()?.last;
+    const end = L.margolus ? runEnd() : runLoop()?.last;
     if (!known && end !== undefined) k = Math.min(k, end - stepShown); // (its end found on the way: to it, not round it on)
     if (k > 0 && !ended && performance.now() >= until) {
       waiting = stepShown + k;
@@ -35166,17 +35126,6 @@ function advanceTo(target, until = Infinity) {
   // forth or back (a walk; a reversible one, by its rule); until: a Game of Life's batches stop past it (a frame's time, see tick)
   target = loopBack() ? target : Math.max(runStart(), looping() ? target : Math.min(runEnd(), target)); // (a loop known: on round it, or back round it)
   if (target !== stepShown) faced = false; // the walker moves: the camera follows it again (see faceWalk)
-  if (walk.stacked) {
-    const top = stack.layers.length - 1;
-    stepShown = Math.max(0, Math.min(target, top));
-    if (target > top)
-      lifeTo(target, until); // (the game played on from its top, a layer a generation: see stackLayer)
-    else walk.lifeGoal = null; // (below its top: its layers shown only, the game left there)
-    bounds3 = [...stack.box.slice(0, 5), stepShown]; // (its layers up to the one shown: its frame growing as they come, as a 3D walk's)
-    statsDirty = true;
-    if (stepShown >= walk.n) play(false);
-    return;
-  } // (Space-time: its layers, see stackLayer)
   if (target < stepShown && !walk.life) {
     walkBack(target);
     return;
@@ -35228,7 +35177,7 @@ function advanceTo(target, until = Infinity) {
 // a run ended: nothing moves any more (all dead or still), its trail faded (Trail: the generations of its fading played
 // on, the generation shown its end's)
 const lifeEnded = () => {
-  const s = lifeTime() && walk.life.stable; // (Space-time: its own end, see stackLayer)
+  const s = walk.life?.stable;
   return (
     !!s && (s.extinct || s.P === 1) && stepShown === s.T && !(trailOn() && walk.life.gen <= s.T + LIFE_TRAIL.length)
   );
@@ -35298,14 +35247,14 @@ const playOrStop = () => $(playing || reversing ? 'stop' : 'play').click(); // (
 // Play backwards (◀ by Play): back to its start, a step at a time; a reversible one by its rule run backwards, a walk
 // drawn again up to the step before (Life: none, no rule backwards; a step back only, see advanceTo)
 // Life's own time: generations played on the card, ever on (back: round its loop, or played again, see advanceTo; a block
-// rule's, by its rule); Space-time's, its layers (see stackLayer)
-const lifeTime = () => !!walk.life && !walk.stacked;
+// rule's, by its rule); Space-time's the same, its layers laid as played (see stackLayer)
+const lifeTime = () => !!walk.life;
 const playsBack = () => !lifeTime() || !!walk.life.margolus; // (◀: a walk, Space-time, a reversible one)
 // a run's player, Life's and a reversible one's (+10k; no End: its end found by playing, its green link), by the variant
 // chosen: its run built or not yet (a big grid's, a moment); a reversible one's ◀ too (see playsBack)
 const lifePlayer = () => {
   const m = VARIANTS[walk.variant];
-  return !!m?.life && !m.elementary && !walk.stacked;
+  return !!m?.life && !m.elementary;
 }; // (Elementary's rows: a walk's, its end known)
 function reverse(on) {
   const was = reversing;
@@ -35332,7 +35281,7 @@ function showAll() {
     play(true);
     return;
   }
-  if (walk.life) return; // the Game of Life starts at gen 0 instead (Space-time: its first layer)
+  if (lifeTime()) return; // the Game of Life starts at gen 0 instead (Space-time: its first layer)
   advanceTo(firstShown());
   faceWalk();
   if ($('autoFit').checked && !startsShown) fitWhole(); // framed like F or a double-click, without the margin kept for growing
@@ -35382,11 +35331,12 @@ function restart() {
     if (walk.tile && !walk.stepTiles) walk.visits[walk.tile[0]] = 1; // a tile walk starts on its first tile (Explore: no walker)
     if (walk.life) lifeReset();
   } else if (walk.plane) {
-    // the frame is the grid (Space-time: its cubes', from its first layer, see stackStart)
+    // the frame is the grid (Space-time: its cubes', from its first layer, see stackLayer)
     if (walk.life) lifeReset(); // (Explore: its grid alone)
     walk.is3d = walk.stacked;
     if (walk.is3d) {
-      stackStart();
+      stack = { at: [], keys: [], layers: [] };
+      stackLayer(0, walk.life.alive);
       setPerspective();
       includeBox();
       faceWalk();
@@ -37191,7 +37141,9 @@ function lifeGPU(L) {
   if (GPU.game && !GPU.game.pending)
     gpuLifeFree(GPU.game); // (one with a batch on the card: let go once it is back, see gpuLifeFree)
   else if (GPU.game) GPU.game.free = true;
-  const E = (GPU.game = gpuLifeEngine(L, 1, LIFE_BATCH));
+  const E = (GPU.game = walk.stacked
+    ? gpuLifeEngine(L, 1, Math.min(LIFE_BATCH, Math.ceil(2 ** 24 / L.alive.length)), true)
+    : gpuLifeEngine(L, 1, LIFE_BATCH)); // (Space-time's: each generation's cells read back, 64 MB a batch at most)
   if (E)
     E.shown = GPU.device.createBuffer({
       size: 4 * 5 * E.total,
@@ -37238,6 +37190,7 @@ function lifeStepGPU(L, gen, back = false, k = 1) {
   const R = E.ready,
     neg = !!L.margolus?.flips;
   E.ready = null;
+  k = Math.min(k, E.h); // (its batch's most: Space-time's, its cells' room)
   if (L.gpuOld || (R && (R.gen !== gen || R.back !== back))) {
     gpuLifePut(E, L.cells.alive);
     gpuShow(E);
@@ -37275,6 +37228,7 @@ function lifeStepGPU(L, gen, back = false, k = 1) {
           deadBy: by(2, x),
           everBy: by(3, x),
           edges: r.read(9 + 4 * K, 0, x),
+          states: r.grid?.(x), // (Space-time's: each generation's cells, its layer)
         })),
       };
     },
@@ -37572,7 +37526,7 @@ fn S(f: i32, t: i32) -> u32 { return shownCells[u32(f * p.total + t)]; }
   } else { outCol[t] = ground; }
 }`;
 // An engine for L: its runs side by side, h generations' sums kept a batch; null where the card can't hold it
-function gpuLifeEngine(L, runs = 1, h = 1) {
+function gpuLifeEngine(L, runs = 1, h = 1, each = false) {
   const { device } = GPU,
     n = L.seed.length,
     stride = Math.ceil(n / 64) * 64,
@@ -37644,11 +37598,12 @@ function gpuLifeEngine(L, runs = 1, h = 1) {
     J,
     off,
     side: 0,
+    each, // (each generation's cells read back, not its last only: Space-time's layers)
     slots: 4 * 3 * h + 8,
     num: buffer(4 * size, S | D),
     cell: buffer(4 * 10 * total, S | D | C),
     sums: buffer(4 * h * runs * J, S | D | C),
-    read: buffer(4 * (h * runs * J + total), GPUBufferUsage.MAP_READ | D),
+    read: buffer(4 * (h * runs * J + total * (each ? h : 1)), GPUBufferUsage.MAP_READ | D),
   };
   E.params = buffer(256 * E.slots, GPUBufferUsage.UNIFORM | D);
   device.queue.writeBuffer(E.num, 0, nums);
@@ -37725,7 +37680,9 @@ async function gpuLifeSteps(E, { gen = 0, back = false, k = 1, r0 = 0, r1 = E.ru
     M = L.margolus,
     words = new Int32Array(64 * E.slots),
     enc = device.createCommandEncoder(),
-    cells = (r1 - r0) * E.stride;
+    cells = (r1 - r0) * E.stride,
+    sumBytes = 4 * k * E.runs * E.J,
+    grids = E.each ? k : 1;
   enc.clearBuffer(E.sums);
   let slot = 0;
   const pass = (pipe, numbers, count) => {
@@ -37744,18 +37701,20 @@ async function gpuLifeSteps(E, { gen = 0, back = false, k = 1, r0 = 0, r1 = E.ru
     pass('lifeBook', { gen: L.gen + 1 + x, back: back ? 1 : 0 }, cells);
     pass('lifeCount', { x, negA: negA ? 1 : 0, negB: negB ? 1 : 0 }, cells);
     E.side = 1 - E.side;
+    if (E.each || x === k - 1)
+      enc.copyBufferToBuffer(E.cell, 4 * E.side * 5 * E.total, E.read, sumBytes + 4 * E.n * (E.each ? x : 0), 4 * E.n);
   }
   device.queue.writeBuffer(E.params, 0, words.subarray(0, 64 * slot));
-  const sumBytes = 4 * k * E.runs * E.J;
   enc.copyBufferToBuffer(E.sums, 0, E.read, 0, sumBytes);
-  enc.copyBufferToBuffer(E.cell, 4 * E.side * 5 * E.total, E.read, sumBytes, 4 * E.n);
   device.queue.submit([enc.finish()]);
-  await E.read.mapAsync(GPUMapMode.READ, 0, sumBytes + 4 * E.n);
-  const got = new Uint32Array(E.read.getMappedRange(0, sumBytes + 4 * E.n)).slice();
+  await E.read.mapAsync(GPUMapMode.READ, 0, sumBytes + 4 * E.n * grids);
+  const got = new Uint32Array(E.read.getMappedRange(0, sumBytes + 4 * E.n * grids)).slice();
   E.read.unmap();
+  const grid = (x) => Uint8Array.from(got.subarray(sumBytes / 4 + E.n * x, sumBytes / 4 + E.n * (x + 1)));
   return {
     read: (j, r, x = 0) => got[(x * E.runs + r) * E.J + j],
-    states: Uint8Array.from(got.subarray(k * E.runs * E.J)),
+    states: grid(grids - 1),
+    grid: E.each ? grid : null,
   };
 }
 // the cells shown (see gpuShow) as the game's at stepShown (L.alive): how many apart (0: the picture the generation's)
@@ -40540,11 +40499,7 @@ function drawActivity() {
     for (let f = 0; f <= 1; f += 0.125) g.addColorStop(f, gradientAt(f));
     return g;
   };
-  if (walk.stacked) {
-    // Space-time: each generation's cubes, in its rainbow (as its cubes, up); none past its top, not played yet
-    const E = stack.layers;
-    series = [[columns(n, (i) => (i < E.length ? E[i] - (i ? E[i - 1] : -1) : 0)), rainbow()]];
-  } else if (walk.life) {
+  if (walk.life) {
     const L = walk.life;
     series = [[columns(n, (i) => traced(L, first + i, 'alive') ?? 0), accent]];
   } else {
@@ -41057,7 +41012,7 @@ function updateStats() {
   // the step or generation shown, its own line, every variant: Step 15,964, Gen 132; its last after it where the run has one
   // (a walk's, Elementary's, Space-time's: see runEnd; Life's, a reversible one's, once its loop is known: see runLoop), its slider's end (see seekFar)
   const far = seekFar(),
-    gens = !!walk.life || walk.stacked || !!walk.rows;
+    gens = !!walk.life || !!walk.rows;
   const known = Number.isFinite(lifeTime() ? runLoop()?.last : runEnd());
   walk.widestShown = Math.max(walk.widestShown, stepShown, known ? far : 0); // (its last once known, else the furthest shown: a ratchet)
   $('stepNow').innerHTML = `${gens ? 'Gen' : 'Step'} ${formatNumberAsWide(stepShown, walk.widestShown)}`;
@@ -41075,21 +41030,13 @@ function updateStats() {
         : ''),
   ); // (its link to its sweet spot, after its end's)
   if (!walk.life && !walk.battle) $('ranking').hidden = true; // (a battle's shown by renderWalkGauges: never hidden in between, its rows' slides kept)
-  const time = walk.stacked,
-    rows = walk.rows;
-  if (time || rows) {
-    // Space-time: its cubes up to the generation shown; Elementary: its live cells up to it (see elementaryRows): a gauge, as a walk's and Life's
+  const rows = walk.rows;
+  if (rows) {
+    // Elementary: its live cells up to the generation shown (see elementaryRows): a gauge, as a walk's and Life's
     $('ranking').hidden = true;
     $('gauges').hidden = false;
     setLinks($('barNum'), barTitleNow());
-    paintGauges([
-      [
-        rows ? 'Live cells' : 'Cubes',
-        null,
-        null,
-        formatNumber(rows ? rows.upTo[stepShown + 1] : stack.layers[stepShown] + 1),
-      ],
-    ]);
+    paintGauges([['Live cells', null, null, formatNumber(rows.upTo[stepShown + 1])]]);
     $('digitStrip').textContent = '';
     drawActivity();
     return;
@@ -41365,8 +41312,13 @@ function tick(now = performance.now()) {
     if (walk.stacked) {
       if (needsFull || statsDirty) {
         drawGrid();
-        const [x0, , y0, , , top] = stack.box;
-        gpuCubes(stack.layers[stepShown] + 1, stack, stackCubes, Math.hypot(x0, y0, top + 1)); // (its farthest corner)
+        const [x0, , y0, , , top] = bounds3;
+        gpuCubes(
+          stack.layers[Math.min(stepShown, stack.layers.length - 1)] + 1,
+          stack,
+          stackCubes,
+          Math.hypot(x0, y0, top + 1),
+        ); // (its farthest corner; its layers up to the one shown, its memory full past them)
         updateStats();
       }
     } else {

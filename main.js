@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1359';
+const VERSION = '0.5.1360';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -13869,39 +13869,40 @@ function finishMesh(verts, tiles, sides, size, outwardRef = (m) => m) {
 /* ---- 7.2 Cube ----------------------------------------------------------------------------- */
 /* Cube: each face cut into n × n squares. */
 // the cube's 6 faces, each [its normal, its two axes along it] (the cube's, the pitted and bumped ones'), AXES' order, both
-// laid by its pose: a quarter turn round z by −90° (see posed; a quarter turn its coordinates whole). Not found: a way to turn
+// laid by its pose: a quarter turn round z by −90°, then a half turn round S–N (see posed; its coordinates whole): tile 0's
+// first corner, the walks' first start (see startList), the corner the first view faces, (1, −1, 1). Not found: a way to turn
 // the cube's construction and keep AXES in its own order (+x −x +y −y +z −z): Life finds a face by AXES' order, so AXES
 // turns with CUBE_FRAMES, and Pits finds its face by its way (see mengerMesh), not by that order
 const CUBE_FRAMES = [
   [
     [0, -1, 0],
-    [1, 0, 0],
-    [0, 0, 1],
+    [-1, 0, 0],
+    [0, 0, -1],
   ],
   [
     [0, 1, 0],
-    [1, 0, 0],
-    [0, 0, 1],
+    [-1, 0, 0],
+    [0, 0, -1],
   ],
   [
     [1, 0, 0],
     [0, -1, 0],
-    [0, 0, 1],
+    [0, 0, -1],
   ],
   [
     [-1, 0, 0],
     [0, -1, 0],
-    [0, 0, 1],
+    [0, 0, -1],
   ],
   [
     [0, 0, 1],
     [0, -1, 0],
-    [1, 0, 0],
+    [-1, 0, 0],
   ],
   [
     [0, 0, -1],
     [0, -1, 0],
-    [1, 0, 0],
+    [-1, 0, 0],
   ],
 ];
 function walkCubeSquaresTurtleCells(n) {

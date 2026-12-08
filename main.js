@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1361';
+const VERSION = '0.5.1362';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32635,7 +32635,7 @@ const soupPlace = (t) => {
 // for its every tiling), or its points (see wildParts); none for the others (its tab greyed)
 const WILD_PARTS = {
   tetra: { 2: '0101', 4: '0123' },
-  cube: { 2: '010101', 3: '010212', 6: '012345' },
+  cube: { 2: '011010', 3: '021021', 6: '013254' }, // (2 and 6 turned with the cube, see CUBE_FRAMES; 3: the Teams' colouring's, a colour on each face round corner 0)
   octa: { 2: '00001111', 4: '00112233' },
   dodeca: { 4: '001210332231', 6: '001122334455' },
   rhombicDodeca: { 2: '000000111111', 3: '020201110221', 4: '333101210202', 6: '001223341545' }, // (2 to 4: drawn by hand, 2026-12-03)

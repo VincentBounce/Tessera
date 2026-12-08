@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1374';
+const VERSION = '0.5.1375';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -38142,7 +38142,7 @@ fn bar(c: vec3f, nrm: vec3f, a0: vec3f, b0: vec3f, k: u32) -> Bar {
   let o = bar(c, vec3f(0.0), a, b0, k); var d = deep(o.p); if (!o.on) { d.pos = vec4f(2.0, 2.0, 2.0, 1.0); } return d;
 }
 @vertex fn cubeV(@location(0) corner: vec3f, @location(1) nrm: vec3f, @location(2) at: vec3f, @location(3) col: vec4f) -> Lit {
-  return light(select(rainbow(at.z), col.rgb, col.a > 0.0), nrm, at + corner, 0.0); // (no colour: the rainbow by its height, Space-time's)
+  return light(select(band(grad, at.z / max(u.N - 1.0, 1.0)), col.rgb, col.a > 0.0), nrm, at + corner, 0.0); // (no colour: the rainbow by its height, Space-time's: its first layer the first colour, its last the last, stretched between)
 }
 // the depths seen from the light: a tile's corner or a cube's
 struct Deep { @builtin(position) pos: vec4f, @location(0) cutv: f32 }
@@ -41332,14 +41332,9 @@ function tick(now = performance.now()) {
       if (needsFull || statsDirty) {
         drawGrid();
         const { layers } = walk.life.stack,
+          shown = Math.min(stepAsked(), layers.length - 1), // (its layers up to the one asked, laid already: played again, as they were; its memory full past them)
           [x0, , y0, , , top] = bounds3;
-        gpuCubes(
-          layers[Math.min(stepAsked(), layers.length - 1)] + 1,
-          walk.life.stack,
-          stackCubes,
-          Math.hypot(x0, y0, top + 1),
-          layers.length,
-        ); // (its farthest corner; its layers up to the one asked, laid already: played again, as they were; its memory full past them)
+        gpuCubes(layers[shown] + 1, walk.life.stack, stackCubes, Math.hypot(x0, y0, top + 1), shown + 1); // (its farthest corner; its rainbow over the layers shown)
         updateStats();
       }
     } else {

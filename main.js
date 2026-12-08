@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1365';
+const VERSION = '0.5.1366';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -26316,15 +26316,19 @@ function stackLayer(gen) {
   stack.box[5] = gen;
   bounds3 = stack.box.slice(); // (its top shown: the game's generation)
   if (gen >= walk.n) return;
-  stack.end =
+  const loopEnd = s ? s.T + 5 * s.P - 1 : Infinity; // (its loop 5 times: a still life 5 layers; known once found, not reached)
+  const end =
     stack.keys.length === below
       ? 'dead'
       : stack.keys.length + n > STACK_MOST
         ? 'full'
-        : s && gen + 1 >= s.T + 5 * s.P
+        : loopEnd < walk.n
           ? 'loop'
-          : 'gens'; // (its loop 5 times: a still life 5 layers)
-  if (stack.end !== 'gens') walk.n = gen;
+          : null;
+  if (!end) return;
+  stack.end = end;
+  walk.n = end === 'loop' ? loopEnd : gen;
+  syncDigitsStepper(); // (its generations max)
 }
 // its cubes' colours by the look: States in colours, each its colour; else the rainbow up, by its generation (time)
 function stackCubes(mode) {

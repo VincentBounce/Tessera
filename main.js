@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1368';
+const VERSION = '0.5.1369';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -26267,14 +26267,16 @@ function renderBuilt() {
 }
 // Space-time's cubes (see the Stacks tile beside Walls), a view of the game as played (by Life's player), each generation's
 // live cells a layer of cubes once played (a batch's every one read back, see gpuLifeSteps), stacked up (time going up: its
-// layers, a generation each, its last cube's number), STACK_MOST cubes at most; made again from its start with the game
-let stack = null;
+// layers, a generation each, its last cube's number), STACK_MOST cubes at most: its run's (L.stack: kept while its start is,
+// played again or not, as its record, see lifeReset)
 const STACK_MOST = 2 ** 21; // its cubes at most: drawn turning in 19 ms, shadows and all, 40 MB (measured at 128 a side)
 // generation gen's layer from its cells a (states: 1 … K alive, of that colour; past them, dying), on top, once (played again
 // or round its loop: laid already); whole or none
 function stackLayer(gen, a) {
   const L = walk.life,
-    { W, row, n, xy } = walk.plane,
+    stack = L.stack,
+    { n, xy } = walk.plane,
+    [x0, , y0] = stackBox(stack),
     K = L.colours,
     live = (t) => a[t] >= 1 && a[t] <= K;
   if (gen !== stack.layers.length || gen > (runLoop()?.last ?? gen)) return;
@@ -26284,16 +26286,21 @@ function stackLayer(gen, a) {
   for (let t = 0; t < n; t++)
     if (live(t)) {
       const [x, y] = xy(t);
-      stack.at.push(x - (row - 1) / 2, (W - 1) / 2 - y, gen);
+      stack.at.push(x + x0, -y - y0, gen);
       stack.keys.push(a[t] - 1);
     }
   stack.layers.push(stack.keys.length - 1);
-  bounds3 = [-(row - 1) / 2, (row - 1) / 2, -(W - 1) / 2, (W - 1) / 2, 0, gen]; // (its frame growing as they come, as a 3D walk's)
+  bounds3 = stackBox(stack); // (its frame growing as they come, as a 3D walk's)
+}
+// its layers' box, the grid centred, its first layer at 0
+function stackBox(stack) {
+  const { W, row } = walk.plane;
+  return [-(row - 1) / 2, (row - 1) / 2, -(W - 1) / 2, (W - 1) / 2, 0, stack.layers.length - 1];
 }
 // its cubes' colours by the look: States in colours, each its colour; else the rainbow up, by its generation (time)
 function stackCubes(mode) {
   const L = walk.life,
-    { keys, layers } = stack,
+    { keys, layers, at } = L.stack,
     col = new Uint8Array(keys.length * 3),
     civ = civColours(L.colours, L.C).map(rgbOf),
     rainbow = rainbowNow().map(rgbOf);
@@ -26303,7 +26310,7 @@ function stackCubes(mode) {
         mode === 'mono' && L.colours > 1 ? civ[keys[i]] : rainbow[Math.floor((g * BANDS) / layers.length)],
         3 * i,
       );
-  return { at: Float32Array.from(stack.at), col };
+  return { at: Float32Array.from(at), col };
 }
 // The angle the view turns its world by (drawn turned, see turnLayer; a frame or the pointer in the turned world): a
 // rectangle's (a slanted grid's straight sheet, see planeKind), its side U across; any other grid's, as it is (its tiles as
@@ -30012,6 +30019,7 @@ function lifeReset() {
   walk.lifeGoal = null; // (nothing asked of it yet, see lifeTo)
   if (L.recordKey === L.seedKey) return;
   L.recordKey = L.seedKey;
+  L.stack = null; // (Space-time's layers, laid as played, see stackLayer)
   L.footBy = null; // (the same up to where it settles or loops: its own, held)
   // lifetime: fingerprint of every generation's state; the first repeat gives the loop
   L.seen = new Map([[L.seedKey, 0]]);
@@ -35335,11 +35343,16 @@ function restart() {
     if (walk.life) lifeReset(); // (Explore: its grid alone)
     walk.is3d = walk.stacked;
     if (walk.is3d) {
-      stack = { at: [], keys: [], layers: [] };
-      stackLayer(0, walk.life.alive);
-      setPerspective();
+      const L = walk.life,
+        kept = !!L.stack; // (the same run again, Begin's or a step back's: its layers and the view as they are)
+      if (kept) bounds3 = stackBox(L.stack);
+      else {
+        L.stack = { at: [], keys: [], layers: [] };
+        stackLayer(0, L.alive);
+        setPerspective();
+      }
       includeBox();
-      faceWalk();
+      if (!kept) faceWalk();
       if ($('autoFit').checked) fitWhole();
     } else bounds = planeBounds();
   }
@@ -41312,13 +41325,14 @@ function tick(now = performance.now()) {
     if (walk.stacked) {
       if (needsFull || statsDirty) {
         drawGrid();
-        const [x0, , y0, , , top] = bounds3;
+        const { layers } = walk.life.stack,
+          [x0, , y0, , , top] = bounds3;
         gpuCubes(
-          stack.layers[Math.min(stepShown, stack.layers.length - 1)] + 1,
-          stack,
+          layers[Math.min(stepAsked(), layers.length - 1)] + 1,
+          walk.life.stack,
           stackCubes,
           Math.hypot(x0, y0, top + 1),
-        ); // (its farthest corner; its layers up to the one shown, its memory full past them)
+        ); // (its farthest corner; its layers up to the one asked, laid already: played again, as they were; its memory full past them)
         updateStats();
       }
     } else {

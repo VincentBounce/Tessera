@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1369';
+const VERSION = '0.5.1370';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -39723,7 +39723,7 @@ function gpuCubes(count, of, make, reach) {
   const bars = !cubesWalk() && !walk.stacked; // (a 3D walk along its lines: a bar a step, growing as it glides, no fade, as a 2D line)
   const blank = texelRgba(blankTile()),
     want = D.cubeColours.map((c, k) => (bars || k < count ? c : blank)); // (cubes not come yet: blank, so they fade in as they come)
-  device.queue.writeBuffer(D.cubeCol, 0, eased('cubes', want));
+  device.queue.writeBuffer(D.cubeCol, 0, walk.stacked ? want : eased('cubes', want)); // (Space-time's layers at once, played again too, as from its start: Life's; a walk's cubes fade in)
   if (bars && !D.barMesh) gpuBuffer('barMesh', CELL_SHAPES.cube.triangles);
   const depth = 4 * (reach + 2),
     verts = (bars ? CELL_SHAPES.cube : shape).triangles.length / 6;

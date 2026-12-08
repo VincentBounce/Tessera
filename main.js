@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1367';
+const VERSION = '0.5.1368';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -41290,9 +41290,9 @@ function tick(now = performance.now()) {
     syncLink();
   } // (still: the link at the step shown, see getSetup's at)
   includeBox();
-  if (walk.n && !walk.surface && $('autoFit').checked && (playing || reversing || viewGoal)) {
-    // (playing, and till its frame is reached: the walk shown, its last steps too; still, the view left as it is; a surface's
-    // frame is fixed)
+  if (walk.n && !walk.surface && $('autoFit').checked && (playing || reversing || walk.lifeGoal !== null || viewGoal)) {
+    // (playing or a generation asked on its way, and till its frame is reached: the walk shown, its last steps too (Space-time:
+    // its layers as they come); still, the view left as it is; a surface's frame is fixed)
     includeBox(true); // (a 3D walk: framed round its box now)
     viewGoal = viewFor(bounds);
   }

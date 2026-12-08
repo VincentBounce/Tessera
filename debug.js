@@ -269,10 +269,6 @@ const SHINES_TRIED = [
   ],
   ['Tube', 'Each tile painted a neon tube along its edge, its middle dark, its light spilling far round it'],
   ['Debug', 'Each tile painted a lamp, every number of its light to try in the debug panel'],
-  [
-    'Lantern',
-    'Each tile a pane of stained glass lit from the solid inside: brightest facing you, dimmer aslant, its lead dark',
-  ],
   ['Tessera-', "Tessera's pieces of mosaic, their colours as painted"],
 ];
 Object.assign(DEBUG_TIPS, Object.fromEntries(SHINES_TRIED)); // (their tiles' tooltips)
@@ -298,14 +294,9 @@ const SHINE_TRIED_LIGHT = {
   debugColour: null, // (its light's colour; none: its ink's)
   debugCast: false, // (its halo cast on the tiles round it, else added)
   debugReach: 2, // (its halo's blurs, 1 to 4: wider)
-  lanternBase: 0.3, // (Lantern: its light seen edge on, through the most glass)
-  lanternFace: 1, // (and added facing the viewer, the light straight through it)
-  lanternPower: 1.5, // (how fast it dims aslant: higher, a brighter middle)
-  lanternLead: 0.08, // (its dark lead, its share of the way from its edge to its middle)
   tubeHalo: 1.6,
   ledPlusHalo: 0.8,
   debugHalo: 1.6,
-  lanternHalo: 0.5,
 };
 const SHINE_TRIED_SOLO_3D = {
   debugEdge: 1,
@@ -326,12 +317,6 @@ const LAMPS_TRIED = {
     light: (L) =>
       `let t = (w - ${L.tubeAt}) / ${Math.max(L.tubeWidth, 0.01)}; return col * (${L.tubeFloor} + ${L.tubePeak} * exp(-t * t));`,
     halo: (L) => ({ share: L.tubeHalo, steps: [1, 2, 4, 8] }),
-  },
-  Lantern: {
-    // (a lamp in the solid's middle, seen through each tile: as much as the tile faces the viewer, its lead dark)
-    light: (L) =>
-      `return col * (${L.lanternBase} + ${L.lanternFace} * pow(max(dot(n, u.V), 0.0), ${Math.max(L.lanternPower, 0.1)})) * smoothstep(0.0, ${Math.max(L.lanternLead, 1e-4)}, w);`,
-    halo: (L) => ({ share: L.lanternHalo, steps: [1, 2] }),
   },
   'Tessera-': {
     mosaic: (L) => ({ slope: L.tesseraSlope, bevel: Math.max(L.tesseraBevel, 0.01), ink: 1, vivid: 1 }), // (Tessera's rounding, its colours as painted)

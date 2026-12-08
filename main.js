@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1362';
+const VERSION = '0.5.1363';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -36801,14 +36801,18 @@ const paintLevels = (palette, levelOf) => (out, n) => {
 const GLASS_ALPHA = 0.4; // (a tile's share: a layer behind seen at 60%, two at 36%…)
 const glassOn = () => $('glass').checked && !$('glassRow').hidden;
 // Shine: the surface's tiles plain (Off), or each painted one lit pixel by pixel from its own corners (see tesseraF): as
-// it is with a halo round it (Halo, see gpuHalo), a lamp glowing from its middle, its light spilling round it (LED), a
-// ceiling's LED panel (Panel), a piece of mosaic (Tessera), or on a walk on the edges, its line glowing, the tiles plain
+// it is with a halo round it (Halo, see gpuHalo), a lamp glowing from its middle, its light spilling round it (LED), a pane
+// of stained glass lit from the solid inside (Lantern), a ceiling's LED panel (Panel), a piece of mosaic (Tessera), or on a walk on the edges, its line glowing, the tiles plain
 // (Glow, see lineGlow); then those tried in the debug panel's Shine (TRIED,
 // debug.js's SHINES_TRIED); its number its place (written in no link), the shaders' by its name (SHINE)
 const SHINES = [
   ['Off', 'The tiles plain, each one colour'],
   ['Halo', "Each tile painted as it is, LED's halo round it, none on it"],
   ['LED', 'Each tile painted a lamp, brightest in its middle, its light spilling round it: a halo'],
+  [
+    'Lantern',
+    'Each tile a pane of stained glass lit from the solid inside: brightest facing you, dimmer aslant, its lead dark',
+  ],
   [
     'Panel',
     "Each tile painted a ceiling's LED panel, lit evenly to its edges, its light spilling round it; in Solo on a light page in a grey ceiling, its light falling on the tiles round it",
@@ -37889,7 +37893,7 @@ const gpuCanvas = $('gpuLayer');
 const HALO_WEIGHTS = [0.227, 0.194, 0.121, 0.054, 0.016]; // (LED's halo: a Gaussian's, its middle then each side)
 // Shine's lamps, their numbers (written into gpuViewCode: tuned by the debug panel, see debugTuning, which makes it again)
 const SHINE_LIGHT = {
-  shineBody: 0.25, // (LED, LED+, Panel, Tube, Debug: a lit tile's own colour, dimmed)
+  shineBody: 0.25, // (LED, Lantern, LED+, Panel, Tube, Debug: a lit tile's own colour, dimmed)
   shineSky: 0.2, // (and the sky's lamp on it, its share)
   tesseraBevel: 0.35, // (Tessera: a tile's rounding, its share of the way from its edge to its middle)
   tesseraSlope: 1.6, // (its rounding's slope at its edge)
@@ -37897,12 +37901,17 @@ const SHINE_LIGHT = {
   tesseraVivid: 1.4, // (its saturation: 1 as it is, higher more vivid)
   ledEdge: 0.15, // (LED: its light at its edge)
   ledMiddle: 1.1, // (and added in its middle)
+  lanternBase: 0.3, // (Lantern: its light seen edge on, through the most glass)
+  lanternFace: 0.6, // (and added facing the viewer, the light straight through it)
+  lanternPower: 0.5, // (how fast it dims aslant: higher, a brighter middle)
+  lanternLead: 0.2, // (its dark lead, its share of the way from its edge to its middle)
   panelLight: 0.85, // (Panel: its light, even)
   panelCeiling: 1, // (the tiles none painted, darkened: none)
   panelColour: null, // (its light's colour, a CSS colour; none: its ink's, see lampLight)
   panelCast: false, // (its halo cast on the tiles round it, else added: see LAMPS)
   haloHalo: 1.6, // (each mode's halo: its lamps' light added round them, its share)
   ledHalo: 1.6,
+  lanternHalo: 0.5,
   panelHalo: 1.6,
   shineDarkInk: 0.2, // (an ink darker than this lights in its inverse: black's white)
   ...TRIED.light,
@@ -37943,6 +37952,12 @@ const vec3Of = (colour) => `vec3f(${rgbOf(colour).map((v) => (v / 255).toFixed(4
 const LAMPS = {
   Halo: { light: ledLight, flat: true, halo: (L) => ({ share: L.haloHalo, steps: [1, 2] }) },
   LED: { light: ledLight, halo: (L) => ({ share: L.ledHalo, steps: [1, 2] }) },
+  Lantern: {
+    // (a lamp in the solid's middle, seen through each tile: as much as the tile faces the viewer, its lead dark)
+    light: (L) =>
+      `return col * (${L.lanternBase} + ${L.lanternFace} * pow(max(dot(n, u.V), 0.0), ${Math.max(L.lanternPower, 0.1)})) * smoothstep(0.0, ${Math.max(L.lanternLead, 1e-4)}, w);`,
+    halo: (L) => ({ share: L.lanternHalo, steps: [1, 2] }),
+  },
   Panel: {
     light: (L) => `return ${L.panelColour ? vec3Of(L.panelColour) : 'col'} * ${L.panelLight};`, // (even to its edges; its light panelColour's, if any)
     ceiling: (L) => L.panelCeiling,

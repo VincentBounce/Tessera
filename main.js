@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1377';
+const VERSION = '0.5.1378';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6240,7 +6240,11 @@ const DISPLAY_DEFAULTS = {
     ['variant'],
     (variant, w) => (SHAPE_DEFAULTS[variant.surface] ?? SHAPE_DEFAULTS[NAV[w][2]])?.inflated ?? 0,
   ], // (Flat 0 ── Inflated 1: by its shape, see SHAPE_DEFAULTS)
-  perspective: ['perspective', ['variant'], (variant, w) => perspectiveFor(w, defaultOf('shape', w), spaceTimeAt(w))], // (by its shape, see SHAPE_DEFAULTS)
+  perspective: [
+    'perspective',
+    ['variant'],
+    (variant, w) => perspectiveFor(w, defaultOf('shape', w), spaceTime && spaceTimeApplies(w)),
+  ], // (by its shape, see SHAPE_DEFAULTS)
   light: ['light', [], true],
   masts: ['masts', [], false],
   glint: [
@@ -6272,11 +6276,7 @@ const DISPLAY_DEFAULTS = {
     },
   ], // (Life, Walk, Ant and Rewind: Tiles' Mist, Slate in the dark; else its lines Faint in 2D, Medium in 3D: see GRID_LINES; Explore's its own, see exploreLook.grid)
   trail: ['lifeTrail', ['tab', 'theme'], (variant, w) => NAV[w][0] === 'Life' && themeName() === 'light'], // (Life's Trail: on a light page, in Solo and in teams, its colour the one that died, see lifeBook; off in the dark)
-  ocean: [
-    'ocean',
-    ['tab', 'battle', 'stacked'],
-    (variant, w) => (battleAt(w) && NAV[w][0] === 'Walk') || spaceTimeAt(w),
-  ], // (on in a walk's battle on a surface, and in Stacks; picked, kept till the battle or Stacks starts or ends)
+  ocean: ['ocean', ['tab', 'battle'], (variant, w) => battleAt(w) && NAV[w][0] === 'Walk'], // (on in a walk's battle on a surface; picked, kept till the battle starts or ends)
   cut: [null, [], 0],
   blocks: [null, [], false],
   sound: [null, [], false],
@@ -6297,7 +6297,6 @@ const SCOPE_PARTS = {
   net: (w) => NAV[w]?.[4] ?? '',
   theme: () => themeName(),
   battle: (w) => battleAt(w),
-  stacked: (w) => spaceTimeAt(w),
 };
 // each setting whose scope changed since it was last set: its default again (a box set, checked or valued; a function
 // called); the others as picked
@@ -7079,8 +7078,7 @@ const spaceTimeApplies = (w) => {
   const m = VARIANTS[w];
   return !!m.plane && !!m.life && !m.margolus && !m.elementary && planeKind(m.plane) === 'square';
 };
-const spaceTimeAt = (w) => spaceTime && spaceTimeApplies(w);
-const spaceTimeOn = () => spaceTimeAt(tabVariant());
+const spaceTimeOn = () => spaceTime && spaceTimeApplies(tabVariant());
 // Life's looks as square buttons with pictures (States or Colours, Age, Heatmap); a walk's, a list
 function renderColourButtons() {
   const sel = $('colourMode'),
@@ -26249,7 +26247,7 @@ function buildLifePlane(seq) {
     seed: planeSeed(kind, seq, rule.C, rule.colours),
   });
   Object.assign(walk, {
-    stacked: spaceTimeAt(walk.variant),
+    stacked: spaceTime && spaceTimeApplies(walk.variant),
     xs: walk.wx,
     ys: walk.wx, // (one point, as its world's: see startLife)
   });

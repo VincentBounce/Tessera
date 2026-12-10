@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1378';
+const VERSION = '0.5.1379';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -42149,7 +42149,7 @@ stage.addEventListener('pointerup', (e) => {
 // The keys: each a click on the first control shown and not greyed of its list (E: End, else Life's
 // green link, else +10k; Escape: a page's cross, see tutTools, else the open pane's tab, Gallery's, else Draw's View while
 // a click draws), or its own action, its list when it gives false (Escape: the Gallery's cards selected let go first)
-// (Space: Stop while it plays, else Play; F: the view fitted again; D: the debug panel opened or shut; ⌘Z, ⌘⇧Z, Ctrl elsewhere: Draw's Undo and Redo);
+// (Space: Stop while it plays, else Play; F: the view fitted again; G: the debug panel opened or shut; ⌘Z, ⌘⇧Z, Ctrl elsewhere: Draw's Undo and Redo);
 // its name written after its control's in its tooltip (see shortcutOf); a key with ⌘ or Ctrl by its name Mod+…
 const [MOD_KEY, SHIFT_KEY] = /Mac|iPhone|iPad/.test(navigator.platform) ? ['⌘', '⇧'] : ['Ctrl+', 'Shift+'];
 const KEYS = [
@@ -42169,7 +42169,7 @@ const KEYS = [
       if (playing) rampPlay = { from: performance.now(), N: runEnd() - stepShown };
     },
   ], // (its end in RAMP_SECONDS, its steps multiplied by the same each second: see rampPlay)
-  ['d', 'D', ['#debugSwitch'], () => debugSwitch.click()], // (the debug panel, its switch in Credits › Actions: never shown there)
+  ['g', 'G', ['#debugSwitch'], () => debugSwitch.click()], // (the debug panel, its switch in Credits › Actions: never shown there)
   [
     'Escape',
     'Escape',

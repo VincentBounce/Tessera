@@ -343,7 +343,7 @@ const LAMPS_TRIED = {
 // mode shown (see SHINE_LIGHT, shineLightOf), and the battles' colours: in Solo, a pick the live cell's colour (the theme's palette's, till the page
 // is opened again), in a battle the teams' shown
 let ALIVE_FIRST = null; // (the live cell's colours as the palettes have them: main.js's, read at the panel's first opening, before any pick)
-// the debug panel open (Credits › Actions' switch, or D) and its tab: Cells (wherever Cells shows) or Light
+// the debug panel open (Credits › Actions' switch, or G) and its tab: Cells (wherever Cells shows) or Light
 // (a 3D view), the first allowed where the tab picked has nothing to tune
 let debugOpen = false,
   debugTab = 'Parts';

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1390';
+const VERSION = '0.5.1391';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17908,7 +17908,7 @@ function shapeAt(g, m, unfold = 0) {
     }
     bent.set(t, parts);
   }
-  return { m, form: `${m}|${open}`, corners, cen, nrm, extent: Math.sqrt(extent), bent }; // (form: what its geometry is by, a key)
+  return { m, open, form: `${m}|${open}`, corners, cen, nrm, extent: Math.sqrt(extent), bent }; // (form: what its geometry is by, a key)
 }
 
 // Torus corners are listed in sheet order, which may run against the mesh's outward order: the sign
@@ -38939,7 +38939,7 @@ function battlePalette(D) {
 // a surface's tiles seen from both sides: a cut, a Klein bottle (one-sided: its tiles' face inwards in its neck and
 // handle); else their back faces not drawn, facesHidden's (which way its tiles turn: see shapeSign); one rule, the tiles',
 // the picking's and the halo's passes (a Möbius strip's two faces each a cell, the one seen alone, its halo too)
-const bothSides = (g) => cutOn() || !!g.klein || !!g.projective; // (one-sided: a Klein bottle, Boy's surface)
+const bothSides = (g) => cutOn() || !!g.klein || !!g.projective || walk.shape.open > 0; // (one-sided: a Klein bottle, Boy's surface; a net opened: its faces' inside too)
 const facesHidden = (g) => (shapeSign(g) < 0 ? 'front' : 'back');
 function gpuSurface(paint, path) {
   const D = gpuDrawSetup();

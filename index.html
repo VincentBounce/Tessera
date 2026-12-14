@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1389">
+  <link rel="stylesheet" href="style.css?v=0.5.1390">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -49,9 +49,15 @@
         <div id="navShapes" class="nav-shapes"></div>
         <h3 id="ringShapeLabel" hidden></h3>
         <div id="ringShapeTabs" class="nav-shapes" hidden></div>  <!-- a ring's shapes (see RING_SHAPES) -->
-        <div id="shapeRow" class="pill-row" hidden>  <!-- Shape: its slider in a pill's track, its ends' names in it (see updateMorphButton) -->
-          <h3>Shape</h3>
-          <div class="shape-slider" title="The same cells, from flat to round: drag (the walk goes on meanwhile)"><span id="shapeFlat"></span><span id="shapeRound"></span><input id="shapeM" type="range" min="0" max="1" step="0.01" aria-label="From flat to round"></div>
+        <div id="shapeBlock" class="tool-block" hidden>  <!-- Shape and Unfold one block: the short gap between them -->
+          <div id="shapeRow" class="pill-row">  <!-- Shape: its slider in a pill's track, its ends' names in it (see updateMorphButton) -->
+            <h3>Shape</h3>
+            <div class="shape-slider" title="The same cells, from flat to round: drag (the walk goes on meanwhile)"><span id="shapeFlat"></span><span id="shapeRound"></span><input id="shapeM" type="range" min="0" max="1" step="0.01" aria-label="From flat to round"></div>
+          </div>
+          <div id="unfoldRow" class="pill-row">  <!-- Unfold: the flat solid opened into its net (see netOf), the Shape back to Flat as it opens -->
+            <h3>Unfold</h3>
+            <div class="shape-slider" title="The flat solid cut open and laid in a plane, its faces turning about their edges: drag" data-default="Folded"><span>Folded</span><span>Net</span><input id="unfoldM" type="range" min="0" max="1" step="0.01" aria-label="From folded to a net"></div>
+          </div>
         </div>
         <h3 id="tilesLabel" hidden></h3>
         <div id="torusTiles" class="nav-shapes" hidden role="tablist"></div>
@@ -370,11 +376,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1389"></script>
-  <script src="punkgen.js?v=0.5.1389"></script>
-  <script src="loops.js?v=0.5.1389"></script>
-  <script src="patterns.js?v=0.5.1389"></script>  <!-- Life's patterns, data only (see PATTERN_ROWS) -->
-  <script src="debug.js?v=0.5.1389"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1389"></script>
+  <script src="pixelarticons.js?v=0.5.1390"></script>
+  <script src="punkgen.js?v=0.5.1390"></script>
+  <script src="loops.js?v=0.5.1390"></script>
+  <script src="patterns.js?v=0.5.1390"></script>  <!-- Life's patterns, data only (see PATTERN_ROWS) -->
+  <script src="debug.js?v=0.5.1390"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1390"></script>
 </body>
 </html>

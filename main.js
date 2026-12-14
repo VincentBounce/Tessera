@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1389';
+const VERSION = '0.5.1390';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6154,6 +6154,7 @@ const DISPLAY_BY_TAB = {
   '3D walks': ['colours', 'digit', 'gridFinish', ...VIEW_3D, 'shine'], // (Shine: Glow on its edges, Halo on its cells, see gpuCubes)
   'Walks on surfaces': [
     'shape',
+    'unfold',
     'heatmap',
     'visits',
     'area',
@@ -6169,6 +6170,7 @@ const DISPLAY_BY_TAB = {
   'Automata on the plane': ['colours', 'digit', 'mono', 'trail', 'gridFinish', 'shine', 'tiles', 'ocean'], // (Grid: its cells' outlines, see gpuPlane; Trail: Rewind's Blocks in its place)
   'Automata on surfaces': [
     'shape',
+    'unfold',
     'colours',
     'digit',
     'mono',
@@ -6184,7 +6186,7 @@ const DISPLAY_BY_TAB = {
   '2D spirals': ['heatmap', 'area', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'tiles', 'ocean'], // the 2D walks' menu, some of it greyed out
   Elementary: ['colours', 'mono', 'domain', 'entropy', 'gridFinish'], // (its cells never change once made: no Heatmap, no Trail; Domains its own)
   'Explore on the plane': [],
-  'Explore on surfaces': ['shape', ...VIEW_3D, 'shine', 'cut'], // (its view's only: its colours and its lines its own, see renderExplore; no Glass: its tiles all painted, none seen through, see seen)
+  'Explore on surfaces': ['shape', 'unfold', ...VIEW_3D, 'shine', 'cut'], // (its view's only: its colours and its lines its own, see renderExplore; no Glass: its tiles all painted, none seen through, see seen)
 };
 // The Display settings' defaults, one table: each its control (a box's id, or a function setting it; none: read where it is
 // used), its scope (the parts of the setup shown whose change brings its default back, see SCOPE_PARTS; none: the page's
@@ -6240,6 +6242,7 @@ const DISPLAY_DEFAULTS = {
     ['variant'],
     (variant, w) => (SHAPE_DEFAULTS[variant.surface] ?? SHAPE_DEFAULTS[NAV[w][2]])?.inflated ?? 0,
   ], // (Flat 0 ── Inflated 1: by its shape, see SHAPE_DEFAULTS)
+  unfold: ['unfoldM', ['variant'], 0], // (Folded 0 ── Net 1: the flat solid cut open and laid in a plane, see netOf)
   perspective: [
     'perspective',
     ['variant'],
@@ -11901,7 +11904,7 @@ function setBusy(on, words = 'Computing') {
 /* ---- 5.3 Building the walk ---------------------------------------------------------------- */
 // All positions, distances and counts are computed once into typed arrays: the animation, the
 // stats and the jumps only read them.
-let previousShape = null; // the form of the surface just replaced: { target, variant }
+let previousShape = null; // the form of the surface just replaced: { target, unfold, variant }
 // A walk built (a new number, variant, size, start, count of digits…): then the link follows it
 // what building the walk has to say (a battle's number wrong, its walkers unable to start apart): in the status after it
 let walkSaid = '';
@@ -12019,7 +12022,7 @@ function buildWalkOf() {
   const rows = VARIANTS[digitsComputed.variant].elementary ? elementaryRows() : null; // (Elementary: a step a generation, see elementaryRows)
   if (VARIANTS[digitsComputed.variant].elementary && !rows) return; // (its rows on their way: the walk shown kept meanwhile)
   if (walk.variant && VARIANTS[walk.variant].bases && !VARIANTS[digitsComputed.variant].bases) closeNumber(); // (Bases' figure left)
-  previousShape = walk.shape && { target: walk.shape.target, variant: walk.shape.variant };
+  previousShape = walk.shape && { target: walk.shape.target, unfold: walk.shape.unfold, variant: walk.shape.variant };
   visitData = firstVisitData = areaData = null; // and its cells' visits and areas too
   gpuClear(); // a surface drawn before (see 11.4d)
   areaFill = null; // a new walk: its enclosed areas are computed again, and its layer starts empty
@@ -17653,6 +17656,7 @@ function boyMesh(base, f) {
  * Game of Life run goes on unchanged: only the drawing and the 3D positions move. */
 const MORPH_WHERE =
   'This surface has no other form (the pits, the bumps and the sponge: their holes leave none between).'; // (Morph's greyed words)
+const UNFOLDABLE = ['cube', 'tetra', 'octa', 'icosa', 'tetraKite', 'octaKite', 'icosaKite']; // (the flat solids whose faces hold their tiles, see netOf)
 const MORPHABLE = [
   ...Object.keys(TETRAKIS_SOLIDS).map((k) => `${k}Tetrakis`),
   ...BASE_SURFACES.filter((B) => B.fold !== 'mobius').map((B) => B.name), // (the base grids' tori and bottles)
@@ -17717,7 +17721,64 @@ function sheetPointsAt(g, places, m) {
   for (let i = 0; i < places.length / 2; i++) P.set(sheetPoint(g, places[2 * i], places[2 * i + 1], m), 3 * i); // (in its own form, see sheetPoint)
   return P;
 }
-function shapeAt(g, m) {
+// A flat solid's net: its faces (g.faces' corners, each tile in the one g.cellFaces gives it) laid in one plane, each turning
+// about the edge it shares with its parent in a spanning tree of the faces (breadth first from face 0): that edge's point and
+// axis and the turn, the angle between the two faces' normals, signed to bring the child's onto the parent's; made once a
+// mesh; none where a mesh's faces are not those its tiles lie in (a solid cut in triangles, a concave one)
+function netOf(g) {
+  if (g.net !== undefined) return g.net;
+  const F = g.faces,
+    key = (p) => p.map((x) => Math.round(x * 1e6)).join(),
+    shared = new Map(),
+    next = F?.map(() => []),
+    seen = new Set([0]),
+    order = [0],
+    hinges = F?.map(() => null);
+  if (!F || !g.cellFaces || F.length !== new Set(g.cellFaces).size) return (g.net = null);
+  F.forEach(({ corners }, f) =>
+    corners.forEach((a, i) => {
+      const b = corners[(i + 1) % corners.length],
+        edge = [key(a), key(b)].sort().join('|');
+      shared.set(edge, [...(shared.get(edge) ?? []), [f, a, b]]);
+    }),
+  );
+  for (const [[f, a, b], [h]] of [...shared.values()].filter((faces) => faces.length === 2)) {
+    next[f].push([h, a, b]);
+    next[h].push([f, a, b]);
+  }
+  for (const f of order)
+    for (const [h, a, b] of next[f]) {
+      if (seen.has(h)) continue;
+      seen.add(h);
+      order.push(h);
+      const k = unit(sub(b, a)),
+        turn = Math.acos(Math.max(-1, Math.min(1, dot3(F[f].normal, F[h].normal)))),
+        near = (angle) => dot3(turnAbout(k, angle, F[h].normal), F[f].normal);
+      hinges[h] = { parent: f, a, k, turn: near(turn) > near(-turn) ? turn : -turn };
+    }
+  return (g.net = seen.size === F.length ? { hinges } : null);
+}
+// each face's move at unfolding u (0 folded, 1 a net): its basis' columns then its origin's place (12 numbers), found by its
+// hinges in turn, from its own up to the root's
+function netMoves({ hinges }, u) {
+  return hinges.map((_, f) => {
+    const move = (p) => {
+        for (let h = hinges[f]; h; h = hinges[h.parent])
+          p = turnAbout(h.k, h.turn * u, sub(p, h.a)).map((x, d) => x + h.a[d]);
+        return p;
+      },
+      o = move([0, 0, 0]);
+    return Float64Array.from([
+      ...[
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ].flatMap((e) => sub(move(e), o)),
+      ...o,
+    ]);
+  });
+}
+function shapeAt(g, m, unfold = 0) {
   const k = g.sides,
     n = g.n;
   const corners = new Float64Array(3 * k * n),
@@ -17773,6 +17834,18 @@ function shapeAt(g, m) {
       corners[3 * q + 2] = moved[c + 2];
     } // (plain numbers, as a sheet's: no array a corner, at every frame of a morph)
   }
+  // a net's: each tile's corners moved with its face (see netMoves); the less the more it is inflated
+  const open = unfold * (1 - m),
+    net = open > 0 && !g.torus && netOf(g),
+    moves = net && netMoves(net, open);
+  if (net)
+    for (let q = 0; q < k * n; q++) {
+      const a = moves[g.cellFaces[Math.floor(q / k)]],
+        x = corners[3 * q],
+        y = corners[3 * q + 1],
+        z = corners[3 * q + 2];
+      for (let d = 0; d < 3; d++) corners[3 * q + d] = a[d] * x + a[3 + d] * y + a[6 + d] * z + a[9 + d];
+    }
   // per tile: centre, normal (Newell's, see newellNormal), the farthest corner; plain numbers, no arrays,
   // as this runs at every frame of a morph
   let extent = 0;
@@ -17835,7 +17908,7 @@ function shapeAt(g, m) {
     }
     bent.set(t, parts);
   }
-  return { m, corners, cen, nrm, extent: Math.sqrt(extent), bent };
+  return { m, form: `${m}|${open}`, corners, cen, nrm, extent: Math.sqrt(extent), bent }; // (form: what its geometry is by, a key)
 }
 
 // Torus corners are listed in sheet order, which may run against the mesh's outward order: the sign
@@ -17869,14 +17942,17 @@ function initShape(kind) {
     keep =
       previousShape &&
       surface(previousShape.variant) === surface(variant) &&
-      previousShape.target !== defaultOf('shape', previousShape.variant);
+      (previousShape.target !== defaultOf('shape', previousShape.variant) ||
+        previousShape.unfold !== defaultOf('unfold', previousShape.variant));
   const g = walk.surface,
     m = keep ? previousShape.target : defaultOf('shape', variant),
-    shape = shapeAt(g, m);
-  // its flat and round forms' extents, once a mesh (the form shown one of them, mostly)
+    unfold = keep ? previousShape.unfold : defaultOf('unfold', variant),
+    shape = shapeAt(g, m, unfold);
+  // its flat and round forms' extents (and a net's, 2), once a mesh (the form shown one of them, mostly)
   const extents = (g.formExtents ??= {});
-  for (const f of [0, 1]) extents[f] ??= f === m ? shape.extent : shapeAt(g, f).extent;
-  walk.shape = { ...shape, target: m, maxExtent: Math.max(extents[0], extents[1]), variant };
+  for (const f of [0, 1]) extents[f] ??= f === m && !unfold ? shape.extent : shapeAt(g, f).extent;
+  extents[2] ??= netOf(g) ? shapeAt(g, 0, 1).extent : 0;
+  walk.shape = { ...shape, target: m, unfold, maxExtent: Math.max(...Object.values(extents)), variant };
 }
 
 // The frame of a surface: the sphere round its current form (flat or round), centred on its centre,
@@ -17906,7 +17982,7 @@ function placePoint(p) {
 // its mesh that shape's, its form at the morph's m; the walk or the game going on
 function reshapeKlein() {
   walk.surface = SURFACES[surfaceOf(VARIANTS[walk.variant])].mesh(gridSizePlayed());
-  Object.assign(walk.shape, shapeAt(walk.surface, walk.shape.m));
+  Object.assign(walk.shape, shapeAt(walk.surface, walk.shape.m, walk.shape.unfold));
   applyShape();
   renderModePicker();
 }
@@ -17930,13 +18006,15 @@ function applyShape() {
 // shape; the animation runs in tick (morphStep) and the walk or Life run goes on meanwhile
 function updateMorphButton() {
   const sh = walk.shape;
-  $('shapeRow').hidden = !sh || !shows('shape', tabVariant());
+  $('shapeBlock').hidden = !sh || !shows('shape', tabVariant());
   if (!sh) return;
   [$('shapeFlat').textContent, $('shapeRound').textContent] = walk.surface.torus
     ? ['Unrolled', 'Rolled']
     : ['Flat', 'Inflated'];
   if (document.activeElement !== $('shapeM')) $('shapeM').value = sh.target;
+  if (document.activeElement !== $('unfoldM')) $('unfoldM').value = sh.unfold;
   showShapeAt();
+  showSliderAt($('unfoldM'));
   // greyed on the pits and the sponge (their holes: no form between); its default, told in its tooltip, each shape's of
   // this tab (round: a sheet rolled up, a solid inflated)
   greyInput($('shapeM'), $('shapeRow'), ({ w: v }) => {
@@ -17945,6 +18023,9 @@ function updateMorphButton() {
       ? ''
       : MORPH_WHERE;
   });
+  greyInput($('unfoldM'), $('unfoldRow'), ({ w: v }) =>
+    UNFOLDABLE.includes(surfaceOf(VARIANTS[v])) ? '' : 'Only on Tetra, Cube, Octa and Ico, their tiles each in a face.',
+  ); // (a face holds each of their tiles, see netOf)
   const [kind, space] = NAV[walk.variant],
     sheet = ['Torus', 'Möbius strip', 'Klein bottle'],
     ways = { Inflated: [], Rolled: [], 'Half inflated': [], Flat: [] };
@@ -17978,7 +18059,16 @@ $('shapeM').addEventListener('input', () => {
   const sh = walk.shape;
   if (!sh) return;
   const m = Number($('shapeM').value);
-  Object.assign(sh, shapeAt(walk.surface, m), { target: m });
+  Object.assign(sh, shapeAt(walk.surface, m, sh.unfold), { target: m });
+  applyShape();
+});
+// Folded ── Net: the flat solid opened by its hinges (see netMoves); the Shape back to Flat as it opens (its own animation)
+$('unfoldM').addEventListener('input', () => {
+  const sh = walk.shape;
+  if (!sh) return;
+  sh.unfold = Number($('unfoldM').value);
+  sh.target = 0;
+  Object.assign(sh, shapeAt(walk.surface, sh.m, sh.unfold));
   applyShape();
 });
 $('shapeM').addEventListener('change', () => {
@@ -17997,7 +18087,7 @@ function morphStep(dt) {
   const sh = walk.shape;
   if (!sh || sh.m === sh.target) return;
   const m = sh.target > sh.m ? Math.min(sh.target, sh.m + dt / 0.7) : Math.max(sh.target, sh.m - dt / 0.7);
-  Object.assign(sh, shapeAt(walk.surface, m));
+  Object.assign(sh, shapeAt(walk.surface, m, sh.unfold));
   applyShape();
 }
 
@@ -19606,7 +19696,7 @@ let startsShown = false; // while the start row ([− start +]) is hovered: the 
 // from to its first (its cone and flag on it, see startHeads); drawn by the graphics card over the tiles, unfaded (see
 // gpuSurface), kept in the walk (made again for each walk built, see freshWalk) while its form is the same
 function startMarks(g, sh, R) {
-  const key = `${sh.m}|${R}`;
+  const key = `${sh.form}|${R}`;
   if (walk.startMarks?.key === key && walk.startMarks.g === g) return walk.startMarks; // (its mesh too: another shape, see reshapeKlein)
   const alongEdges = !!walk.vert,
     G = edgeGraph(g),
@@ -27857,11 +27947,13 @@ function outlineRibbons(D, name, key, g, sh, R, sets, width = (s) => Math.max(2,
 }
 // the motif round its tile (see motifOf), as its form, its tile and its colour change
 const motifRibbons = (D, g, sh, R) =>
-  outlineRibbons(D, 'motif', `${middleTile.t}|${sh.m}|${R}|${motifColour()}`, g, sh, R, () => motifOf(g, middleTile.t));
+  outlineRibbons(D, 'motif', `${middleTile.t}|${sh.form}|${R}|${motifColour()}`, g, sh, R, () =>
+    motifOf(g, middleTile.t),
+  );
 // a Möbius strip's edge's cells (see edgeCells), outlined as fine as the grid's lines (a pixel)
 const edgeRibbons = (D, g, sh, R) => {
   const cells = () => [[cssColour('--edge-cells-color'), g.edgeCells]];
-  return outlineRibbons(D, 'edge', `${sh.m}|${R}|${cssColour('--edge-cells-color')}`, g, sh, R, cells, () => 1);
+  return outlineRibbons(D, 'edge', `${sh.form}|${R}|${cssColour('--edge-cells-color')}`, g, sh, R, cells, () => 1);
 };
 // a solid's face of its tile t (see cellFaces): its tiles, and its sector's (a face of several of the mesh's triangles in one
 // plane: a dodecahedron's pentagon, t's triangle's tiles); none but on the solids whose faces are drawn red (see redFaces)
@@ -36427,7 +36519,7 @@ function edgeAlpha(sh) {
   // the tiles' size as the grid's density of lines shows it: 2 × area / half perimeter (each edge is
   // shared), the side of a square of that density (a hexagon of side 1: 1.73, a triangle: 0.58, a
   // square stretched 2.5 times: 1.43), over all the tiles, once per form of the surface
-  if (sh.cellSizeAt !== sh.m || !sh.cellSize) {
+  if (sh.cellSizeAt !== sh.form || !sh.cellSize) {
     const c = sh.corners,
       k = walk.surface.sides,
       n = walk.surface.n;
@@ -36454,7 +36546,7 @@ function edgeAlpha(sh) {
       }
     }
     sh.cellSize = (2 * area) / (edges / 2);
-    sh.cellSizeAt = sh.m;
+    sh.cellSizeAt = sh.form;
   }
   const px = walk.R * sh.cellSize * view.scale;
   return gridLineAlpha() * Math.min(1, Math.max(0.35, (px - 4) / 50)); // (fainter at every surface's usual size, stronger zoomed in)
@@ -38859,7 +38951,7 @@ function gpuSurface(paint, path) {
     R = walk.R,
     k = g.sides,
     n = g.n;
-  const surfaceKey = `${n}|${k}|${R}|${sh.m}|${g.verts.length}|${walk.surface.torus ? g.nu + 'x' + g.nv : ''}`;
+  const surfaceKey = `${n}|${k}|${R}|${sh.form}|${g.verts.length}|${walk.surface.torus ? g.nu + 'x' + g.nv : ''}`;
   if (D.keys.surface !== surfaceKey || D.keys.surfaceMesh !== g) {
     // (its arrays kept from one frame to the next while their sizes are the same: written to the card at once, see gpuBuffer;
     // made again at each frame of a morph, tens of MB thrown away a frame on the globe till v0.5.1004)
@@ -39000,7 +39092,7 @@ function gpuSurface(paint, path) {
   const segs =
     (path || lines) &&
     glideAt() > 0 &&
-    (D.keys.segs !== walk.wx || D.keys.segsMesh !== g || D.keys.segsM !== sh.m || D.keys.segsKeyed !== keyed) // (its mesh: another shape, a Klein bottle's, its points moved in place, see reshapeKlein)
+    (D.keys.segs !== walk.wx || D.keys.segsMesh !== g || D.keys.segsM !== sh.form || D.keys.segsKeyed !== keyed) // (its mesh: another shape, a Klein bottle's, its points moved in place, see reshapeKlein)
       ? pathSegments(P)
       : null;
   if (segs && keyed) {
@@ -39012,7 +39104,7 @@ function gpuSurface(paint, path) {
     D.segsAt = segs.at;
     D.keys.segs = walk.wx;
     D.keys.segsMesh = g;
-    D.keys.segsM = sh.m;
+    D.keys.segsM = sh.form;
     D.keys.segsKeyed = keyed;
   }
   // the segments drawn, [first, end]: those walked by the step shown, its next on its way (their lives draw, retract and

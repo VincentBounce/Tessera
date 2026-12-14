@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1393';
+const VERSION = '0.5.1394';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10190,6 +10190,7 @@ const SPACES = {
     '3D': ['Lattice', 'cubeFilled', 'A 3D lattice, the walk going in space'],
   },
   SHEETS = ['Torus', 'Möbius strip', 'Klein bottle', "Boy's surface", 'Globe', 'Rosettes']; // (the round surfaces' shapes, their group in 3D solids, in their order: the sheets, then the balls)
+const ROLLED_UP = SHEETS.slice(0, 4); // (the sheets rolled up: their Unfold unrolls them, see updateMorphButton)
 // a tiling's icon: its polygons round a cell's middle, fitted in the 24 × 24 box
 function tilingIcon(kind) {
   const m = TILINGS[kind].polys.length,
@@ -18002,17 +18003,16 @@ function applyShape() {
   updateMorphButton();
 }
 
-// Flat | Inflated (Unrolled | Rolled for a torus) in the Display menu, for surfaces that can change
-// shape; the animation runs in tick (morphStep) and the walk or Life run goes on meanwhile
+// Inflate (Flat | Inflated) and Unfold (Folded | Net, a sheet rolled up: Folded) in the Display menu, for surfaces that can
+// change shape; the animation runs in tick (morphStep) and the walk or Life run goes on meanwhile
 function updateMorphButton() {
   const sh = walk.shape;
   $('shapeBlock').hidden = !sh || !shows('shape', tabVariant());
   if (!sh) return;
-  [$('shapeFlat').textContent, $('shapeRound').textContent] = walk.surface.torus
-    ? ['Unrolled', 'Rolled']
-    : ['Flat', 'Inflated'];
+  const rolled = ROLLED_UP.includes(NAV[walk.variant][2]);
+  $('shapeRow').hidden = rolled; // (a sheet rolled up has its Unfold alone: its Shape's opposite)
   if (document.activeElement !== $('shapeM')) $('shapeM').value = sh.target;
-  if (document.activeElement !== $('unfoldM')) $('unfoldM').value = sh.unfold;
+  if (document.activeElement !== $('unfoldM')) $('unfoldM').value = rolled ? 1 - sh.target : sh.unfold;
   showShapeAt();
   showSliderAt($('unfoldM'));
   // greyed on the pits and the sponge (their holes: no form between); its default, told in its tooltip, each shape's of
@@ -18024,12 +18024,14 @@ function updateMorphButton() {
       : MORPH_WHERE;
   });
   greyInput($('unfoldM'), $('unfoldRow'), ({ w: v }) =>
-    UNFOLDABLE.includes(surfaceOf(VARIANTS[v])) ? '' : 'Only on Tetra, Cube, Octa and Ico, their tiles each in a face.',
+    ROLLED_UP.includes(NAV[v][2]) || UNFOLDABLE.includes(surfaceOf(VARIANTS[v]))
+      ? ''
+      : 'Only on Tetra, Cube, Octa and Ico (their tiles each in a face), and the sheets rolled up.',
   ); // (a face holds each of their tiles, see netOf)
   const [kind, space] = NAV[walk.variant],
-    sheet = ['Torus', 'Möbius strip', 'Klein bottle'],
-    ways = { Inflated: [], Rolled: [], 'Half inflated': [], Flat: [] };
+    ways = { Inflated: [], 'Half inflated': [], Flat: [] };
   for (const s of navValues(2, [kind, space])) {
+    if (ROLLED_UP.includes(s)) continue; // (their Unfold's, not the Shape's)
     const w = Object.keys(NAV).find((v) => NAV[v][0] === kind && NAV[v][1] === space && NAV[v][2] === s);
     if (!['pits', 'bumps', 'menger'].includes(VARIANTS[w].surface.replace(/Tetrakis$/, '')))
       ways[
@@ -18037,9 +18039,7 @@ function updateMorphButton() {
           ? 'Flat'
           : SHAPE_DEFAULTS[s]?.inflated < 1
             ? 'Half inflated'
-            : sheet.includes(s)
-              ? 'Rolled'
-              : 'Inflated'
+            : 'Inflated'
       ].push(SHAPE_SHORT[s] ?? s);
   }
   const box = $('shapeRow').querySelector('.shape-slider');
@@ -18052,30 +18052,35 @@ function updateMorphButton() {
 // a slider's place, its ends' names faded by it (see .shape-slider: both whole from the middle, the one the knob goes to faded out on its way)
 const showSliderAt = (input) => input.parentElement.style.setProperty('--slider-value', input.value);
 const showShapeAt = () => showSliderAt($('shapeM'));
-// Unrolled ── Rolled (Flat ── Inflated): the form follows the slider at once (the buttons' animation, from
-// one end to the other, when set from elsewhere); its perspective, the form's own at an end
+// The form at m, its opening unfold, going to target (see shapeAt, morphStep): the surface drawn again
+function reshape(m, target, unfold) {
+  const sh = walk.shape;
+  Object.assign(sh, shapeAt(walk.surface, m, unfold), { target, unfold });
+  applyShape();
+}
+// Flat ── Inflated: the form follows the slider at once (the buttons' animation, from one end to the other, when set from
+// elsewhere); its perspective, the form's own at an end
 $('shapeM').addEventListener('input', () => {
   showShapeAt();
-  const sh = walk.shape;
-  if (!sh) return;
-  const m = Number($('shapeM').value);
-  Object.assign(sh, shapeAt(walk.surface, m, sh.unfold), { target: m });
-  applyShape();
+  if (walk.shape) reshape(Number($('shapeM').value), Number($('shapeM').value), walk.shape.unfold);
 });
-// Folded ── Net: the flat solid opened by its hinges (see netMoves); the Shape back to Flat as it opens (its own animation)
+// Folded ── Net: a flat solid opened by its hinges (see netMoves), the Shape back to Flat as it opens (its own animation); a
+// sheet rolled up unrolled, its Shape's opposite (Folded: rolled, m 1)
 $('unfoldM').addEventListener('input', () => {
-  const sh = walk.shape;
+  const sh = walk.shape,
+    u = Number($('unfoldM').value);
   if (!sh) return;
-  sh.unfold = Number($('unfoldM').value);
-  sh.target = 0;
-  Object.assign(sh, shapeAt(walk.surface, sh.m, sh.unfold));
-  applyShape();
+  if (ROLLED_UP.includes(NAV[walk.variant][2])) reshape(1 - u, 1 - u, 0);
+  else reshape(sh.m, 0, u);
 });
-$('shapeM').addEventListener('change', () => {
-  const m = Number($('shapeM').value);
+const endPerspective = (m) => {
   if (m !== 0 && m !== 1) return;
   $('perspective').checked = perspectiveFor(walk.variant, m, walk.stacked);
   $('perspective').dispatchEvent(new Event('change'));
+};
+$('shapeM').addEventListener('change', () => endPerspective(Number($('shapeM').value)));
+$('unfoldM').addEventListener('change', () => {
+  if (ROLLED_UP.includes(NAV[walk.variant][2])) endPerspective(1 - Number($('unfoldM').value));
 });
 
 // The perspective variant w starts with, in its form m: its shape's (see SHAPE_DEFAULTS), but none on a solid made round

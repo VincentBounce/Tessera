@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1402';
+const VERSION = '0.5.1403';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -15690,6 +15690,11 @@ function bentLine(knot, mu) {
  * (m from 0 to ⅓: its short side bends into a circle), then the tube bends all along at once (⅓ to 1): into a ring, or
  * along a knot's line, its twist too (see bentLine). Bending keeps lengths along it. */
 function torusPoint(i, j, nu, nv, m, tube = TORUS_TUBE, form = null, twist = 0, done = 1) {
+  return torusPointer(nu, nv, m, tube, form, twist, done)(i, j);
+}
+// The same as a function of (i, j): all that the form m asks of every point found once (the sheet's 164,000 places a frame of
+// Morph, each its own call before: its shape's line, its quarters, its turn)
+function torusPointer(nu, nv, m, tube = TORUS_TUBE, form = null, twist = 0, done = 1) {
   const b = Math.min(1, 3 * m),
     c = Math.max(0, (3 * m - 1) / 2); // tube bend (a third: rolled, as fast whatever comes after), then ring bend
   const knot = formAt(form ?? torusForm(), tube), // (form: its shape's, once for all its points; its line at its tube)
@@ -15698,66 +15703,68 @@ function torusPoint(i, j, nu, nv, m, tube = TORUS_TUBE, form = null, twist = 0, 
     whole = knot.square ? [0, 1, -1, 2, -2].map((m) => quarters + 4 * m).find((r) => r % corners === 0) : 0, // (as many quarters at each of its line's turns: the same quarters once round, a full turn more or less, its corners alike)
     turned = (knot.square ? (whole * nv) / 4 : twist) * done, // (its twist, its rows: its section turned as far as it lies on itself, a circle all of it, a square by quarters; see torusTwist; done: its share yet, Shape's)
     slid = (knot.square ? twist - (quarters * nv) / 4 : 0) * done;
-  // flat, the sheet lies in the east–south plane, as the plane's grids and a picture read: i towards the east, j towards the south
-  const X = (i / nu - 0.5) * 2 * Math.PI,
-    Y = (twistedRow(i, j, nu, slid) / nv - 0.5) * 2 * Math.PI * tube;
-  let w = Y,
-    h = 0; // w: offset away from the ring's centre (the north goes into the hole), h: height
-  if (b > 1e-6 && knot.square) {
-    // folded at its four corners by b of a quarter turn each, a corner at its middle row (its folds between its teams' bands,
-    // a face each: see teamBlocksFit), turned back an eighth of a turn by b: a face its top (see TORUS_SHAPES' square)
-    const L = (Math.PI * tube) / 2,
-      half = (b * Math.PI) / 4;
-    let x = 0,
-      y = 0,
-      way = -half,
-      rest = Math.abs(Y);
-    while (rest > 0) {
-      // (corner to corner: past its seam on round, as a circle's)
-      const d = Math.min(rest, L);
-      x += Math.cos(way) * d;
-      y += Math.sin(way) * d;
-      rest -= d;
-      way -= 2 * half;
+  return (i, j) => {
+    // flat, the sheet lies in the east–south plane, as the plane's grids and a picture read: i towards the east, j towards the south
+    const X = (i / nu - 0.5) * 2 * Math.PI,
+      Y = (twistedRow(i, j, nu, slid) / nv - 0.5) * 2 * Math.PI * tube;
+    let w = Y,
+      h = 0; // w: offset away from the ring's centre (the north goes into the hole), h: height
+    if (b > 1e-6 && knot.square) {
+      // folded at its four corners by b of a quarter turn each, a corner at its middle row (its folds between its teams' bands,
+      // a face each: see teamBlocksFit), turned back an eighth of a turn by b: a face its top (see TORUS_SHAPES' square)
+      const L = (Math.PI * tube) / 2,
+        half = (b * Math.PI) / 4;
+      let x = 0,
+        y = 0,
+        way = -half,
+        rest = Math.abs(Y);
+      while (rest > 0) {
+        // (corner to corner: past its seam on round, as a circle's)
+        const d = Math.min(rest, L);
+        x += Math.cos(way) * d;
+        y += Math.sin(way) * d;
+        rest -= d;
+        way -= 2 * half;
+      }
+      const across = Math.sign(Y) * x,
+        up = y + (L / Math.SQRT2) * b; // (its middle at 0, whole: half its diagonal under its top corner)
+      w = across * Math.cos(half) - up * Math.sin(half);
+      h = across * Math.sin(half) + up * Math.cos(half);
+    } else if (b > 1e-6) {
+      // it curls down round the tube, closing in front, so its middle becomes the top of the torus
+      const rt = tube / b,
+        th = Y / rt;
+      w = rt * Math.sin(th);
+      h = rt * (Math.cos(th) - 1) + tube * b;
     }
-    const across = Math.sign(Y) * x,
-      up = y + (L / Math.SQRT2) * b; // (its middle at 0, whole: half its diagonal under its top corner)
-    w = across * Math.cos(half) - up * Math.sin(half);
-    h = across * Math.sin(half) + up * Math.cos(half);
-  } else if (b > 1e-6) {
-    // it curls down round the tube, closing in front, so its middle becomes the top of the torus
-    const rt = tube / b,
-      th = Y / rt;
-    w = rt * Math.sin(th);
-    h = rt * (Math.cos(th) - 1) + tube * b;
-  }
-  if (turned) {
-    // (its section turned round the tube's axis, back by turned rows once round: row j's place then row j − turned's)
-    const a = (-2 * Math.PI * turned * i) / (nv * nu);
-    [w, h] = [w * Math.cos(a) + h * Math.sin(a), h * Math.cos(a) - w * Math.sin(a)];
-  }
-  if (c < 1e-6) return [X, -w, h];
-  if (!knot.curve) {
-    // the ring: bent all along at once, a length L into an arc of a circle whose circumference is L / c. bentLine would make
-    // the same arc (its turn the same everywhere: a circle, to 10⁻⁷), only centred otherwise; but a circle has its formula,
-    // a sine and a cosine a point, where bentLine makes its line again each step: 7.8 ms a step of Morph against 14.9 on
-    // 40,960 cells (2026-11-23). A knot's turns change along it: no formula, its line made step by step (see bentLine)
-    const rr = 1 / c,
-      ph = X / rr;
-    return [(rr + w) * Math.sin(ph), rr - c - (rr + w) * Math.cos(ph), h]; // (− c: no jump from the flat sheet)
-  }
-  const { lines } = bentLine(knot, c),
-    u = Math.max(
-      0,
-      Math.min(BEND_STEPS + 2 * BEND_PAST - 1e-9, ((X + Math.PI) / (2 * Math.PI)) * BEND_STEPS + BEND_PAST),
-    ),
-    k = Math.floor(u),
-    f = u - k,
-    [P0, , S0, U0] = lines[k],
-    [P1, , S1, U1] = lines[k + 1],
-    at = (A, B, d) => A[d] + (B[d] - A[d]) * f, // (between its two steps)
-    [, S, U] = lineFlat(knot).map((F) => -w * F[1] + h * F[2]); // (its offset, the flat sheet's −w y + h z, in its side and up)
-  return [0, 1, 2].map((d) => at(P0, P1, d) + S * at(S0, S1, d) + U * at(U0, U1, d));
+    if (turned) {
+      // (its section turned round the tube's axis, back by turned rows once round: row j's place then row j − turned's)
+      const a = (-2 * Math.PI * turned * i) / (nv * nu);
+      [w, h] = [w * Math.cos(a) + h * Math.sin(a), h * Math.cos(a) - w * Math.sin(a)];
+    }
+    if (c < 1e-6) return [X, -w, h];
+    if (!knot.curve) {
+      // the ring: bent all along at once, a length L into an arc of a circle whose circumference is L / c. bentLine would make
+      // the same arc (its turn the same everywhere: a circle, to 10⁻⁷), only centred otherwise; but a circle has its formula,
+      // a sine and a cosine a point, where bentLine makes its line again each step: 7.8 ms a step of Morph against 14.9 on
+      // 40,960 cells (2026-11-23). A knot's turns change along it: no formula, its line made step by step (see bentLine)
+      const rr = 1 / c,
+        ph = X / rr;
+      return [(rr + w) * Math.sin(ph), rr - c - (rr + w) * Math.cos(ph), h]; // (− c: no jump from the flat sheet)
+    }
+    const { lines } = bentLine(knot, c),
+      u = Math.max(
+        0,
+        Math.min(BEND_STEPS + 2 * BEND_PAST - 1e-9, ((X + Math.PI) / (2 * Math.PI)) * BEND_STEPS + BEND_PAST),
+      ),
+      k = Math.floor(u),
+      f = u - k,
+      [P0, , S0, U0] = lines[k],
+      [P1, , S1, U1] = lines[k + 1],
+      at = (A, B, d) => A[d] + (B[d] - A[d]) * f, // (between its two steps)
+      [, S, U] = lineFlat(knot).map((F) => -w * F[1] + h * F[2]); // (its offset, the flat sheet's −w y + h z, in its side and up)
+    return [0, 1, 2].map((d) => at(P0, P1, d) + S * at(S0, S1, d) + U * at(U0, U1, d));
+  };
 }
 
 /* ---- 7.4a Klein bottle -------------------------------------------------------------------- */
@@ -16867,13 +16874,15 @@ function mobiusFaces(sheet, L, W) {
 }
 // The sheet point of a surface: a torus, or a Möbius strip (a torus's in its form, the one it was made in: see
 // tilingTorusMesh; never asked of the menu again for each point, 655,360 times 2.5 µs, v0.5.762)
-const sheetPoint = (g, i, j, m, form = g.form) => {
-  if (g.mobius) return mobiusPoint(i, j, g.L, g.W, m);
-  if (g.klein) return kleinPoint(i, j, g.nu, g.nv, m, tubeOf(g), g.cairo ? 0.5 : 0, g.shape);
+const sheetPoint = (g, i, j, m, form = g.form) => sheetPointer(g, m, form)(i, j);
+// the same as a function of (i, j), what the form m asks of every point found once (see torusPointer)
+const sheetPointer = (g, m, form = g.form) => {
+  if (g.mobius) return (i, j) => mobiusPoint(i, j, g.L, g.W, m);
+  if (g.klein) return (i, j) => kleinPoint(i, j, g.nu, g.nv, m, tubeOf(g), g.cairo ? 0.5 : 0, g.shape);
   // (a twisted one rolled to 0.2, twisted to ⅓, the rest its bend's as a straight one's; see torusTwist)
   const twisted = Math.min(1, Math.max(0, (m - 0.2) / (1 / 3 - 0.2))),
     rolled = g.seamTwist && m < 1 / 3 ? Math.min((5 * m) / 3, 1 / 3) : m;
-  return torusPoint(i, j, g.nu, g.nv, rolled, tubeOf(g), form, g.seamTwist ?? 0, twisted);
+  return torusPointer(g.nu, g.nv, rolled, tubeOf(g), form, g.seamTwist ?? 0, twisted);
 };
 
 // A torus of Cairo pentagons: nv squares of the Cairo grid round the tube, nu round the ring (both even:
@@ -17731,8 +17740,9 @@ function tileCornerPlaces(g) {
 }
 // the points of a sheet's places in its form m (see sheetPoint), three numbers each
 function sheetPointsAt(g, places, m) {
-  const P = new Float64Array((3 * places.length) / 2);
-  for (let i = 0; i < places.length / 2; i++) P.set(sheetPoint(g, places[2 * i], places[2 * i + 1], m), 3 * i); // (in its own form, see sheetPoint)
+  const P = new Float64Array((3 * places.length) / 2),
+    at = sheetPointer(g, m); // (in its own form, see sheetPoint)
+  for (let i = 0; i < places.length / 2; i++) P.set(at(places[2 * i], places[2 * i + 1]), 3 * i);
   return P;
 }
 // A flat solid's net: its faces (a polyhedron's planes, its cellFaces numbering them: a dodecahedron's pentagon its 5 triangles; a
@@ -17803,6 +17813,14 @@ function netMoves({ hinges }, u) {
     ]);
   });
 }
+// how many corners each tile has once (one with fewer listed has its last again, as finishMesh counts them; before v0.3.93 a
+// pentagon's middle pulled to its last corner, a globe's square's to its fourth), found once a mesh
+const cornersOnce = (g) =>
+  (g.once ??= typedOf(Uint8Array, g.n, (t) => {
+    let u = 1;
+    for (let q = 1; q < g.sides; q++) if (g.poly[g.sides * t + q] !== g.poly[g.sides * t + q - 1]) u++;
+    return u;
+  }));
 function shapeAt(g, m, unfold = 0) {
   const roll = g.torus || g.projective ? 1 - unfold : m, // (a sheet's form: rolled up as its Unfold is not, its own, never the inflation m)
     k = g.sides,
@@ -17883,23 +17901,23 @@ function shapeAt(g, m, unfold = 0) {
   const sign = shapeSign(g),
     bent = new Map(),
     C = corners;
-  const folds = !g.torus && !g.faces && roll < 1; // only the hexagon sphere, when not round, has folded tiles
+  const folds = !g.torus && !g.faces && roll < 1, // only the hexagon sphere, when not round, has folded tiles
+    once = cornersOnce(g);
   for (let t = 0; t < n; t++) {
-    const o = 3 * k * t;
+    const o = 3 * k * t,
+      u = once[t];
     let cx = 0,
       cy = 0,
-      cz = 0,
-      u = 0;
-    for (let q = 0; q < k; q++) {
+      cz = 0;
+    for (let q = 0; q < u; q++) {
       const x = C[o + 3 * q],
         y = C[o + 3 * q + 1],
-        z = C[o + 3 * q + 2];
-      extent = Math.max(extent, x * x + y * y + z * z); // (its square: Math.hypot is slow, see below)
-      if (q && g.poly[k * t + q] === g.poly[k * t + q - 1]) continue; // (its corners once: a tile with fewer listed with its last again, as finishMesh counts them; before v0.3.93 a pentagon's middle pulled to its last corner, a globe's square's to its fourth)
+        z = C[o + 3 * q + 2],
+        r = x * x + y * y + z * z; // (its square: Math.hypot is slow, see below)
+      if (r > extent) extent = r;
       cx += x;
       cy += y;
       cz += z;
-      u++;
     }
     cx /= u;
     cy /= u;

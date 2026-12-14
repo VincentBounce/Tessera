@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1392';
+const VERSION = '0.5.1393';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17778,36 +17778,7 @@ function netMoves({ hinges }, u) {
     ]);
   });
 }
-// the flat form opened by unfold (0 folded, 1 a net): its tiles carried rigidly with their faces (see netMoves), corners,
-// centres and normals, from the flat form's, made once a mesh (no tile's normal found again)
-function netShapeAt(g, net, unfold) {
-  const { corners: flatCorners, cen: flatCen, nrm: flatNrm, bent } = (g.flatForm ??= shapeAt(g, 0)),
-    moves = netMoves(net, unfold),
-    k = g.sides,
-    corners = new Float64Array(flatCorners.length),
-    cen = new Float64Array(flatCen.length),
-    nrm = new Float64Array(flatNrm.length);
-  let extent = 0;
-  const move = (a, from, to, i, w) => {
-    const x = from[i],
-      y = from[i + 1],
-      z = from[i + 2];
-    for (let d = 0; d < 3; d++) to[i + d] = a[d] * x + a[3 + d] * y + a[6 + d] * z + w * a[9 + d];
-  }; // (w 1 a point, 0 a direction)
-  for (let t = 0; t < g.n; t++) {
-    const a = moves[g.cellFaces[t]];
-    move(a, flatCen, cen, 3 * t, 1);
-    move(a, flatNrm, nrm, 3 * t, 0);
-    for (let i = 3 * k * t; i < 3 * k * (t + 1); i += 3) {
-      move(a, flatCorners, corners, i, 1);
-      extent = Math.max(extent, corners[i] ** 2 + corners[i + 1] ** 2 + corners[i + 2] ** 2);
-    }
-  }
-  return { m: 0, open: unfold, form: `0|${unfold}`, corners, cen, nrm, extent: Math.sqrt(extent), bent };
-}
 function shapeAt(g, m, unfold = 0) {
-  const net = m === 0 && unfold > 0 && !g.torus && netOf(g);
-  if (net) return netShapeAt(g, net, unfold);
   const k = g.sides,
     n = g.n;
   const corners = new Float64Array(3 * k * n),
@@ -17863,6 +17834,18 @@ function shapeAt(g, m, unfold = 0) {
       corners[3 * q + 2] = moved[c + 2];
     } // (plain numbers, as a sheet's: no array a corner, at every frame of a morph)
   }
+  // a net's: each tile's corners moved with its face (see netMoves); the less the more it is inflated
+  const open = unfold * (1 - m),
+    net = open > 0 && !g.torus && netOf(g),
+    moves = net && netMoves(net, open);
+  if (net)
+    for (let q = 0; q < k * n; q++) {
+      const a = moves[g.cellFaces[Math.floor(q / k)]],
+        x = corners[3 * q],
+        y = corners[3 * q + 1],
+        z = corners[3 * q + 2];
+      for (let d = 0; d < 3; d++) corners[3 * q + d] = a[d] * x + a[3 + d] * y + a[6 + d] * z + a[9 + d];
+    }
   // per tile: centre, normal (Newell's, see newellNormal), the farthest corner; plain numbers, no arrays,
   // as this runs at every frame of a morph
   let extent = 0;
@@ -17925,7 +17908,7 @@ function shapeAt(g, m, unfold = 0) {
     }
     bent.set(t, parts);
   }
-  return { m, open: 0, form: `${m}|0`, corners, cen, nrm, extent: Math.sqrt(extent), bent }; // (form: what its geometry is by, a key)
+  return { m, open, form: `${m}|${open}`, corners, cen, nrm, extent: Math.sqrt(extent), bent }; // (form: what its geometry is by, a key)
 }
 
 // Torus corners are listed in sheet order, which may run against the mesh's outward order: the sign

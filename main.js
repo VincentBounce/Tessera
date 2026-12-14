@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1398';
+const VERSION = '0.5.1399';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17834,10 +17834,9 @@ function shapeAt(g, m, unfold = 0) {
       corners[3 * q + 2] = moved[c + 2];
     } // (plain numbers, as a sheet's: no array a corner, at every frame of a morph)
   }
-  // a net's: each tile's corners moved with its face (see netMoves); the less the more it is inflated
-  const open = unfold * (1 - m),
-    net = open > 0 && !g.torus && netOf(g),
-    moves = net && netMoves(net, open);
+  // a net's: each tile's corners moved with its face (see netMoves), inflated as they are
+  const net = unfold > 0 && !g.torus && netOf(g),
+    moves = net && netMoves(net, unfold);
   if (net)
     for (let q = 0; q < k * n; q++) {
       const a = moves[g.cellFaces[Math.floor(q / k)]],
@@ -17908,7 +17907,7 @@ function shapeAt(g, m, unfold = 0) {
     }
     bent.set(t, parts);
   }
-  return { m, open, form: `${m}|${open}`, corners, cen, nrm, extent: Math.sqrt(extent), bent }; // (form: what its geometry is by, a key)
+  return { m, open: unfold, form: `${m}|${unfold}`, corners, cen, nrm, extent: Math.sqrt(extent), bent }; // (form: what its geometry is by, a key)
 }
 
 // Torus corners are listed in sheet order, which may run against the mesh's outward order: the sign
@@ -18060,7 +18059,7 @@ $('shapeM').addEventListener('input', () => {
   Object.assign(sh, shapeAt(walk.surface, m, sh.unfold), { target: m });
   applyShape();
 });
-// Folded ── Net: a flat solid opened by its hinges (see netMoves; the less the more it is inflated), a sheet rolled up unrolled
+// Folded ── Net: a flat solid opened by its hinges (see netMoves), a sheet rolled up unrolled
 $('unfoldM').addEventListener('input', () => {
   const sh = walk.shape;
   if (!sh) return;

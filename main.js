@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1380';
+const VERSION = '0.5.1381';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -7266,10 +7266,10 @@ function bandPicture(background, band) {
     }
   return `<svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${cells.join('')}</svg>`;
 }
-// a colour's dot (a pill's picture: Isolate's colours), as big as its box, its ring half a unit in (a box on a fractional pixel
-// cuts its edge's last row)
-const colourDot = (c) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="${c}" stroke="${c}" stroke-width="3"/></svg>`; // (its ring its own colour: greyed, the ring alone, see .pill-group)
+// a colour's dot (a pill's picture: Isolate's colours, Draw's brush sizes by their radius r), as big as its box at r 10, its
+// ring half a unit in (a box on a fractional pixel cuts its edge's last row)
+const colourDot = (c, r = 10) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="${r}" fill="${c}" stroke="${c}" stroke-width="3"/></svg>`; // (its ring its own colour: greyed, the ring alone, see .pill-group)
 // a 2 × 2 swatch of four colours (a look's picture, Life's and a walk's)
 const swatch = (cs) =>
   `<svg viewBox="0 0 2 2" aria-hidden="true">${cs.map((c, i) => `<rect x="${i % 2}" y="${i >> 1}" width="1" height="1" fill="${c}"/>`).join('')}</svg>`;
@@ -24160,9 +24160,9 @@ const plane = {
   seedRadius: 2,
 }; // (icon: Icons' picture, see ICON_ZONES; seedRadius: Seed's patches' radius, see SEED_RADII; picks: Patterns' patterns, a colour each, as a link writes them, see choiceWord)  // a soup of its own each visit (a link keeps its seed)
 // Draw's brush: a cell or a pattern (squares only), turned by quarter turns and mirrored, in a colour
-// (0: the eraser)
+// (0: the eraser); a cell's reach: the rings of neighbours painted round it (Size 1, 3, 5, 7: 0 to 3 rings, see brushPatch)
 // view: View on, a click draws nothing, its brush kept (see drawsHere); at first off, Paint in hand
-const brush = { id: 'cell', view: false, turn: 0, flip: false, colour: 1 };
+const brush = { id: 'cell', view: false, turn: 0, flip: false, colour: 1, reach: 0 };
 let ghost = null; // the cell under the pointer while drawing, where the brush would go
 // the drawing's history: the cells drawn before each edit (Draw picked: the generation shown then, its first; a click, Clear,
 // Draw it, Paste RLE, Open), Undo's, and those undone, Redo's
@@ -26866,6 +26866,11 @@ function renderDrawTools() {
     'Not for View or a cell, nor on a grid a pattern cannot mirror on.',
   );
 
+  for (const b of $('brushSize').querySelectorAll('button'))
+    setTile(b, {
+      on: b.classList.contains('active'),
+      greyed: brush.id === 'cell' ? '' : 'Not for a pattern: its own cells.',
+    });
   for (const [id, , , , from, , why] of DRAW_STEPS) grey($(id), !drawHistory[from].length, why);
   setTile($('startCells'), { greyed: population.size ? '' : 'No cell is drawn.' }); // (at any generation: back to gen 0)
   showZoom(); // (its hint: Draw's gestures, Turn as ↻ is greyed, see hintLines)
@@ -27429,11 +27434,18 @@ function brushCells() {
     };
   return brushMemo.cells;
 }
+// the cells a cell brush lays round tile t: itself and its neighbours out to the brush's reach, as Seed's patches (see lifePatch)
+const brushPatch = (t) => (brush.reach ? lifePatch(brush.reach, t) : [t]);
+// a click toggles the one cell's state (its next stage): the cell brush in a colour, its reach none
+const togglesOne = () => brush.id === 'cell' && !!brush.colour && !brush.reach;
 // where the brush's cells go, round the cell pointed at (see patternAt: moved by whole steps, its middle nearest that
 // cell's; round a torus, else cut off at the grid's edges): [x, y, state]
 function brushAt([cx, cy]) {
   if (brush.view) return []; // (View: nothing)
-  if (brush.id === 'cell') return [[cx, cy, 1]]; // one cell: the one pointed at, whichever way it lies
+  if (brush.id === 'cell') {
+    const t = walk.plane.at(cx, cy); // (a cell and its rings: the one pointed at alone where the grid has none, a torus's copy)
+    return t < 0 ? [[cx, cy, 1]] : brushPatch(t).map((u) => [...walk.plane.xy(u), 1]);
+  }
   const { kind, xy } = walk.plane,
     p = DRAW_BY_ID.get(brush.id);
   if (discPattern(p)) return discBrush(p, cellMiddle(kind, cx, cy)).map(([t, v]) => [...xy(t), v]);
@@ -27450,7 +27462,7 @@ function discBrush(p, m) {
 // a rosette sphere's disc pattern, at its half's middle, see discBrush);
 // null where none goes (no heading: a tile of other sides than its cells'; a grid that never repeats with no frame there)
 function brushTilesAt(t) {
-  if (brush.id === 'cell') return [[t, 1]];
+  if (brush.id === 'cell') return brushPatch(t).map((u) => [u, 1]);
   const g = walk.surface,
     p = DRAW_BY_ID.get(brush.id);
   if (g.rosette && discPattern(p)) {
@@ -41759,7 +41771,7 @@ function strokeTo(x, y) {
     if (!c || stroke.done.has(k)) continue;
     if (!stroke.done.size) rememberDrawing(); // (one Undo a stroke)
     stroke.done.add(k);
-    brushOn(k, 1);
+    for (const [x0, y0] of brushAt(c)) brushOn(planeKey(...firstCell([x0, y0])), 1);
   }
   stroke.at = [x, y];
 }
@@ -41781,7 +41793,7 @@ function strokeToTiles(tiles) {
       if (stroke.done.has(u)) continue;
       if (!stroke.done.size) rememberDrawing(); // (one Undo a stroke)
       stroke.done.add(u);
-      brushOn(populationKey(u), 1);
+      for (const [w] of brushTilesAt(u) ?? []) brushOn(populationKey(w), 1);
     }
     stroke.tile = t;
   }
@@ -41919,6 +41931,19 @@ $('drawHistoryTools').append(
 $('brushTurns').append(
   tile({ id: 'brushTurn', row: true, text: '↻ 0°', title: 'A notch more (a right-click on the grid)' }),
   tile({ id: 'brushFlip', row: true, toggle: true, text: '⇋ Mirror', title: 'Mirrored' }),
+);
+// Size: the cell brush's rings of neighbours, 1, 3, 5 or 7 cells across (a dot each, as Isolate's colours; see brushPatch)
+pillRow(
+  $('brushSize'),
+  'Size',
+  'Cells across, the cell pointed at and its rings of neighbours',
+  Array.from({ length: 4 }, (_, k) => [String(2 * k + 1), '', null, colourDot('currentColor', 1.5 + 3 * k)]),
+  0,
+  0,
+  (k) => {
+    brush.reach = k;
+    brushInHand();
+  },
 );
 // Clear: at any generation, back to gen 0 with no cell
 $('startCells').addEventListener('click', () => {
@@ -42129,7 +42154,7 @@ stage.addEventListener('pointerup', (e) => {
       tiles = t >= 0 && t < walk.life.seed.length && brushTilesAt(t);
     if (!tiles) return;
     rememberDrawing();
-    if (brush.id === 'cell' && brush.colour) toggleDrawn(populationKey(t));
+    if (togglesOne()) toggleDrawn(populationKey(t));
     else for (const [u, v] of tiles) brushOn(populationKey(u), v);
     lifeReseed();
     return;
@@ -42139,9 +42164,8 @@ stage.addEventListener('pointerup', (e) => {
     const cell = cellUnder(e.clientX, e.clientY);
     if (!cell) return;
     rememberDrawing();
-    if (brush.id !== 'cell' || !brush.colour)
-      for (const [x0, y0, v] of brushAt(cell)) brushOn(planeKey(...firstCell([x0, y0])), v); // (drawn at its first copy: anywhere, all of them)
-    else toggleDrawn(planeKey(...firstCell(cell)));
+    if (togglesOne()) toggleDrawn(planeKey(...firstCell(cell)));
+    else for (const [x0, y0, v] of brushAt(cell)) brushOn(planeKey(...firstCell([x0, y0])), v); // (drawn at its first copy: anywhere, all of them)
     planeReseed();
   }
 });

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1395';
+const VERSION = '0.5.1396';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -18010,7 +18010,7 @@ function updateMorphButton() {
   const sh = walk.shape;
   $('shapeBlock').hidden = !sh || !shows('shape', tabVariant());
   if (!sh) return;
-  if (document.activeElement !== $('shapeM')) $('shapeM').value = sh.target;
+  if (document.activeElement !== $('shapeM')) $('shapeM').value = rolledUp() ? 0 : sh.target; // (a sheet rolled up: its Inflate greyed, left at Flat: it moves with its Unfold alone)
   if (document.activeElement !== $('unfoldM')) $('unfoldM').value = rolledUp() ? 1 - sh.target : sh.unfold;
   showShapeAt();
   showSliderAt($('unfoldM'));

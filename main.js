@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1401';
+const VERSION = '0.5.1402';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -13962,11 +13962,11 @@ function halvesOf(key, g) {
   }
   const mesh = finishMesh(Array.from(g.verts), tiles, 3, g.size, null);
   setHeadings(mesh, listed, (u) => [downs[u], 0]);
-  return (meshCache[key] = Object.assign(
-    mesh,
-    { uncut: g, per: 2, ...cutFaces(g, 2) },
-    g.perFace && { perFace: 2 * g.perFace },
-  ));
+  return (meshCache[key] = Object.assign(mesh, {
+    uncut: g,
+    per: 2,
+    ...cutFaces(g, 2),
+  }));
 }
 // the Tetrakis motif's triangles by their square's corners (see latticeCorners; −1 its middle), and the one on each side j of
 // it (from corner j to j + 1)
@@ -17534,6 +17534,7 @@ function hexSolidMesh(solid, f) {
   // as the others, named apart (its size's words, its solid's corners, its motif's pick)
   mesh.cornerCells = cells.flatMap((c, v) => (c.length !== 6 ? [v] : []));
   mesh.hexagons = true; // (its cells hexagons, whatever its corners' cells' sides: the stella's octagons, see patternAt)
+  mesh.base = ico; // (its triangles' solid: its faces, see netOf)
   // its solid's corners and faces, its triangles' solid's (see startList): its own (a dodecahedron's, a stella's), else its
   // triangles' faces
   if (ico.solid) mesh.solid = ico.solid;
@@ -17666,7 +17667,9 @@ const UNFOLDABLE = [
   'octaKite',
   'icosaKite',
   'dodecaKite',
+  'hexsphere',
   ...HULL_GRIDS,
+  ...hexSolids.filter((k) => !POLYHEDRA[k].concave).map((k) => `${k}Hex`),
 ]; // (the flat solids whose faces hold their tiles, see netOf)
 const MORPHABLE = [
   ...Object.keys(TETRAKIS_SOLIDS).map((k) => `${k}Tetrakis`),
@@ -17732,24 +17735,25 @@ function sheetPointsAt(g, places, m) {
   for (let i = 0; i < places.length / 2; i++) P.set(sheetPoint(g, places[2 * i], places[2 * i + 1], m), 3 * i); // (in its own form, see sheetPoint)
   return P;
 }
-// A flat solid's net: its faces (a polyhedron's planes, g.cellFaces numbering them: a dodecahedron's pentagon its 5 triangles; a
-// hull solid's own, see solidFaces) laid in one plane, each turning about the edge it shares with its parent in a spanning tree
+// A flat solid's net: its faces (a polyhedron's planes, its cellFaces numbering them: a dodecahedron's pentagon its 5 triangles; a
+// hull solid's own, see solidFaces; of the mesh its cells cut, or its triangles', see uncut, base) laid in one plane, each turning about the edge it shares with its parent in a spanning tree
 // of the faces (breadth first from face 0): that edge's point and axis and the turn, the angle between the two faces' normals
 // (outward from the solid's middle), signed to bring the child's onto the parent's; made once a mesh; none where a mesh's tiles
 // are not in its faces (a hexagon over an edge), nor for a concave solid
 function netOf(g) {
   if (g.net !== undefined) return g.net;
-  const F = solidFaces(g.uncut ?? g),
-    face = (i) => g.cellFaces[i * g.perFace], // (face i's first cell's face)
+  const base = g.uncut ?? g.base ?? g,
+    F = solidFaces(base),
+    face = (i) => base.cellFaces[i * base.perFace], // (face i's first cell's face)
     key = (p) => p.map((x) => Math.round(x * 1e6)).join(),
     shared = new Map(),
     normal = [],
     next = [],
     order = [0],
     seen = new Set(order),
-    count = g.cellFaces && new Set(g.cellFaces).size,
+    count = base.cellFaces && new Set(base.cellFaces).size,
     hinges = Array(count).fill(null);
-  if (!F || !g.perFace || g.concave) return (g.net = null);
+  if (!F || !base.perFace || base.concave) return (g.net = null);
   const points = F.flatMap((f) => f.corners),
     middle = [0, 1, 2].map((d) => points.reduce((sum, p) => sum + p[d], 0) / points.length);
   for (let f = 0; f < count; f++) next.push([]);
@@ -17856,16 +17860,21 @@ function shapeAt(g, m, unfold = 0) {
       corners[3 * q + 2] = moved[c + 2];
     } // (plain numbers, as a sheet's: no array a corner, at every frame of a morph)
   }
-  // a net's: each tile's corners moved with its face (see netMoves), inflated as they are
+  // a net's: each tile's corners moved with its face (see netMoves), inflated as they are; a tile folded over an edge (on no
+  // one face) shrinks to its middle as it opens
   const net = unfold > 0 && !g.torus && netOf(g),
     moves = net && netMoves(net, unfold);
   if (net)
-    for (let q = 0; q < k * n; q++) {
-      const a = moves[g.cellFaces[Math.floor(q / k)]],
-        x = corners[3 * q],
-        y = corners[3 * q + 1],
-        z = corners[3 * q + 2];
-      for (let d = 0; d < 3; d++) corners[3 * q + d] = a[d] * x + a[3 + d] * y + a[6 + d] * z + a[9 + d];
+    for (let t = 0; t < n; t++) {
+      const a = moves[g.cellFaces[t]],
+        shrink = g.folded?.[t] ? 1 - unfold : 1,
+        mid = [0, 0, 0];
+      for (let q = 3 * k * t; q < 3 * k * (t + 1); q += 3) {
+        const [x, y, z] = [corners[q], corners[q + 1], corners[q + 2]];
+        for (let d = 0; d < 3; d++) mid[d] += (corners[q + d] = a[d] * x + a[3 + d] * y + a[6 + d] * z + a[9 + d]) / k;
+      }
+      if (shrink < 1)
+        for (let q = 3 * k * t; q < 3 * k * (t + 1); q++) corners[q] = mid[q % 3] + (corners[q] - mid[q % 3]) * shrink;
     }
   // per tile: centre, normal (Newell's, see newellNormal), the farthest corner; plain numbers, no arrays,
   // as this runs at every frame of a morph

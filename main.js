@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1387';
+const VERSION = '0.5.1388';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24160,7 +24160,7 @@ const plane = {
   seedRadius: 2,
 }; // (icon: Icons' picture, see ICON_ZONES; seedRadius: Seed's patches' radius, see SEED_RADII; picks: Patterns' patterns, a colour each, as a link writes them, see choiceWord)  // a soup of its own each visit (a link keeps its seed)
 // Draw's brush: a cell or a pattern (squares only), turned by quarter turns and mirrored, in a colour
-// (0: the eraser); a cell's reach: the rings of neighbours painted round it (Size 1, 3, 5, 7: 0 to 3 rings, see brushPatch)
+// (0: the eraser); a cell's reach: the rings of neighbours painted round it (Size 1, 3… 11: 0 to 5 rings, see brushPatch)
 // view: View on, a click draws nothing, its brush kept (see drawsHere); at first off, Paint in hand
 const brush = { id: 'cell', view: false, turn: 0, flip: false, colour: 1, reach: 0 };
 let ghost = null; // the cell under the pointer while drawing, where the brush would go
@@ -41932,12 +41932,12 @@ $('brushTurns').append(
   tile({ id: 'brushTurn', row: true, text: '↻ 0°', title: 'A notch more (a right-click on the grid)' }),
   tile({ id: 'brushFlip', row: true, toggle: true, text: '⇋ Mirror', title: 'Mirrored' }),
 );
-// Size: the cell brush's rings of neighbours, 1, 3, 5 or 7 cells across (a dot each, as Isolate's colours; see brushPatch)
+// Size: the cell brush's rings of neighbours, 1, 3… 11 cells across (a dot each, as Isolate's colours; see brushPatch)
 pillRow(
   $('brushSize'),
   'Size',
   'Cells across, the cell pointed at and its rings of neighbours',
-  Array.from({ length: 4 }, (_, k) => [String(2 * k + 1), '', null, colourDot('currentColor', 1 + 3 * k)]),
+  Array.from({ length: 6 }, (_, k) => [String(2 * k + 1), '', null, colourDot('currentColor', 1 + 1.7 * k)]),
   0,
   0,
   (k) => {

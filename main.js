@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1406';
+const VERSION = '0.5.1407';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -3954,6 +3954,9 @@ const HEX_SOLIDS = {
   },
 };
 const hexSolids = Object.keys(HEX_SOLIDS);
+// the spheres of Twisted (see twistedSphereMesh), each its surface's name and its solid's (the icosahedron's, the dodecahedron's)
+const TWISTED_SPHERES = { twistedsphere: 'icosa', dodecaTwisted: 'dodeca' },
+  TWISTED_WORDS = 'Twisted: the hexagons turned 15°, a triangle between each three (and 12 pentagons)';
 // the solids of squares with tetrakis triangles too (each square cut in 4 from its middle, see tetrakisOf): their names
 const TETRAKIS_SOLIDS = { cube: 'Cube', pits: 'Pits', bumps: 'Bumps', frame: 'Frame', menger: 'Sponge' };
 const PINWHEEL_SOLIDS = ['cube', 'rhombicDodeca', 'rhombicTriaconta']; // (the solids of parallelograms, their faces the pinwheel's: see pinwheelSolidMesh)
@@ -9822,6 +9825,17 @@ const GRIDS = [
     },
   ],
   [
+    'lifeDodecahedronTwisted',
+    'Surfaces',
+    'Dodecahedron',
+    'tiling-twisttri',
+    {
+      surface: 'dodecaTwisted',
+      where:
+        'a dodecahedron of hexagons turned 15°, a triangle between each three (Twisted on a sphere, its 12 pentagons too)',
+    },
+  ],
+  [
     'lifeDodecahedronPenrose',
     'Surfaces',
     'Dodecahedron',
@@ -10527,18 +10541,7 @@ const FAMILIES = [
   // rhombi laid on its faces, see penroseSphereMesh) and Kites & darts; each tab [its surface, picture, name, words], its
   // variants by that surface
   ...[
-    [
-      'Sphere',
-      'icosa',
-      [
-        [
-          'twistedsphere',
-          'tiling-twisttri',
-          'Twisted',
-          'Twisted: the hexagons turned 15°, a triangle between each three (and 12 pentagons)',
-        ],
-      ],
-    ],
+    ['Sphere', 'icosa', [['twistedsphere', 'tiling-twisttri', 'Twisted', TWISTED_WORDS]]],
     ['Tetrahedron', 'tetra', []],
     ['Octahedron', 'octa', []],
     ['Stella octangula', 'stella', []],
@@ -10546,6 +10549,7 @@ const FAMILIES = [
       'Dodecahedron',
       'dodeca',
       [
+        ['dodecaTwisted', 'tiling-twisttri', 'Twisted', TWISTED_WORDS],
         [
           'penroseSphere',
           'penrose',
@@ -16934,16 +16938,17 @@ function trianglesRound(ico) {
     return tris.slice().sort((x, y) => angle.get(x) - angle.get(y));
   });
 }
-/* The twisted sphere (Adams, Edgar, Hollander and Jacoby's kaleidoscope, as Twisted on the plane): the sphere of hexagons,
+/* The twisted sphere (Adams, Edgar, Hollander and Jacoby's kaleidoscope, as Twisted on the plane) of a solid of triangles (the
+ * icosahedron's, the dodecahedron's: see TWISTED_SPHERES): the sphere of hexagons,
  * each cell turned by 15° round its middle (in its own plane) and shrunk by cos 15°, its corners on its neighbours' sides,
  * a triangle at each of the sphere's corners between the three cells turned there. By construction: a cell's corner at a
  * corner of the sphere is one point, kept by the cell, its neighbour (a point on its side: the cell across the side from
  * it, as each turns the same way) and that corner's triangle. Its 12 pentagons are cells too (10 corners). 3F − 4 cells,
  * a hexagon 6 hexagons and 6 triangles round it, a triangle its 3 cells */
-function twistedSphereMesh(f) {
-  const key = `twisted${f}`;
+function twistedSphereMesh(f, solid) {
+  const key = `${solid}twisted${f}`;
   if (meshCache[key]) return meshCache[key];
-  const ico = flatPolyhedron('icosa', f),
+  const ico = flatPolyhedron(solid, f),
     V = ico.verts,
     cells = trianglesRound(ico),
     at = (A, i) => [A[3 * i], A[3 * i + 1], A[3 * i + 2]];
@@ -17012,9 +17017,9 @@ function twistedSphereMesh(f) {
       f,
     );
   // each cell's face: a cell's by its triangles' (see trianglesFace), a triangle its own triangle's
-  const faceOfTriangles = (ts) => trianglesFace(POLYHEDRA.icosa, f * f, ts);
+  const faceOfTriangles = (ts) => trianglesFace(POLYHEDRA[solid], f * f, ts);
   return (meshCache[key] = Object.assign(mesh, {
-    tiling: SURFACES.twistedsphere.tiling,
+    tiling: 'twisttri',
     base: ico, // (its triangles' solid: its faces, see netOf)
     folded: typedOf(Uint8Array, [...cells, ...round.map((_, t) => [t])], (triangles) => foldedOver(triangles, f)),
     cellFaces: Int32Array.from([...cells.map(faceOfTriangles), ...round.map((_, t) => faceOfTriangles([t]))]),
@@ -17682,7 +17687,7 @@ const UNFOLDABLE = [
   'icosaKite',
   'dodecaKite',
   'hexsphere',
-  'twistedsphere',
+  ...Object.keys(TWISTED_SPHERES),
   ...HULL_GRIDS,
   ...hexSolids.filter((k) => !POLYHEDRA[k].concave).map((k) => `${k}Hex`),
 ]; // (the flat solids whose faces hold their tiles, see netOf)
@@ -17712,7 +17717,7 @@ const MORPHABLE = [
   'globe',
   ...Object.keys(ROSETTE_SPHERES).map((k) => `${k}Sphere`),
   'hexsphere',
-  'twistedsphere',
+  ...Object.keys(TWISTED_SPHERES),
   'penroseSphere',
   'kitesDartsSphere',
   ...MOBIUS_KINDS,
@@ -18248,16 +18253,24 @@ const SURFACES = {
     tiling: 'penrose',
     chiral: true,
   }, // (its sizes its cells, see PENROSE_SPHERES; tiling: its rules Penrose's)
-  twistedsphere: {
-    mesh: twistedSphereMesh,
-    radius: (f) => (f * Math.sqrt(3)) / 2,
-    tiles: (f) => 30 * f * f + 2,
-    unit: 'cells',
-    how: (f) =>
-      `20 triangular faces × Edge ${formatNumber(f)}² triangles: a triangle each\n+ ${formatNumber(10 * f * f + 2)} hexagons and pentagons: one a corner (12 pentagons)`, // (its icosahedron's, see twistedSphereMesh: 20f² triangles, 10f² + 2 corners)
-    tiling: 'twisttri',
-    chiral: true,
-  }, // (tiling: a surface of a tiling's cells, its rules; chiral: no mirror maps it onto itself)
+  ...Object.fromEntries(
+    Object.entries(TWISTED_SPHERES).map(([kind, solid]) => {
+      const triangles = POLYHEDRA[solid].faces.length; // (f² cells each, and half as many cells, 2 more: Euler's)
+      return [
+        kind,
+        {
+          mesh: (f) => twistedSphereMesh(f, solid),
+          radius: (f) => SURFACES[solid === 'icosa' ? 'hexsphere' : `${solid}Hex`].radius(f), // (its hexagons' sphere's)
+          tiles: (f) => (3 * triangles * f * f) / 2 + 2,
+          unit: 'cells',
+          how: (f) =>
+            `${formatNumber(triangles * f * f)} triangles (${triangles} × Edge ${formatNumber(f)}²): a triangle each\n+ ${formatNumber((triangles * f * f) / 2 + 2)} hexagons and pentagons: one a corner (12 pentagons)`,
+          tiling: 'twisttri',
+          chiral: true,
+        },
+      ];
+    }),
+  ), // (tiling: a surface of a tiling's cells, its rules; chiral: no mirror maps it onto itself)
 
   // the strips (see MOBIUS_STRIPS; Cairo's, its own): a size its rows across, its length the usual; its tiles on both faces,
   // counted, not built (see mobiusCount)
@@ -19263,7 +19276,7 @@ const SOLIDS = [
   'stella',
   'dodeca',
   'icosa',
-  'twistedsphere', // (the icosahedron of hexagons turned and triangles: chiral, its counts its turns')
+  ...Object.keys(TWISTED_SPHERES), // (the solid of hexagons turned and triangles: chiral, its counts its turns')
   'hexsphere',
   ...hexSolids.map((k) => `${k}Hex`),
   'tetraKite',
@@ -31598,7 +31611,7 @@ const FACE_BASE = {
   frame: 'cube',
   menger: 'cube',
   hexsphere: 'icosa',
-  twistedsphere: 'icosa',
+  ...TWISTED_SPHERES,
   penroseSphere: 'dodeca', // (its rhombi laid on the dodecahedron's 12 pentagons, see penroseSphereGraph)
   kitesDartsSphere: 'dodeca',
   tetraKite: 'tetra',

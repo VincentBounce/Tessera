@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1386';
+const VERSION = '0.5.1387';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -41937,7 +41937,7 @@ pillRow(
   $('brushSize'),
   'Size',
   'Cells across, the cell pointed at and its rings of neighbours',
-  Array.from({ length: 4 }, (_, k) => [String(2 * k + 1), '', null, colourDot('currentColor', 1.5 + 3 * k)]),
+  Array.from({ length: 4 }, (_, k) => [String(2 * k + 1), '', null, colourDot('currentColor', 1 + 3 * k)]),
   0,
   0,
   (k) => {

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1404';
+const VERSION = '0.5.1405';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -15703,13 +15703,12 @@ function torusPointer(nu, nv, m, tube = TORUS_TUBE, form = null, twist = 0, done
     whole = knot.square ? [0, 1, -1, 2, -2].map((m) => quarters + 4 * m).find((r) => r % corners === 0) : 0, // (as many quarters at each of its line's turns: the same quarters once round, a full turn more or less, its corners alike)
     turned = (knot.square ? (whole * nv) / 4 : twist) * done, // (its twist, its rows: its section turned as far as it lies on itself, a circle all of it, a square by quarters; see torusTwist; done: its share yet, Shape's)
     slid = (knot.square ? twist - (quarters * nv) / 4 : 0) * done;
-  // flat, the sheet lies in the east–south plane, as the plane's grids and a picture read: i towards the east, j towards the south
-  const xOf = (i) => (i / nu - 0.5) * 2 * Math.PI,
-    yOf = (i, j) => (twistedRow(i, j, nu, slid) / nv - 0.5) * 2 * Math.PI * tube;
-  // a row's section of the tube, [w, h] at Y: w, the offset away from the ring's centre (the north goes into the hole), h, the height
-  const section = (Y) => {
+  return (i, j) => {
+    // flat, the sheet lies in the east–south plane, as the plane's grids and a picture read: i towards the east, j towards the south
+    const X = (i / nu - 0.5) * 2 * Math.PI,
+      Y = (twistedRow(i, j, nu, slid) / nv - 0.5) * 2 * Math.PI * tube;
     let w = Y,
-      h = 0;
+      h = 0; // w: offset away from the ring's centre (the north goes into the hole), h: height
     if (b > 1e-6 && knot.square) {
       // folded at its four corners by b of a quarter turn each, a corner at its middle row (its folds between its teams' bands,
       // a face each: see teamBlocksFit), turned back an eighth of a turn by b: a face its top (see TORUS_SHAPES' square)
@@ -15738,26 +15737,21 @@ function torusPointer(nu, nv, m, tube = TORUS_TUBE, form = null, twist = 0, done
       w = rt * Math.sin(th);
       h = rt * (Math.cos(th) - 1) + tube * b;
     }
-    return [w, h];
-  };
-  // the ring: bent all along at once, a length L into an arc of a circle whose circumference is L / c. bentLine would make
-  // the same arc (its turn the same everywhere: a circle, to 10⁻⁷), only centred otherwise; but a circle has its formula, a sine
-  // and a cosine a point, where bentLine makes its line again each step: 7.8 ms a step of Morph against 14.9 on 40,960 cells
-  // (2026-11-23). A knot's turns change along it: no formula, its line made step by step (see bentLine). Its column's angle's
-  // sine and cosine (the tube only, c = 0: its x as it is), then a point from a column and a section (− c: no jump from the flat
-  // sheet)
-  const rr = 1 / c,
-    column = (X) => (c < 1e-6 ? [X] : [Math.sin(X / rr), Math.cos(X / rr)]),
-    join = ([s, co], [w, h]) => (c < 1e-6 ? [s, -w, h] : [(rr + w) * s, rr - c - (rr + w) * co, h]);
-  const point = (i, j) => {
-    const X = xOf(i);
-    let [w, h] = section(yOf(i, j));
     if (turned) {
       // (its section turned round the tube's axis, back by turned rows once round: row j's place then row j − turned's)
       const a = (-2 * Math.PI * turned * i) / (nv * nu);
       [w, h] = [w * Math.cos(a) + h * Math.sin(a), h * Math.cos(a) - w * Math.sin(a)];
     }
-    if (!knot.curve) return join(column(X), [w, h]);
+    if (c < 1e-6) return [X, -w, h];
+    if (!knot.curve) {
+      // the ring: bent all along at once, a length L into an arc of a circle whose circumference is L / c. bentLine would make
+      // the same arc (its turn the same everywhere: a circle, to 10⁻⁷), only centred otherwise; but a circle has its formula,
+      // a sine and a cosine a point, where bentLine makes its line again each step: 7.8 ms a step of Morph against 14.9 on
+      // 40,960 cells (2026-11-23). A knot's turns change along it: no formula, its line made step by step (see bentLine)
+      const rr = 1 / c,
+        ph = X / rr;
+      return [(rr + w) * Math.sin(ph), rr - c - (rr + w) * Math.cos(ph), h]; // (− c: no jump from the flat sheet)
+    }
     const { lines } = bentLine(knot, c),
       u = Math.max(
         0,
@@ -15771,13 +15765,6 @@ function torusPointer(nu, nv, m, tube = TORUS_TUBE, form = null, twist = 0, done
       [, S, U] = lineFlat(knot).map((F) => -w * F[1] + h * F[2]); // (its offset, the flat sheet's −w y + h z, in its side and up)
     return [0, 1, 2].map((d) => at(P0, P1, d) + S * at(S0, S1, d) + U * at(U0, U1, d));
   };
-  // untwisted and not a knot, a point is its column's and its row's alone (see sheetPointsAt)
-  return Object.assign(point, {
-    separable: slid === 0 && turned === 0 && !knot.curve,
-    column: (i) => column(xOf(i)),
-    row: (j) => section(yOf(0, j)),
-    join,
-  });
 }
 
 /* ---- 7.4a Klein bottle -------------------------------------------------------------------- */
@@ -17755,27 +17742,9 @@ function tileCornerPlaces(g) {
 function sheetPointsAt(g, places, m) {
   const P = new Float64Array((3 * places.length) / 2),
     at = sheetPointer(g, m); // (in its own form, see sheetPoint)
-  if (at.separable) {
-    // each distinct column and row once, then each place from its two
-    const [X, Y] = placeAxes(places),
-      columns = X.values.map(at.column),
-      rows = Y.values.map(at.row);
-    for (let i = 0; i < X.at.length; i++) P.set(at.join(columns[X.at[i]], rows[Y.at[i]]), 3 * i);
-  } else for (let i = 0; i < places.length / 2; i++) P.set(at(places[2 * i], places[2 * i + 1]), 3 * i);
+  for (let i = 0; i < places.length / 2; i++) P.set(at(places[2 * i], places[2 * i + 1]), 3 * i);
   return P;
 }
-// a sheet's places' two coordinates, each distinct value once and each place's index into them, made once a list of places
-const placeAxes = (places) =>
-  (places.axes ??= [0, 1].map((d) => {
-    const index = new Map(),
-      at = new Int32Array(places.length / 2);
-    for (let p = 0; p < at.length; p++) {
-      const v = places[2 * p + d];
-      if (!index.has(v)) index.set(v, index.size);
-      at[p] = index.get(v);
-    }
-    return { values: [...index.keys()], at };
-  }));
 // A flat solid's net: its faces (a polyhedron's planes, its cellFaces numbering them: a dodecahedron's pentagon its 5 triangles; a
 // hull solid's own, see solidFaces; of the mesh its cells cut, or its triangles', see uncut, base) laid in one plane, each turning about the edge it shares with its parent in a spanning tree
 // of the faces (breadth first from face 0): that edge's point and axis and the turn, the angle between the two faces' normals

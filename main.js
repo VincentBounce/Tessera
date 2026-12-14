@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1381';
+const VERSION = '0.5.1382';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -41932,12 +41932,18 @@ $('brushTurns').append(
   tile({ id: 'brushTurn', row: true, text: '↻ 0°', title: 'A notch more (a right-click on the grid)' }),
   tile({ id: 'brushFlip', row: true, toggle: true, text: '⇋ Mirror', title: 'Mirrored' }),
 );
+const BRUSH_REACHES = 8; // (Size's dots: as many as the menu's track holds on one row)
 // Size: the cell brush's rings of neighbours, 1, 3, 5 or 7 cells across (a dot each, as Isolate's colours; see brushPatch)
 pillRow(
   $('brushSize'),
   'Size',
   'Cells across, the cell pointed at and its rings of neighbours',
-  Array.from({ length: 4 }, (_, k) => [String(2 * k + 1), '', null, colourDot('currentColor', 1.5 + 3 * k)]),
+  Array.from({ length: BRUSH_REACHES }, (_, k) => [
+    String(2 * k + 1),
+    '',
+    null,
+    colourDot('currentColor', 1.5 + (9 * k) / (BRUSH_REACHES - 1)),
+  ]),
   0,
   0,
   (k) => {

@@ -434,15 +434,16 @@ input[type='range'] {
   border-radius: 999px;
   background: var(--track-background);
 } /* its choices, pills in a pill, its rows' tracks as wide (to the right, after their titles): the one picked raised */
-.pill-group:has(> :nth-child(5)) {
+.pill-group:has(> :nth-child(5)):has(> button:not(:has(> svg))) {
   flex-wrap: wrap;
   border-radius: 14px;
   & > button {
     flex-basis: 20%;
   }
 } /* more than 4 choices: 4 a row (Grid's 8: its lines', then Tiles' palettes), the track round its rows (a fifth each at
-   least, with the gaps: a 5th never fits, a wider word, Celadon, keeps its row) */
-.pill-group:has(> :nth-child(5)):not(:has(> :nth-child(7))) > button {
+   least, with the gaps: a 5th never fits, a wider word, Celadon, keeps its row); only where a pill has words: pictures alone
+   (Size's dots) keep one row, as many as the track holds */
+.pill-group:has(> :nth-child(5)):has(> button:not(:has(> svg))):not(:has(> :nth-child(7))) > button {
   flex-basis: 30%;
 } /* 5 or 6 choices: 3 a row (View's 6: 3 and 3, never 4 and 2 stretched) */
 .pill-group button {

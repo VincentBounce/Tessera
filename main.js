@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1399';
+const VERSION = '0.5.1400';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17655,7 +17655,7 @@ function boyMesh(base, f) {
  * Game of Life run goes on unchanged: only the drawing and the 3D positions move. */
 const MORPH_WHERE =
   'This surface has no other form (the pits, the bumps and the sponge: their holes leave none between).'; // (Morph's greyed words)
-const UNFOLDABLE = ['cube', 'tetra', 'octa', 'icosa', 'tetraKite', 'octaKite', 'icosaKite']; // (the flat solids whose faces hold their tiles, see netOf)
+const UNFOLDABLE = ['cube', 'tetra', 'octa', 'icosa', 'dodeca', 'tetraKite', 'octaKite', 'icosaKite', 'dodecaKite']; // (the flat solids whose faces hold their tiles, see netOf)
 const MORPHABLE = [
   ...Object.keys(TETRAKIS_SOLIDS).map((k) => `${k}Tetrakis`),
   ...BASE_SURFACES.filter((B) => B.fold !== 'mobius').map((B) => B.name), // (the base grids' tori and bottles)
@@ -17720,28 +17720,34 @@ function sheetPointsAt(g, places, m) {
   for (let i = 0; i < places.length / 2; i++) P.set(sheetPoint(g, places[2 * i], places[2 * i + 1], m), 3 * i); // (in its own form, see sheetPoint)
   return P;
 }
-// A flat solid's net: its faces (g.faces' corners, each tile in the one g.cellFaces gives it) laid in one plane, each turning
-// about the edge it shares with its parent in a spanning tree of the faces (breadth first from face 0): that edge's point and
-// axis and the turn, the angle between the two faces' normals, signed to bring the child's onto the parent's; made once a
-// mesh; none where a mesh's faces are not those its tiles lie in (a solid cut in triangles, a concave one)
+// A flat solid's net: its faces (the planes its triangles lie in, g.cellFaces numbering them: a dodecahedron's pentagon its 5
+// triangles) laid in one plane, each turning about the edge it shares with its parent in a spanning tree of the faces (breadth
+// first from face 0): that edge's point and axis and the turn, the angle between the two faces' normals, signed to bring the
+// child's onto the parent's; made once a mesh; none where a mesh's tiles are not in its faces (a hexagon over an edge), nor for a
+// concave solid
 function netOf(g) {
   if (g.net !== undefined) return g.net;
   const F = g.faces,
+    face = (i) => g.cellFaces[i * g.perFace], // (triangle i's face)
     key = (p) => p.map((x) => Math.round(x * 1e6)).join(),
     shared = new Map(),
-    next = F?.map(() => []),
-    seen = new Set([0]),
+    normal = [],
+    next = [],
     order = [0],
-    hinges = F?.map(() => null);
-  if (!F || !g.cellFaces || F.length !== new Set(g.cellFaces).size) return (g.net = null);
-  F.forEach(({ corners }, f) =>
-    corners.forEach((a, i) => {
-      const b = corners[(i + 1) % corners.length],
+    seen = new Set(order),
+    count = g.cellFaces && new Set(g.cellFaces).size,
+    hinges = Array(count).fill(null);
+  if (!F || !g.perFace || g.concave) return (g.net = null);
+  for (let f = 0; f < count; f++) next.push([]);
+  F.forEach(({ corners, normal: n }, i) => {
+    normal[face(i)] = n;
+    corners.forEach((a, j) => {
+      const b = corners[(j + 1) % corners.length],
         edge = [key(a), key(b)].sort().join('|');
-      shared.set(edge, [...(shared.get(edge) ?? []), [f, a, b]]);
-    }),
-  );
-  for (const [[f, a, b], [h]] of [...shared.values()].filter((faces) => faces.length === 2)) {
+      shared.set(edge, [...(shared.get(edge) ?? []), [face(i), a, b]]);
+    });
+  });
+  for (const [[f, a, b], [h]] of [...shared.values()].filter(([x, y]) => y && x[0] !== y[0])) {
     next[f].push([h, a, b]);
     next[h].push([f, a, b]);
   }
@@ -17751,11 +17757,11 @@ function netOf(g) {
       seen.add(h);
       order.push(h);
       const k = unit(sub(b, a)),
-        turn = Math.acos(Math.max(-1, Math.min(1, dot3(F[f].normal, F[h].normal)))),
-        near = (angle) => dot3(turnAbout(k, angle, F[h].normal), F[f].normal);
+        turn = Math.acos(Math.max(-1, Math.min(1, dot3(normal[f], normal[h])))),
+        near = (angle) => dot3(turnAbout(k, angle, normal[h]), normal[f]);
       hinges[h] = { parent: f, a, k, turn: near(turn) > near(-turn) ? turn : -turn };
     }
-  return (g.net = seen.size === F.length ? { hinges } : null);
+  return (g.net = seen.size === count ? { hinges } : null);
 }
 // each face's move at unfolding u (0 folded, 1 a net): its basis' columns then its origin's place (12 numbers), found by its
 // hinges in turn, from its own up to the root's
@@ -18024,7 +18030,7 @@ function updateMorphButton() {
   greyInput($('unfoldM'), $('unfoldRow'), ({ w: v }) =>
     ROLLED_UP.includes(NAV[v][2]) || UNFOLDABLE.includes(surfaceOf(VARIANTS[v]))
       ? ''
-      : 'Only on Tetra, Cube, Octa and Ico (their tiles each in a face), and the sheets rolled up.',
+      : 'Only on Tetra, Cube, Octa, Dode and Ico (their tiles each in a face), and the sheets rolled up.',
   ); // (a face holds each of their tiles, see netOf)
   const [kind, space] = NAV[walk.variant],
     ways = { Inflated: [], 'Half inflated': [], Flat: [] };

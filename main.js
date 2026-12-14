@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1396';
+const VERSION = '0.5.1397';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6210,10 +6210,8 @@ const SHAPE_DEFAULTS = {
   kitesDartsSphere: { inflated: 1 },
   rhombicTriacontaPinwheel: { inflated: 1 }, // (Dode sph's Penrose and Kites & darts, RhTria's Pinwheel: their own, by their surface, before their shape's)
   Rosettes: { inflated: 1 },
-  Torus: { inflated: 1, perspective: true },
-  'Möbius strip': { inflated: 1, perspective: true },
-  'Klein bottle': { inflated: 1 },
-  "Boy's surface": { inflated: 1 },
+  Torus: { perspective: true },
+  'Möbius strip': { perspective: true },
   'Rhombic dodecahedron': { inflated: 0.5 },
   'Rhombic triacontahedron': { inflated: 0.5 },
 };
@@ -10190,8 +10188,7 @@ const SPACES = {
     '3D': ['Lattice', 'cubeFilled', 'A 3D lattice, the walk going in space'],
   },
   SHEETS = ['Torus', 'Möbius strip', 'Klein bottle', "Boy's surface", 'Globe', 'Rosettes']; // (the round surfaces' shapes, their group in 3D solids, in their order: the sheets, then the balls)
-const ROLLED_UP = SHEETS.slice(0, 4); // (the sheets rolled up: their Unfold unrolls them, by their Shape's opposite)
-const rolledUp = () => ROLLED_UP.includes(NAV[walk.variant]?.[2]);
+const ROLLED_UP = SHEETS.slice(0, 4); // (the sheets rolled up: their Unfold unrolls them, see shapeAt's roll)
 // a tiling's icon: its polygons round a cell's middle, fitted in the 24 × 24 box
 function tilingIcon(kind) {
   const m = TILINGS[kind].polys.length,
@@ -17781,19 +17778,20 @@ function netMoves({ hinges }, u) {
   });
 }
 function shapeAt(g, m, unfold = 0) {
-  const k = g.sides,
+  const roll = g.torus || g.projective ? 1 - unfold : m, // (a sheet's form: rolled up as its Unfold is not, its own, never the inflation m)
+    k = g.sides,
     n = g.n;
   const corners = new Float64Array(3 * k * n),
     cen = new Float64Array(3 * n),
     nrm = new Float64Array(3 * n);
   if (g.torus) {
-    // per tile, from the sheet coordinates of its corners (at m < 1 the seams open, so corners across them are not shared):
+    // per tile, from the sheet coordinates of its corners (at roll < 1 the seams open, so corners across them are not shared):
     // each sheet point once (most a corner of 4 tiles), then its tiles'; a Klein bottle's rolled into a tube, then its circles
     // carried to the bottle (see kleinPoint), or rolled up as a strip (see KLEIN_SHAPES)
     const { places, at } = tileCornerPlaces(g),
       np = places.length / 2,
       P = new Float64Array(3 * np);
-    if (g.klein && !kleinRolls(g.shape) && m > 1 / 3 && m < 1) {
+    if (g.klein && !kleinRolls(g.shape) && roll > 1 / 3 && roll < 1) {
       // (a bottle's circles carried from its tube: a column's once, its centres, radii and turn the same all round it (see
       // kleinCircle), each point only its way out of its tube's centre: 7.9 s a first step on 370k points till v0.5.725)
       const columns = new Map(),
@@ -17804,8 +17802,8 @@ function shapeAt(g, m, unfold = 0) {
             C = circleOf(x);
           return [C, unit(sub(kleinStraightTube(x, y, g.nu, g.nv, tubeOf(g), 1), C.from.c))];
         }));
-      for (let p = 0; p < np; p++) P.set(kleinOnCircle(...circles[p], m), 3 * p);
-    } else P.set(sheetPointsAt(g, places, m));
+      for (let p = 0; p < np; p++) P.set(kleinOnCircle(...circles[p], roll), 3 * p);
+    } else P.set(sheetPointsAt(g, places, roll));
     for (let q = 0; q < k * n; q++) {
       const c = 3 * at[q];
       corners[3 * q] = P[c];
@@ -17817,14 +17815,14 @@ function shapeAt(g, m, unfold = 0) {
       R0 = g.extent,
       moved = new Float64Array(3 * nv);
     if (g.flatVerts)
-      for (let i = 0; i < 3 * nv; i++) moved[i] = g.flatVerts[i] + m * (g.verts[i] - g.flatVerts[i]); // (a form flat of its own: straight to the round one)
+      for (let i = 0; i < 3 * nv; i++) moved[i] = g.flatVerts[i] + roll * (g.verts[i] - g.flatVerts[i]); // (a form flat of its own: straight to the round one)
     else
       for (let v = 0; v < nv; v++) {
         // slide towards the sphere through the corners
         const x = g.verts[3 * v],
           y = g.verts[3 * v + 1],
           z = g.verts[3 * v + 2],
-          s = 1 + m * (R0 / Math.hypot(x, y, z) - 1);
+          s = 1 + roll * (R0 / Math.hypot(x, y, z) - 1);
         moved[3 * v] = x * s;
         moved[3 * v + 1] = y * s;
         moved[3 * v + 2] = z * s;
@@ -17855,7 +17853,7 @@ function shapeAt(g, m, unfold = 0) {
   const sign = shapeSign(g),
     bent = new Map(),
     C = corners;
-  const folds = !g.torus && !g.faces && m < 1; // only the hexagon sphere, when not round, has folded tiles
+  const folds = !g.torus && !g.faces && roll < 1; // only the hexagon sphere, when not round, has folded tiles
   for (let t = 0; t < n; t++) {
     const o = 3 * k * t;
     let cx = 0,
@@ -17950,10 +17948,10 @@ function initShape(kind) {
     m = keep ? previousShape.target : defaultOf('shape', variant),
     unfold = keep ? previousShape.unfold : defaultOf('unfold', variant),
     shape = shapeAt(g, m, unfold);
-  // its flat and round forms' extents (and a net's, 2), once a mesh (the form shown one of them, mostly)
+  // its flat and round forms' extents (and the opened one's, 2), once a mesh (the form shown one of them, mostly)
   const extents = (g.formExtents ??= {});
   for (const f of [0, 1]) extents[f] ??= f === m && !unfold ? shape.extent : shapeAt(g, f).extent;
-  extents[2] ??= netOf(g) ? shapeAt(g, 0, 1).extent : 0;
+  extents[2] ??= shapeAt(g, 0, 1).extent;
   walk.shape = { ...shape, target: m, unfold, maxExtent: Math.max(...Object.values(extents)), variant };
 }
 
@@ -18010,8 +18008,8 @@ function updateMorphButton() {
   const sh = walk.shape;
   $('shapeBlock').hidden = !sh || !shows('shape', tabVariant());
   if (!sh) return;
-  if (document.activeElement !== $('shapeM')) $('shapeM').value = rolledUp() ? 0 : sh.target; // (a sheet rolled up: its Inflate greyed, left at Flat: it moves with its Unfold alone)
-  if (document.activeElement !== $('unfoldM')) $('unfoldM').value = rolledUp() ? 1 - sh.target : sh.unfold;
+  if (document.activeElement !== $('shapeM')) $('shapeM').value = sh.target;
+  if (document.activeElement !== $('unfoldM')) $('unfoldM').value = sh.unfold;
   showShapeAt();
   showSliderAt($('unfoldM'));
   // greyed on the pits and the sponge (their holes: no form between); its default, told in its tooltip, each shape's of
@@ -18032,7 +18030,6 @@ function updateMorphButton() {
   const [kind, space] = NAV[walk.variant],
     ways = { Inflated: [], 'Half inflated': [], Flat: [] };
   for (const s of navValues(2, [kind, space])) {
-    if (ROLLED_UP.includes(s)) continue; // (their Unfold's, not the Shape's)
     const w = Object.keys(NAV).find((v) => NAV[v][0] === kind && NAV[v][1] === space && NAV[v][2] === s);
     if (!['pits', 'bumps', 'menger'].includes(VARIANTS[w].surface.replace(/Tetrakis$/, '')))
       ways[
@@ -18063,22 +18060,16 @@ $('shapeM').addEventListener('input', () => {
   Object.assign(sh, shapeAt(walk.surface, m, sh.unfold), { target: m });
   applyShape();
 });
-// Folded ── Net: a flat solid opened by its hinges (see netMoves), the Shape back to Flat as it opens (its own animation); a
-// sheet rolled up: its Shape's opposite, driven through it (Folded: rolled, m 1)
-for (const type of ['input', 'change'])
-  $('unfoldM').addEventListener(type, () => {
-    const sh = walk.shape;
-    if (!sh) return;
-    if (rolledUp()) {
-      $('shapeM').value = 1 - $('unfoldM').value;
-      return $('shapeM').dispatchEvent(new Event(type));
-    }
-    if (type === 'change') return;
-    sh.unfold = Number($('unfoldM').value);
-    sh.target = 0;
-    Object.assign(sh, shapeAt(walk.surface, sh.m, sh.unfold));
-    applyShape();
-  });
+// Folded ── Net: a flat solid opened by its hinges (see netMoves), a sheet rolled up unrolled; the Shape back to Flat as it opens
+// (its own animation)
+$('unfoldM').addEventListener('input', () => {
+  const sh = walk.shape;
+  if (!sh) return;
+  sh.unfold = Number($('unfoldM').value);
+  sh.target = 0;
+  Object.assign(sh, shapeAt(walk.surface, sh.m, sh.unfold));
+  applyShape();
+});
 $('shapeM').addEventListener('change', () => {
   const m = Number($('shapeM').value);
   if (m !== 0 && m !== 1) return;
@@ -39164,7 +39155,7 @@ function gpuSurface(paint, path) {
   const drawAll = (rp, pass) => {
     const both = pass || bothSides(g),
       cut = cutOn() ? 1 : 0,
-      open = !both && g.torus && !g.mobius && sh.m < 1;
+      open = !both && g.torus && !g.mobius && sh.unfold > 0;
     const front = facesHidden(g),
       cull = both ? 'none' : front;
     const tiles = (plain, c) => {

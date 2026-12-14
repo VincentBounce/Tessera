@@ -434,7 +434,7 @@ input[type='range'] {
   border-radius: 999px;
   background: var(--track-background);
 } /* its choices, pills in a pill, its rows' tracks as wide (to the right, after their titles): the one picked raised */
-.pill-group:has(> :nth-child(5)) {
+.pill-group:has(> :nth-child(7)) {
   flex-wrap: wrap;
   border-radius: 14px;
   & > button {

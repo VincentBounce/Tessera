@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1405';
+const VERSION = '0.5.1406';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17015,6 +17015,8 @@ function twistedSphereMesh(f) {
   const faceOfTriangles = (ts) => trianglesFace(POLYHEDRA.icosa, f * f, ts);
   return (meshCache[key] = Object.assign(mesh, {
     tiling: SURFACES.twistedsphere.tiling,
+    base: ico, // (its triangles' solid: its faces, see netOf)
+    folded: typedOf(Uint8Array, [...cells, ...round.map((_, t) => [t])], (triangles) => foldedOver(triangles, f)),
     cellFaces: Int32Array.from([...cells.map(faceOfTriangles), ...round.map((_, t) => faceOfTriangles([t]))]),
     cornerCells: cells.flatMap((ts, t) => (ts.length === 5 ? [t] : [])), // (its 12 pentagons, the icosahedron's corners: see solidCorners)
   }));
@@ -17523,6 +17525,9 @@ function kitesDartsSphereMesh(cells) {
     },
   ));
 }
+// whether a cell made of a polyhedron's triangles (f² cells a triangle, in turn: see flatPolyhedron) lies on more than one of them: folded
+// over an edge, on no one face
+const foldedOver = (triangles, f) => new Set(triangles.map((t) => Math.floor(t / (f * f)))).size > 1;
 function hexSolidMesh(solid, f) {
   const key = `${solid}hex${f}`;
   if (meshCache[key]) return meshCache[key];
@@ -17551,7 +17556,7 @@ function hexSolidMesh(solid, f) {
   // each cell's face (see trianglesFace), whether it is folded over an edge (its triangles on two faces), its solid's faces'
   // middles
   mesh.cellFaces = typedOf(Int32Array, cells, (tris) => trianglesFace(POLYHEDRA[solid], f * f, tris));
-  mesh.folded = typedOf(Uint8Array, cells, (tris) => new Set(tris.map((t) => Math.floor(t / (f * f)))).size > 1);
+  mesh.folded = typedOf(Uint8Array, cells, (tris) => foldedOver(tris, f));
   mesh.faceMids = POLYHEDRA[solid].faceMids;
   // each hexagon's heading by construction (see builtHeading): its corners are its triangles, as the plane hexagon's are the
   // triangles of its centre and its neighbours q and q + 1 (see latticeCorners); in its face's grid a ▲'s corners are corners
@@ -17677,6 +17682,7 @@ const UNFOLDABLE = [
   'icosaKite',
   'dodecaKite',
   'hexsphere',
+  'twistedsphere',
   ...HULL_GRIDS,
   ...hexSolids.filter((k) => !POLYHEDRA[k].concave).map((k) => `${k}Hex`),
 ]; // (the flat solids whose faces hold their tiles, see netOf)

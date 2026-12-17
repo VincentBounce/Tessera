@@ -1,4 +1,4 @@
-# Dead code: what the app declares and nothing alive reads (a night's audit, see CLAUDE.md), each with its file:line.
+# Dead code: what the app declares and nothing alive reads (a night's audit, see AGENTS.md), each with its file:line.
 # python3 tools/deadcode.py [dir]   (dir: a copy of the app's files, the repo by default; exit 1 when it finds any)
 #
 # main.js read as the browser reads it (no comment, see uncomment.py) and cut into its top-level statements (a line at

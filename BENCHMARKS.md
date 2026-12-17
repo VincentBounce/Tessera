@@ -2,7 +2,7 @@
 
 How long each case takes to open, cold (a new page, its grid built, its walk ready: nothing computing), in the app's own
 hidden browser (`tools/browser.js`, Chrome for Testing, headless). Measured by `node tools/bench.js`, which reads the cases
-below, opens each in turn and adds a dated row to Runs. Run every two days among the away jobs (see CLAUDE.md, Away
+below, opens each in turn and adds a dated row to Runs. Run every two days among the away jobs (see AGENTS.md, Away
 audits): a case 20 % slower than its last row is a regression to find (`node tools/browser.js profile` on its link).
 
 **Never at the small sizes' cost.** The large cases find what is slow; a fix for them must never slow the sizes used every

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1411';
+const VERSION = '0.5.1412';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -35007,7 +35007,7 @@ async function adoptShown(x, row) {
 // Gallery; signed in, each browser's Gallery and the account's merged at once, then at each card added or deleted. A card is
 // only ever added or deleted: the deleted ones kept as tombstones (their key and when), so a deletion reaches the other
 // browsers (see writeGallery)
-const SERVER = 'https://tessera.tessera-server.workers.dev',
+const SERVER = 'https://tessera.vincentbounce.workers.dev',
   SESSION_KEY = 'tessera.session',
   ACCOUNT_KEY = 'tessera.account', // (an account known in this browser: its Sign in asks for its passkey first)
   GONE_KEY = 'tessera.gone';

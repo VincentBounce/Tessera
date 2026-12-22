@@ -1951,7 +1951,16 @@
         .sort()
         .join('|');
     let checked = 0;
-    for (const kind of ['penrose', 'ammann', 'rhombs12', 'rhombs14', 'hat', 'spectre', 'pinwheel']) {
+    for (const kind of [
+      'penrose',
+      'penrosePentagons',
+      'ammann',
+      'rhombs12',
+      'rhombs14',
+      'hat',
+      'spectre',
+      'pinwheel',
+    ]) {
       const big = APERIODIC[kind](113),
         inBig = new Set();
       for (let t = 0; t < big.n; t++) inBig.add(keyOf(big.poly(t), 56));

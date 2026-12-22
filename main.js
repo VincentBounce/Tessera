@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1412';
+const VERSION = '0.5.1413';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -7888,6 +7888,9 @@ const ICONS = (() => {
     kitesDarts: svgPath(
       'M12.0 12.0L18.2 3.5L12.0 1.5L5.8 3.5ZM12.0 12.0L5.8 3.5L2.0 8.8L2.0 15.2ZM12.0 12.0L2.0 15.2L5.8 20.5L12.0 22.5ZM12.0 12.0L12.0 22.5L18.2 20.5L22.0 15.2ZM12.0 12.0L22.0 15.2L22.0 8.8L18.2 3.5Z',
     ), // Penrose's sun: the 5 kites at its middle
+    penrosePentagons: svgPath(
+      'M12.0 6.9L8.1 9.7L9.6 14.3L14.4 14.3L15.9 9.7ZM12.0 21.7L15.9 18.9L14.4 14.3L9.6 14.3L8.1 18.9ZM18.3 17.1L22.2 14.3L20.7 9.7L15.9 9.7L14.4 14.3ZM15.9 9.7L19.8 6.9L18.3 2.3L13.5 2.3L12.0 6.9ZM8.1 9.7L12.0 6.9L10.5 2.3L5.7 2.3L4.2 6.9ZM5.7 17.1L9.6 14.3L8.1 9.7L3.3 9.7L1.8 14.3Z',
+    ), // Penrose's pentagons: the 6 at their middle
     tubingen: svgPath(
       'M12.0 12.0L15.2 2.0L8.8 2.0ZM12.0 12.0L8.8 2.0L3.5 5.8ZM12.0 12.0L3.5 5.8L1.5 12.0ZM12.0 12.0L1.5 12.0L3.5 18.2ZM12.0 12.0L3.5 18.2L8.8 22.0ZM12.0 12.0L8.8 22.0L15.2 22.0ZM12.0 12.0L15.2 22.0L20.5 18.2ZM12.0 12.0L20.5 18.2L22.5 12.0ZM12.0 12.0L22.5 12.0L20.5 5.8ZM12.0 12.0L20.5 5.8L15.2 2.0Z',
     ), // the Tübingen wheel: its 10 acute triangles
@@ -9386,6 +9389,17 @@ const GRIDS = [
     { lattice: 'kitesDarts', plane: 'kitesDarts', where: "a patch of Penrose's kites and darts (they never repeat)" },
   ],
   [
+    'lifePentagons',
+    '2D',
+    'Pentagons',
+    'penrosePentagons',
+    {
+      lattice: 'penrosePentagons',
+      plane: 'penrosePentagons',
+      where: "a patch of Penrose's pentagons, stars, boats and diamonds (they never repeat)",
+    },
+  ],
+  [
     'lifeTubingen',
     '2D',
     'Tübingen',
@@ -10264,6 +10278,7 @@ const SHAPE_ICONS = {
   Hats: 'hat',
   Penrose: 'penrose',
   'Kites & darts': 'kitesDarts',
+  Pentagons: 'penrosePentagons',
   Tübingen: 'tubingen',
   Pinwheel: 'pinwheel',
   'Pinwheel triangle': 'pinwheel',
@@ -15341,7 +15356,8 @@ for (const [w, n] of Object.entries(NAV))
     ['Kites', 1, 'Triangles'],
     ['Penrose', 1, 'Kites'],
     ['Kites & darts', 1, 'Penrose'],
-    ['Tübingen', 1, 'Kites & darts'],
+    ['Pentagons', 1, 'Kites & darts'],
+    ['Tübingen', 1, 'Pentagons'],
     ['Ammann', 1, 'Tübingen'],
     ['Rhombs 12', 1, 'Ammann'],
     ['Rhombs 14', 1, 'Rhombs 12'],
@@ -24939,6 +24955,35 @@ const PENROSE_RULES = {
     shared: null,
   },
 };
+// the pentagons, stars, boats and diamonds (P1, his first, 1974): drawn on the rhombi's triangles, the same way on every one of
+// a colour. A tile lies round one point, the same for all the triangles it covers: each gives it there its corners
+PENROSE_RULES.pentagons = {
+  ...PENROSE_RULES.rhombi,
+  side: 1.795, // (the rhombi's under them: φ³ / (2 sin 36°) of the tiles' own sides)
+  pieces: (c, A, B, C, lerp, phi) => {
+    const P = lerp(C, B, 1 / phi),
+      Q = lerp(A, C, 1 / phi);
+    if (c === 0) {
+      const S = lerp(A, B, 1 / phi ** 3);
+      return [
+        [A, Q, S],
+        [B, P],
+        [C, P, Q],
+        [lerp(A, B, 1 / phi), P, Q, S],
+      ];
+    }
+    const S = lerp(B, A, 1 / phi ** 3),
+      M = lerp(B, C, 1 / phi),
+      T = lerp(M, A, 1 / phi);
+    return [
+      [A, Q, T],
+      [B, P, S],
+      [C, Q],
+      [lerp(B, A, 1 / phi), P, S, T],
+      [M, P, Q, T],
+    ];
+  },
+};
 const PENROSE_SIDE = PENROSE_RULES.rhombi.side; // (the sphere's rhombi's)
 // the Penrose wheel's spokes' ways, (2i ± 1) times this: its 10 triangles between them, their mirrors along them
 const PENROSE_SPOKE = Math.PI / 10;
@@ -24951,7 +24996,8 @@ const penroseTiles = (() => {
     while (cuts === null && 10 * phi ** (2 * n) < 14 * W * W) n++; // (about 6 W² tiles, 2 triangles each or fewer, mean area 1)
     while (n % 4 !== 1) n++; // (n one more than a multiple of 4 at every size: the wheel's middle comes back every 4 cuts,
     // its patterns found there at 43, n 9, see CENTRED; other n, another middle, none of them laid at 21 or 85 before)
-    const R = rule.side * phi ** n; // (the wheel's: its tiles' sides rule.side)
+    const R = rule.side * phi ** n, // (the wheel's: its tiles' sides rule.side)
+      reach = W / Math.sqrt(Math.PI) + 6; // (round the disc of W² and its walls' room only)
     let tris = Array.from({ length: 10 }, (_, i) => {
       const B = [R * Math.cos((2 * i - 1) * PENROSE_SPOKE), R * Math.sin((2 * i - 1) * PENROSE_SPOKE)],
         C = [R * Math.cos((2 * i + 1) * PENROSE_SPOKE), R * Math.sin((2 * i + 1) * PENROSE_SPOKE)];
@@ -24961,9 +25007,23 @@ const penroseTiles = (() => {
       tris = trianglesNear(
         tris.flatMap(([c, A, B, C]) => rule.cut(c, A, B, C, lerp, phi)),
         [0, 0],
-        W / Math.sqrt(Math.PI) + 6,
+        reach,
         1,
-      ); // (round the disc of W² and its walls' room only)
+      );
+    if (rule.pieces) {
+      const tiles = new Map(); // (a tile's corners, each by its angle round its point: that point within reach, so are all its triangles)
+      for (const [c, A, B, C] of tris)
+        for (const [o, ...corners] of rule.pieces(c, A, B, C, lerp, phi)) {
+          if (Math.hypot(...o) > reach) continue;
+          const key = pointKey(...o);
+          if (!tiles.has(key)) tiles.set(key, new Map());
+          for (const q of corners) tiles.get(key).set(pointKey(...q), [Math.atan2(q[1] - o[1], q[0] - o[0]), q]);
+        }
+      return [...tiles.values()].map((corners) => {
+        const p = [...corners.values()].sort((a, b) => a[0] - b[0]).map(([, q]) => q);
+        return { p: p.flat(), m: meanPoint(p) };
+      });
+    }
     if (!rule.shared)
       return tris.map(([c, A, B, C]) => ({
         p: [A, B, C].flat(),
@@ -24988,6 +25048,7 @@ const penroseTiles = (() => {
 })();
 const PENROSE = discMemo((W) => discPatch(penroseTiles(W), W, [0, 0])); // (round the wheel's middle: five-fold)
 const KITES_DARTS = discMemo((W) => discPatch(penroseTiles(W, null, PENROSE_RULES.kitesDarts), W, [0, 0])); // (the same)
+const PENROSE_PENTAGONS = discMemo((W) => discPatch(penroseTiles(W, null, PENROSE_RULES.pentagons), W, [0, 0])); // (the same)
 const TUBINGEN = discMemo((W) => discPatch(penroseTiles(W, null, PENROSE_RULES.tubingen), W, [0, 0])); // (the same)
 /* The Spectre (Smith, Myers, Kaplan and Goodman-Strauss, 2023): one tile, 14 sides all 1 long, that tiles the plane
  * only without ever repeating, and never turned over (its mirror image not needed). Built by substitution, as Kaplan's
@@ -25715,6 +25776,7 @@ const APERIODIC = {
   hat: HAT,
   penrose: PENROSE,
   kitesDarts: KITES_DARTS,
+  penrosePentagons: PENROSE_PENTAGONS,
   tubingen: TUBINGEN,
   spectre: SPECTRE,
   ammann: AMMANN,
@@ -26534,6 +26596,7 @@ const PLANE_CELLS = {
   hat: 'hats',
   penrose: 'rhombi',
   kitesDarts: 'kites and darts',
+  penrosePentagons: 'pentagons, stars, boats and diamonds',
   tubingen: 'triangles',
   pinwheel: 'triangles',
   spectre: 'spectres',
@@ -26605,7 +26668,7 @@ function startLead(number, seeded) {
     side = kind && formatNumber(walk.plane.W),
     soup = `${plane.density} % alive (seed ${plane.seed})`;
   const where = kind
-    ? `a ${side} × ${side} grid of ${PLANE_CELLS[kind]}${{ tri: ' (two a rhombus)', cairo: ' (two a square)', kite: ' (six a rhombus)', hat: ' (an aperiodic tiling: one tile that never repeats)', penrose: ' (an aperiodic tiling)', kitesDarts: ' (an aperiodic tiling)', tubingen: ' (an aperiodic tiling)', pinwheel: ' (an aperiodic tiling: one right triangle, turned every way)', ammann: ' (an aperiodic tiling, eightfold)', rhombs12: ' (an aperiodic tiling, twelvefold)', rhombs14: ' (an aperiodic tiling, fourteenfold)', flower: " (Hirschhorn's flower: one pentagon, six-fold, never repeating)", flower5: ' (a rosette: one pentagon, five-fold, never repeating)', flower7: ' (a rosette: one pentagon, seven-fold, never repeating)', ...conedOf((k, n, F) => [k, ` (a ${F.how} rosette: ${F.one}, ${n}-fold, never repeating)`]), flower3: ' (a rosette: one pentagon, three-fold, never repeating)', flower4: ' (a rosette: one pentagon, four-fold, never repeating)', flower8: ' (a rosette: one pentagon, eight-fold, never repeating)', flower9: ' (a rosette: one pentagon, nine-fold, never repeating)', flower10: ' (a rosette: one pentagon, ten-fold, never repeating)', ring7: ' (a ring: one pentagon round a heptagonal hole, seven-fold, never repeating)', ring8: ' (a ring: one pentagon round an octagonal hole, eight-fold, never repeating)', ring9: ' (a ring: one pentagon round a nonagonal hole, nine-fold, never repeating)', ring10: ' (a ring: one pentagon round a decagonal hole, ten-fold, never repeating)', ring12: ' (a ring: one pentagon round a dodecagonal hole, twelve-fold, never repeating)', spectre: ' (an aperiodic tiling: one tile that never repeats, never turned over)' }[kind] ?? ''} ${planeTorus(kind) ? 'wrapping around (a torus)' : planeShape(kind, walk.plane.W) ? 'walled in a hexagon' : 'with dead edges'}`
+    ? `a ${side} × ${side} grid of ${PLANE_CELLS[kind]}${{ tri: ' (two a rhombus)', cairo: ' (two a square)', kite: ' (six a rhombus)', hat: ' (an aperiodic tiling: one tile that never repeats)', penrose: ' (an aperiodic tiling)', kitesDarts: ' (an aperiodic tiling)', penrosePentagons: ' (an aperiodic tiling)', tubingen: ' (an aperiodic tiling)', pinwheel: ' (an aperiodic tiling: one right triangle, turned every way)', ammann: ' (an aperiodic tiling, eightfold)', rhombs12: ' (an aperiodic tiling, twelvefold)', rhombs14: ' (an aperiodic tiling, fourteenfold)', flower: " (Hirschhorn's flower: one pentagon, six-fold, never repeating)", flower5: ' (a rosette: one pentagon, five-fold, never repeating)', flower7: ' (a rosette: one pentagon, seven-fold, never repeating)', ...conedOf((k, n, F) => [k, ` (a ${F.how} rosette: ${F.one}, ${n}-fold, never repeating)`]), flower3: ' (a rosette: one pentagon, three-fold, never repeating)', flower4: ' (a rosette: one pentagon, four-fold, never repeating)', flower8: ' (a rosette: one pentagon, eight-fold, never repeating)', flower9: ' (a rosette: one pentagon, nine-fold, never repeating)', flower10: ' (a rosette: one pentagon, ten-fold, never repeating)', ring7: ' (a ring: one pentagon round a heptagonal hole, seven-fold, never repeating)', ring8: ' (a ring: one pentagon round an octagonal hole, eight-fold, never repeating)', ring9: ' (a ring: one pentagon round a nonagonal hole, nine-fold, never repeating)', ring10: ' (a ring: one pentagon round a decagonal hole, ten-fold, never repeating)', ring12: ' (a ring: one pentagon round a dodecagonal hole, twelve-fold, never repeating)', spectre: ' (an aperiodic tiling: one tile that never repeats, never turned over)' }[kind] ?? ''} ${planeTorus(kind) ? 'wrapping around (a torus)' : planeShape(kind, walk.plane.W) ? 'walled in a hexagon' : 'with dead edges'}`
     : VARIANTS[walk.variant].where; // (the run shown's: the tab may already show the next)
   const found = { hunt: 'A start found by the hunt', saved: 'A saved start', battle: 'A battle found by the hunt' }[
     lifeStart
@@ -28067,6 +28130,7 @@ const PLANE_MARKS = {
   hat: '🎩',
   penrose: '✧',
   kitesDarts: '⬗',
+  penrosePentagons: '⛤',
   tubingen: '◭',
   pinwheel: '◺',
   spectre: '✺',
@@ -28283,7 +28347,10 @@ const TEAM_NAMES = {
 // normal's half, π over its turns, see DEBRUIJN), Penrose's wheel's spokes' (see PENROSE_SPOKE); its slices start there
 // (see planeSlices), its mirrors lay it on itself (see wallFits); none else (the rosettes turn as a spiral, the hats and
 // spectres are chiral). Before v0.5.453 Penrose's was taken as π / 5, between two mirrors: its Duel 918 and 927 cells
-const DISC_FAMILIES = { deBruijn: ['ammann', 'rhombs12', 'rhombs14'], penrose: ['penrose', 'kitesDarts'] };
+const DISC_FAMILIES = {
+  deBruijn: ['ammann', 'rhombs12', 'rhombs14'],
+  penrose: ['penrose', 'kitesDarts', 'penrosePentagons'],
+};
 const discMirrorWay = (kind) =>
   DISC_FAMILIES.deBruijn.includes(kind)
     ? Math.PI / figureTurns(kind)
@@ -28302,9 +28369,18 @@ const wallTurns = (kind) => {
 };
 const figureTurns = (kind) =>
   ROSETTES[kind]?.[0] ??
-  { ammann: 8, rhombs12: 12, rhombs14: 14, penrose: 5, kitesDarts: 5, tubingen: 1, hat: 1, spectre: 1, pinwheel: 1 }[
-    kind
-  ] ??
+  {
+    ammann: 8,
+    rhombs12: 12,
+    rhombs14: 14,
+    penrose: 5,
+    kitesDarts: 5,
+    penrosePentagons: 5,
+    tubingen: 1,
+    hat: 1,
+    spectre: 1,
+    pinwheel: 1,
+  }[kind] ??
   gridTurns(baseOf(kind));
 // The figure picked, its colours judged on: the tab's variant and its surface's frame at the size picked (see surfaceFrame;
 // the plane's, its grid as built and its edges, walk.plane's flags), known by construction, never the walk shown's (another

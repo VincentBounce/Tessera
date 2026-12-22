@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1415';
+const VERSION = '0.5.1416';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6211,7 +6211,8 @@ const SHAPE_DEFAULTS = {
   Dodecahedron: { inflated: 0.5 },
   penroseSphere: { inflated: 1 },
   kitesDartsSphere: { inflated: 1 },
-  rhombicTriacontaPinwheel: { inflated: 1 }, // (Dode sph's Penrose and Kites & darts, RhTria's Pinwheel: their own, by their surface, before their shape's)
+  pentagonsSphere: { inflated: 1 },
+  rhombicTriacontaPinwheel: { inflated: 1 }, // (Dode sph's Penrose, Kites & darts and Pentagons, RhTria's Pinwheel: their own, by their surface, before their shape's)
   Rosettes: { inflated: 1 },
   Torus: { perspective: true },
   'Möbius strip': { perspective: true },
@@ -9859,6 +9860,17 @@ const GRIDS = [
         "Penrose's kites and darts on a sphere, made from his rhombi's (see Penrose): a cell of its own round each of the dodecahedron's corners",
     },
   ],
+  [
+    'DodecahedronPentagons',
+    'Surfaces',
+    'Dodecahedron',
+    'penrosePentagons',
+    {
+      surface: 'pentagonsSphere',
+      where:
+        "Penrose's pentagons, stars, boats and diamonds on a sphere: a dodecahedron's own 12 pentagons, cut again and again by his rule",
+    },
+  ],
   ['TorusKites', 'Surfaces', 'Torus', 'torus', { surface: 'torusKite', where: 'a torus of kites' }],
   [
     'MobiusStripKites',
@@ -10555,6 +10567,12 @@ const FAMILIES = [
           'kitesDarts',
           'Kites & darts',
           "Penrose's kites and darts on a dodecahedron, made from his rhombi",
+        ],
+        [
+          'pentagonsSphere',
+          'penrosePentagons',
+          'Pentagons',
+          "Penrose's pentagons, stars, boats and diamonds on a dodecahedron, its faces cut by his rule",
         ],
       ],
     ],
@@ -17101,7 +17119,7 @@ function penroseFace(P1, corners = penroseCorners(Math.hypot(...P1) + 2), band =
 function penroseSphereGraph(P1, face = penroseFace(P1)) {
   const { rho, framed, depth: depthIn } = face,
     ico = POLYHEDRA.icosa,
-    mids = ico.faces.map((f) => unit(f.reduce((m, v) => m.map((x, d) => x + ico.P[v][d]), [0, 0, 0])));
+    mids = middles('icosa');
   // its faces: round each of the icosahedron's corners, its 5 faces' middles, in turn round it; scaled to the pentagon's radius
   const faces = ico.P.map((c, i) => {
     const n = unit(c),
@@ -17526,6 +17544,72 @@ function kitesDartsSphereMesh(cells) {
     },
   ));
 }
+/* Penrose's pentagons on a sphere: a dodecahedron's 12 pentagons cut by his rule (a pentagon in 6, a diamond over each side;
+ * a side φ² times longer each cut), its sizes the cells after 2, 3, 4 and 5 cuts. The disc holds such a pentagon round its
+ * middle at every cut, and another across each of its sides: the two triangles along that side, one in each, are laid whole
+ * on each of the 30 edges, folded over it. Not face by face: the tiles over an edge, turned half round, are not themselves
+ * (a star at one end, a boat at the other), so each edge has a first face. These chosen the same after a third of a turn round
+ * a corner and after the centre's inversion: its symmetries, 6 (no half turn can be one) */
+const PENTAGONS_SPHERES = [642, 4332, 29622, 202962];
+const pentagonsSphereEdge = (cells) => PHI ** (2 * PENTAGONS_SPHERES.indexOf(cells) + 4);
+function pentagonsSphereMesh(cells) {
+  const key = `pentagonsSphere${cells}`;
+  if (meshCache[key]) return meshCache[key];
+  // the disc's two triangles, seen from their side's middle: x across it, y along it, 1 the middles' distance to it
+  const { side } = PENROSE_RULES.pentagons,
+    apothem =
+      (side * 2 * Math.sin(0.4 * Math.PI) * pentagonsSphereEdge(cells)) / PHI ** 3 / (2 * Math.tan(Math.PI / 5)),
+    way = PENTAGONS_SPHERES.indexOf(cells) % 2 ? -PENROSE_SPOKE : PENROSE_SPOKE, // (a cut turns the middle's pentagon half round)
+    [c, s] = [Math.cos(way) / apothem, Math.sin(way) / apothem],
+    pair = penroseTiles(2 * apothem * Math.sqrt(Math.PI), null, PENROSE_RULES.pentagons)
+      .map(({ p }) =>
+        Array.from({ length: p.length / 2 }, (_, i) => [
+          p[2 * i] * c + p[2 * i + 1] * s - 1,
+          p[2 * i + 1] * c - p[2 * i] * s,
+        ]),
+      )
+      .filter((p) => {
+        const [x, y] = meanPoint(p);
+        return Math.abs(y) < (1 - Math.abs(x)) * Math.tan(Math.PI / 5) + 1e-6;
+      });
+  // each edge's two faces f and g, f the first, by their middles' ways (the icosahedron's corners); a tile on the triangles'
+  // rim, that several edges lay, kept once
+  const centres = POLYHEDRA.icosa.P.map(unit),
+    solid = { corners: middles('icosa'), centres },
+    axis = solid.corners[0],
+    first = (f, g) => dot3(axis, cross(f, g)) + Math.abs(dot3(axis, f)) - Math.abs(dot3(axis, g)) > 0,
+    { verts, add } = vertexStore(),
+    laid = vertexStore(),
+    tiles = [],
+    cellFaces = [];
+  centres.forEach((f, i) =>
+    centres.forEach((g, j) => {
+      const ends = solid.corners.filter((q) => dot3(q, f) > 0.7 && dot3(q, g) > 0.7);
+      if (i === j || ends.length < 2 || !first(f, g)) return;
+      const m = meanPoint(ends, 3),
+        [inF, inG] = [f, g].map((n) => n.map((x, d) => x * dot3(m, n) - m[d])), // (to the two faces' middles)
+        along = cross(inF, f);
+      for (const p of pair) {
+        const corners = p.map(([x, y]) => m.map((v, d) => v + y * along[d] + Math.abs(x) * (x < 0 ? inF : inG)[d]));
+        if (laid.add(...meanPoint(corners, 3)) < tiles.length) continue;
+        tiles.push(corners.map((q) => add(...q)));
+        cellFaces.push(meanPoint(p)[0] < 0 ? i : j);
+      }
+    }),
+  );
+  const most = 10,
+    mesh = finishMesh(
+      Array.from({ length: verts.length / 3 }, (_, v) => unit(verts.slice(3 * v, 3 * v + 3))).flat(),
+      tiles.map((t) => [...t, ...Array(most - t.length).fill(t.at(-1))]),
+      most,
+      cells,
+    );
+  mesh.flatVerts = Float64Array.from(verts);
+  mesh.cellFaces = Int32Array.from(cellFaces); // (in FACE_MIDDLES' order)
+  mesh.solid = solid;
+  mesh.rotations = solidRotations(solid.corners).filter((M) => fitsMesh(mesh, M));
+  return (meshCache[key] = mesh);
+}
 // whether a cell made of a polyhedron's triangles (f² cells a triangle, in turn: see flatPolyhedron) lies on more than one of them: folded
 // over an edge, on no one face
 const foldedOver = (triangles, f) => new Set(triangles.map((t) => Math.floor(t / (f * f)))).size > 1;
@@ -17716,6 +17800,7 @@ const MORPHABLE = [
   ...Object.keys(TWISTED_SPHERES),
   'penroseSphere',
   'kitesDartsSphere',
+  'pentagonsSphere',
   ...MOBIUS_KINDS,
   ...foldedIn('torus'),
   ...Object.keys(BOY_BASES),
@@ -18239,6 +18324,15 @@ const SURFACES = {
     tiling: 'kitesDarts',
     chiral: true,
   }, // (its sizes its cells, see KITES_DARTS_SPHERES; its rules the kites and darts')
+  pentagonsSphere: {
+    mesh: pentagonsSphereMesh,
+    radius: (n) => Math.sqrt(n / (4 * Math.PI)),
+    ownSizes: () => PENTAGONS_SPHERES,
+    tiles: (n) => n,
+    edge: (n) => Math.round(10 * pentagonsSphereEdge(n)) / 10, // (its dodecahedron's, in its tiles' sides)
+    unit: 'cells',
+    tiling: 'penrosePentagons',
+  }, // (its sizes its cells, see PENTAGONS_SPHERES; its rules the pentagons')
   penroseSphere: {
     mesh: penroseSphereMesh,
     radius: (n) => Math.sqrt(n / (4 * Math.PI)), // (its rhombi about a square unit each, as the rosette spheres' cells)
@@ -19282,6 +19376,7 @@ const SOLIDS = [
   'dodecaKite',
   'penroseSphere', // (its dodecahedron declared, see penroseSphereMesh)
   'kitesDartsSphere',
+  'pentagonsSphere',
   ...HULL_GRIDS,
   ...PINWHEEL_SOLIDS.map((k) => `${k}Pinwheel`),
 ];
@@ -19571,7 +19666,7 @@ function startList(g) {
     at = (v) => [V[3 * v], V[3 * v + 1], V[3 * v + 2]];
   const mid = (a, b) => unit([0, 1, 2].map((d) => V[3 * a + d] + V[3 * b + d]));
   const C = solidCorners(g),
-    rots = solidRotations(C);
+    rots = surfaceRotations(g);
   // a turned corner is found again as the corner within 1e-6 of it (it is off by rounding errors
   // only), among those of its cell of a coarse grid and of the 26 cells around (one is enough
   // unless it lies on a cell's side)
@@ -21270,7 +21365,7 @@ function surfaceSymmetries(g) {
 }
 function surfaceRotations(g) {
   if (g.rotations) return g.rotations;
-  if (!g.torus) return (g.rotations = solidRotations(solidCorners(g))); // (its mesh made by them: all of them at every size, checked)
+  if (!g.torus) return (g.rotations = solidRotations(solidCorners(g))); // (its mesh made by them: all of them at every size, checked; else its own, see pentagonsSphereMesh)
   const V = g.verts,
     n = V.length / 3,
     fits = (M) => fitsMesh(g, M);
@@ -24939,7 +25034,7 @@ const PENROSE_RULES = {
 // a colour. A tile lies round one point, the same for all the triangles it covers: each gives it there its corners
 PENROSE_RULES.pentagons = {
   ...PENROSE_RULES.rhombi,
-  side: 1.795, // (the rhombi's under them: φ³ / (2 sin 36°) of the tiles' own sides)
+  side: 1.795, // (the rhombi's under them: φ³ / (2 sin 72°) of the tiles' own sides)
   pieces: (c, A, B, C, lerp, phi) => {
     const P = lerp(C, B, 1 / phi),
       Q = lerp(A, C, 1 / phi);
@@ -31670,6 +31765,7 @@ const FACE_BASE = {
   ...TWISTED_SPHERES,
   penroseSphere: 'dodeca', // (its rhombi laid on the dodecahedron's 12 pentagons, see penroseSphereGraph)
   kitesDartsSphere: 'dodeca',
+  pentagonsSphere: 'dodeca',
   tetraKite: 'tetra',
   octaKite: 'octa',
   icosaKite: 'icosa',
@@ -36627,7 +36723,7 @@ const gridLineAlpha = () =>
               gridLineTuning.opacity,
               (NAV[walk.variant]?.[1] === '2D discs' ||
                 NAV[walk.variant]?.[2] === 'Rosettes' ||
-                ['penroseSphere', 'kitesDartsSphere'].includes(VARIANTS[walk.variant]?.surface)) && // (the dodecahedron's Penrose and Kites & Darts too)
+                ['penroseSphere', 'kitesDartsSphere', 'pentagonsSphere'].includes(VARIANTS[walk.variant]?.surface)) && // (the dodecahedron's Penrose, Kites & darts and Pentagons too)
                 exploreRuleOf(walk.variant) === 'distance'
                 ? GROUND_LINE_ALPHA
                 : 0,

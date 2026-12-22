@@ -2,7 +2,7 @@ import { soup, seeds, behaviour, trace, settle, revive, battle } from './engine.
 import { grid, squareGrid, triGrid } from './kite.js';
 import { hatGrid } from './hat.js';
 import { tilingGrid } from '../tilings/grid.js';
-import { penroseGrid, kitesDartsGrid, tubingenGrid } from '../tilings/penrose.js';
+import { penroseGrid, kitesDartsGrid, pentagonsGrid, tubingenGrid } from '../tilings/penrose.js';
 import { spectreGrid } from '../tilings/spectre.js';
 import { ammannGrid, rhombs12Grid, rhombs14Grid } from '../tilings/ammann.js';
 import { rosetteGrid, ROSETTES } from '../tilings/rosette.js';
@@ -40,15 +40,17 @@ const G = (W) =>
                               ? penroseGrid(Number(W.slice(8)))
                               : W.startsWith('kitesDarts:')
                                 ? kitesDartsGrid(Number(W.slice(11)))
-                                : W.startsWith('tubingen:')
-                                  ? tubingenGrid(Number(W.slice(9)))
-                                  : W.startsWith('spectre:')
-                                    ? spectreGrid(Number(W.slice(8)))
-                                    : W.startsWith('ammann:')
-                                      ? ammannGrid(Number(W.slice(7)))
-                                      : ROSETTES[W.split(':')[0]]
-                                        ? rosetteGrid(W.split(':')[0], Number(W.split(':')[1]))
-                                        : tilingGrid(...W.split(':').map((v, i) => (i ? Number(v) : v)))
+                                : W.startsWith('penrosePentagons:')
+                                  ? pentagonsGrid(Number(W.slice(17)))
+                                  : W.startsWith('tubingen:')
+                                    ? tubingenGrid(Number(W.slice(9)))
+                                    : W.startsWith('spectre:')
+                                      ? spectreGrid(Number(W.slice(8)))
+                                      : W.startsWith('ammann:')
+                                        ? ammannGrid(Number(W.slice(7)))
+                                        : ROSETTES[W.split(':')[0]]
+                                          ? rosetteGrid(W.split(':')[0], Number(W.split(':')[1]))
+                                          : tilingGrid(...W.split(':').map((v, i) => (i ? Number(v) : v)))
       : W < 0
         ? squareGrid(-W)
         : grid(W)); // W < 0: squares, −W a side; 'hat48': hats; 'floret:20': a tiling's

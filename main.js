@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1416';
+const VERSION = '0.5.1417';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -4856,6 +4856,36 @@ const RULES = [
       'B39/S236',
       'Dart twinkles',
       'score 0.14: soups settling after 385 to 2,691 gens (1.38 % alive at the end), oscillators in most of their ash (2 states)',
+    ],
+    [
+      '⛤',
+      'B29/S079/C4',
+      'Pentagon Life',
+      "the highest score on Penrose's pentagons (0.11): soups settling after 252 to 4,087 gens (2.93 % alive at the end), into still lifes only (4 states)",
+    ],
+    [
+      '⛤',
+      'B259/S0679/C4',
+      'Pentagon stars',
+      'score 0.10, its soups the longest of the five: settling after 287 gens, or still running at 6,000 (2.96 % alive at the end), into still lifes only (4 states)',
+    ],
+    [
+      '⛤',
+      'B278/S089/C4',
+      'Pentagon sparks',
+      'score 0.09: soups settling after 278 to 2,103 gens (2.84 % alive at the end), into still lifes only (4 states)',
+    ],
+    [
+      '⛤',
+      'B269/S0678/C4',
+      'Pentagon embers',
+      'score 0.08: soups settling after 246 to 2,198 gens (2.84 % alive at the end), into still lifes only (4 states)',
+    ],
+    [
+      '⛤',
+      'B379/S3457',
+      'Pentagon twinkles',
+      'the only one of 2 states among the 40 best (score 0.01): soups settling after 214 to 1,030 gens (1.29 % alive at the end), oscillators in nearly all their ash',
     ],
     [
       '◭',

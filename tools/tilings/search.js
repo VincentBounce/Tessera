@@ -17,6 +17,7 @@ const m =
     name === 'rhombs14' ||
     name === 'penrose' ||
     name === 'kitesDarts' ||
+    name === 'penrosePentagons' ||
     name === 'tubingen' ||
     name === 'spectre' ||
     name === 'ammann' ||

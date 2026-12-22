@@ -1,5 +1,5 @@
 // Penrose's tilings as main.js builds them (a copy: PENROSE_RULES, penroseTiles; discPatch in ./patch.js), and their grids
-// for the searches: the rhombi, the kites and darts, the Tübingen triangles
+// for the searches: the rhombi, the kites and darts, the pentagons, the Tübingen triangles
 import { discPatch, patchGrid, pointKey } from './patch.js';
 /* A wheel of 10 Robinson triangles cut again and again (each time φ smaller; about φ² as many), each rule its cut, its
  * wheel (its triangles' hands) and how two halves make a tile (shared: the edge they share; none: each triangle a tile).
@@ -70,6 +70,35 @@ const PENROSE_RULES = {
     shared: null,
   },
 };
+// the pentagons, stars, boats and diamonds (P1, his first, 1974): drawn on the rhombi's triangles, the same way on every one of
+// a colour. A tile lies round one point, the same for all the triangles it covers: each gives it there its corners
+PENROSE_RULES.pentagons = {
+  ...PENROSE_RULES.rhombi,
+  side: 1.795, // (the rhombi's under them: φ³ / (2 sin 36°) of the tiles' own sides)
+  pieces: (c, A, B, C, lerp, phi) => {
+    const P = lerp(C, B, 1 / phi),
+      Q = lerp(A, C, 1 / phi);
+    if (c === 0) {
+      const S = lerp(A, B, 1 / phi ** 3);
+      return [
+        [A, Q, S],
+        [B, P],
+        [C, P, Q],
+        [lerp(A, B, 1 / phi), P, Q, S],
+      ];
+    }
+    const S = lerp(B, A, 1 / phi ** 3),
+      M = lerp(B, C, 1 / phi),
+      T = lerp(M, A, 1 / phi);
+    return [
+      [A, Q, T],
+      [B, P, S],
+      [C, Q],
+      [lerp(B, A, 1 / phi), P, S, T],
+      [M, P, Q, T],
+    ];
+  },
+};
 const penroseOf = (rule) => {
   const phi = (1 + Math.sqrt(5)) / 2,
     cache = {},
@@ -88,7 +117,19 @@ const penroseOf = (rule) => {
       });
       for (let k = 0; k < n; k++) tris = tris.flatMap(([c, A, B, C]) => rule.cut(c, A, B, C, lerp, phi));
       const items = [];
-      if (!rule.shared)
+      if (rule.pieces) {
+        const tiles = new Map(); // (a tile's corners, each by its angle round its point; the ones at the wheel's rim, cut, far past the disc)
+        for (const [c, A, B, C] of tris)
+          for (const [o, ...corners] of rule.pieces(c, A, B, C, lerp, phi)) {
+            const key = pointKey(o, 1e4);
+            if (!tiles.has(key)) tiles.set(key, new Map());
+            for (const q of corners) tiles.get(key).set(pointKey(q, 1e4), [Math.atan2(q[1] - o[1], q[0] - o[0]), q]);
+          }
+        for (const corners of tiles.values()) {
+          const p = [...corners.values()].sort((a, b) => a[0] - b[0]).map(([, q]) => q);
+          items.push({ p, m: [0, 1].map((d) => p.reduce((sum, q) => sum + q[d], 0) / p.length) });
+        }
+      } else if (!rule.shared)
         for (const [, A, B, C] of tris)
           items.push({ p: [A, B, C], m: [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3] });
       else {
@@ -110,8 +151,10 @@ const penroseOf = (rule) => {
 };
 const PENROSE = penroseOf(PENROSE_RULES.rhombi),
   KITES_DARTS = penroseOf(PENROSE_RULES.kitesDarts),
+  PENTAGONS = penroseOf(PENROSE_RULES.pentagons),
   TUBINGEN = penroseOf(PENROSE_RULES.tubingen);
 export const penroseGrid = (W) => patchGrid(PENROSE(W), W);
 export const kitesDartsGrid = (W) => patchGrid(KITES_DARTS(W), W);
+export const pentagonsGrid = (W) => patchGrid(PENTAGONS(W), W);
 export const tubingenGrid = (W) => patchGrid(TUBINGEN(W), W);
-export { PENROSE, KITES_DARTS, TUBINGEN };
+export { PENROSE, KITES_DARTS, PENTAGONS, TUBINGEN };

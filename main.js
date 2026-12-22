@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1413';
+const VERSION = '0.5.1414';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -9361,35 +9361,35 @@ const BOY_GRIDS = [
 const BOY_BASES = Object.fromEntries(BOY_GRIDS.map(([tiling, base]) => [`boy${tiling}`, base])); // (its surfaces' solids)
 const GRIDS = [
   [
-    'lifeKites',
+    'Kites',
     '2D',
     'Kites',
     'kites',
     { lattice: 'kite', plane: 'kite', where: 'a grid of kites (each triangle cut in 3)' },
   ],
   [
-    'lifeHats',
+    'Hats',
     '2D',
     'Hats',
     'hat',
     { lattice: 'hat', plane: 'hat', where: 'a patch of hats, the tile that never repeats' },
   ],
   [
-    'lifePenrose',
+    'Penrose',
     '2D',
     'Penrose',
     'penrose',
     { lattice: 'penrose', plane: 'penrose', where: "a patch of Penrose's rhombi (they never repeat)" },
   ],
   [
-    'lifeKitesDarts',
+    'KitesDarts',
     '2D',
     'Kites & darts',
     'kitesDarts',
     { lattice: 'kitesDarts', plane: 'kitesDarts', where: "a patch of Penrose's kites and darts (they never repeat)" },
   ],
   [
-    'lifePentagons',
+    'Pentagons',
     '2D',
     'Pentagons',
     'penrosePentagons',
@@ -9400,14 +9400,14 @@ const GRIDS = [
     },
   ],
   [
-    'lifeTubingen',
+    'Tubingen',
     '2D',
     'Tübingen',
     'tubingen',
     { lattice: 'tubingen', plane: 'tubingen', where: 'a patch of Tübingen triangles (they never repeat)' },
   ],
   [
-    'lifePinwheel',
+    'Pinwheel',
     '2D',
     'Pinwheel',
     'pinwheel',
@@ -9418,7 +9418,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifePinwheelTriangle',
+    'PinwheelTriangle',
     '2D',
     'Pinwheel triangle',
     'pinwheelTriangle',
@@ -9429,7 +9429,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeSpectre',
+    'Spectre',
     '2D',
     'Spectre',
     'spectre',
@@ -9440,7 +9440,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeAmmann',
+    'Ammann',
     '2D',
     'Ammann',
     'ammann',
@@ -9451,7 +9451,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeRhombs12',
+    'Rhombs12',
     '2D',
     'Rhombs 12',
     'rhombs12',
@@ -9462,7 +9462,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeRhombs14',
+    'Rhombs14',
     '2D',
     'Rhombs 14',
     'rhombs14',
@@ -9474,7 +9474,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeFlower6',
+    'Flower6',
     '2D',
     'Flower 6',
     'flower',
@@ -9485,7 +9485,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeFlower5',
+    'Flower5',
     '2D',
     'Flower 5',
     'flower5',
@@ -9496,7 +9496,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeFlower7',
+    'Flower7',
     '2D',
     'Flower 7',
     'flower7',
@@ -9507,7 +9507,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeFlower3',
+    'Flower3',
     '2D',
     'Flower 3',
     'flower3',
@@ -9518,7 +9518,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeFlower4',
+    'Flower4',
     '2D',
     'Flower 4',
     'flower4',
@@ -9529,7 +9529,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeFlower8',
+    'Flower8',
     '2D',
     'Flower 8',
     'flower8',
@@ -9540,7 +9540,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeFlower9',
+    'Flower9',
     '2D',
     'Flower 9',
     'flower9',
@@ -9551,7 +9551,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeFlower10',
+    'Flower10',
     '2D',
     'Flower 10',
     'flower10',
@@ -9562,7 +9562,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeFlower11',
+    'Flower11',
     '2D',
     'Flower 11',
     'flower11',
@@ -9573,7 +9573,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeFlower12',
+    'Flower12',
     '2D',
     'Flower 12',
     'flower12',
@@ -9584,7 +9584,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeRing7',
+    'Ring7',
     '2D',
     'Ring 7',
     'ring7',
@@ -9595,7 +9595,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeRing8',
+    'Ring8',
     '2D',
     'Ring 8',
     'ring8',
@@ -9606,7 +9606,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeRing9',
+    'Ring9',
     '2D',
     'Ring 9',
     'ring9',
@@ -9617,7 +9617,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeRing10',
+    'Ring10',
     '2D',
     'Ring 10',
     'ring10',
@@ -9628,7 +9628,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeRing11',
+    'Ring11',
     '2D',
     'Ring 11',
     'ring11',
@@ -9639,7 +9639,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeRing12',
+    'Ring12',
     '2D',
     'Ring 12',
     'ring12',
@@ -9649,10 +9649,10 @@ const GRIDS = [
       where: "a patch of the 12-fold ring (Sugimoto's pentagon round a regular 12-gon left empty, never repeating)",
     },
   ],
-  ['lifeSquares', '2D', 'Squares', 'grid', { lattice: 'square', plane: 'square', where: 'a grid of squares' }], // on the plane (see plane)
-  ['lifeTriangles', '2D', 'Triangles', 'triangle', { lattice: 'tri', plane: 'tri', where: 'a grid of triangles' }],
+  ['Squares', '2D', 'Squares', 'grid', { lattice: 'square', plane: 'square', where: 'a grid of squares' }], // on the plane (see plane)
+  ['Triangles', '2D', 'Triangles', 'triangle', { lattice: 'tri', plane: 'tri', where: 'a grid of triangles' }],
   [
-    'lifeHex',
+    'Hex',
     '2D',
     'Hexagons',
     'hexagon',
@@ -9664,7 +9664,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeCairo',
+    'Cairo',
     '2D',
     'Cairo',
     'pentagons',
@@ -9674,48 +9674,48 @@ const GRIDS = [
       where: 'a grid of Cairo pentagons (the pentagons of types 4 and 8 tile as it does, and some of 2)',
     },
   ],
-  ['lifeCubeSquares', 'Surfaces', 'Cube', 'cube', { surface: 'cube', where: 'the surface of a cube' }],
+  ['CubeSquares', 'Surfaces', 'Cube', 'cube', { surface: 'cube', where: 'the surface of a cube' }],
   [
-    'lifeCubePitsSquares',
+    'CubePitsSquares',
     'Surfaces',
     'Pits',
     'pits',
     { surface: 'pits', where: 'the surface of a cube with a pit in each face' },
   ],
   [
-    'lifeCubeBumpsSquares',
+    'CubeBumpsSquares',
     'Surfaces',
     'Bumps',
     'bumps',
     { surface: 'bumps', where: 'the surface of a cube with a bump on each face' },
   ],
   [
-    'lifeCubeFrameSquares',
+    'CubeFrameSquares',
     'Surfaces',
     'Frame',
     'frame',
     { surface: 'frame', where: "the surface of a cube's frame (its edges as wide as its holes)" },
   ],
   [
-    'lifeCubeMengerSpongeSquares',
+    'CubeMengerSpongeSquares',
     'Surfaces',
     'Sponge',
     'menger',
     { surface: 'menger', where: "the surface of Menger's sponge (its holes down to one square)" },
   ],
   [
-    'lifeTorusSquares',
+    'TorusSquares',
     'Surfaces',
     'Torus',
     'torus',
     { surface: 'torus', where: 'a torus of squares (a grid that wraps around both ways)' },
   ],
-  ['lifeTorusHex', 'Surfaces', 'Torus', 'torus', { surface: 'torusHex', where: 'a torus of hexagons' }],
-  ['lifeTorusCairo', 'Surfaces', 'Torus', 'torus', { surface: 'torusCairo', where: 'a torus of Cairo pentagons' }],
-  ['lifeTorusTriangles', 'Surfaces', 'Torus', 'torus', { surface: 'torusTri', where: 'a torus of triangles' }],
+  ['TorusHex', 'Surfaces', 'Torus', 'torus', { surface: 'torusHex', where: 'a torus of hexagons' }],
+  ['TorusCairo', 'Surfaces', 'Torus', 'torus', { surface: 'torusCairo', where: 'a torus of Cairo pentagons' }],
+  ['TorusTriangles', 'Surfaces', 'Torus', 'torus', { surface: 'torusTri', where: 'a torus of triangles' }],
   // a Möbius strip: its two faces one surface, over its edge onto the face behind (2 colours: a face each)
   [
-    'lifeMobiusStripSquares',
+    'MobiusStripSquares',
     'Surfaces',
     'Möbius strip',
     'mobius',
@@ -9725,7 +9725,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeMobiusStripHex',
+    'MobiusStripHex',
     'Surfaces',
     'Möbius strip',
     'mobius',
@@ -9735,7 +9735,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeMobiusStripTriangles',
+    'MobiusStripTriangles',
     'Surfaces',
     'Möbius strip',
     'mobius',
@@ -9745,7 +9745,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeMobiusStripCairo',
+    'MobiusStripCairo',
     'Surfaces',
     'Möbius strip',
     'mobius',
@@ -9754,71 +9754,59 @@ const GRIDS = [
       where: 'a Möbius strip of Cairo pentagons (both faces, over its edge onto the one behind)',
     },
   ],
+  ['KleinBottleSquares', 'Surfaces', 'Klein bottle', 'klein', { surface: 'klein', where: 'a Klein bottle of squares' }],
+  ['KleinBottleHex', 'Surfaces', 'Klein bottle', 'klein', { surface: 'kleinHex', where: 'a Klein bottle of hexagons' }],
   [
-    'lifeKleinBottleSquares',
-    'Surfaces',
-    'Klein bottle',
-    'klein',
-    { surface: 'klein', where: 'a Klein bottle of squares' },
-  ],
-  [
-    'lifeKleinBottleHex',
-    'Surfaces',
-    'Klein bottle',
-    'klein',
-    { surface: 'kleinHex', where: 'a Klein bottle of hexagons' },
-  ],
-  [
-    'lifeKleinBottleTriangles',
+    'KleinBottleTriangles',
     'Surfaces',
     'Klein bottle',
     'klein',
     { surface: 'kleinTri', where: 'a Klein bottle of triangles' },
   ],
   [
-    'lifeKleinBottleCairo',
+    'KleinBottleCairo',
     'Surfaces',
     'Klein bottle',
     'klein',
     { surface: 'kleinCairo', where: 'a Klein bottle of Cairo pentagons' },
   ],
   [
-    'lifeTetrahedronTriangles',
+    'TetrahedronTriangles',
     'Surfaces',
     'Tetrahedron',
     'tetrahedron',
     { surface: 'tetra', where: 'a tetrahedron of triangles' },
   ],
   [
-    'lifeOctahedronTriangles',
+    'OctahedronTriangles',
     'Surfaces',
     'Octahedron',
     'octahedron',
     { surface: 'octa', where: 'an octahedron of triangles' },
   ],
   [
-    'lifeStellaOctangulaTriangles',
+    'StellaOctangulaTriangles',
     'Surfaces',
     'Stella octangula',
     'stella',
     { surface: 'stella', where: 'a stella octangula (two tetrahedra) of triangles' },
   ],
   [
-    'lifeDodecahedronTriangles',
+    'DodecahedronTriangles',
     'Surfaces',
     'Dodecahedron',
     'dodecahedron',
     { surface: 'dodeca', where: 'a dodecahedron, its pentagons cut into triangles' },
   ],
   [
-    'lifeIcosahedronTriangles',
+    'IcosahedronTriangles',
     'Surfaces',
     'Sphere',
     'icosahedron',
     { surface: 'icosa', where: 'an icosahedron of triangles' },
   ],
   [
-    'lifeIcosahedronHex',
+    'IcosahedronHex',
     'Surfaces',
     'Sphere',
     'hexagon',
@@ -9828,7 +9816,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeIcosahedronTwisted',
+    'IcosahedronTwisted',
     'Surfaces',
     'Sphere',
     'tiling-twisttri',
@@ -9839,7 +9827,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeDodecahedronTwisted',
+    'DodecahedronTwisted',
     'Surfaces',
     'Dodecahedron',
     'tiling-twisttri',
@@ -9850,7 +9838,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeDodecahedronPenrose',
+    'DodecahedronPenrose',
     'Surfaces',
     'Dodecahedron',
     'penrose',
@@ -9861,7 +9849,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeDodecahedronKitesDarts',
+    'DodecahedronKitesDarts',
     'Surfaces',
     'Dodecahedron',
     'kitesDarts',
@@ -9871,9 +9859,9 @@ const GRIDS = [
         "Penrose's kites and darts on a sphere, made from his rhombi's (see Penrose): a cell of its own round each of the dodecahedron's corners",
     },
   ],
-  ['lifeTorusKites', 'Surfaces', 'Torus', 'torus', { surface: 'torusKite', where: 'a torus of kites' }],
+  ['TorusKites', 'Surfaces', 'Torus', 'torus', { surface: 'torusKite', where: 'a torus of kites' }],
   [
-    'lifeMobiusStripKites',
+    'MobiusStripKites',
     'Surfaces',
     'Möbius strip',
     'mobius',
@@ -9882,36 +9870,30 @@ const GRIDS = [
       where: 'a Möbius strip of kites (both faces, over its edge onto the one behind)',
     },
   ],
+  ['KleinBottleKites', 'Surfaces', 'Klein bottle', 'klein', { surface: 'kleinKite', where: 'a Klein bottle of kites' }],
   [
-    'lifeKleinBottleKites',
-    'Surfaces',
-    'Klein bottle',
-    'klein',
-    { surface: 'kleinKite', where: 'a Klein bottle of kites' },
-  ],
-  [
-    'lifeTetrahedronKites',
+    'TetrahedronKites',
     'Surfaces',
     'Tetrahedron',
     'tetrahedron',
     { surface: 'tetraKite', where: 'a tetrahedron of kites (each triangle cut in 3)' },
   ],
   [
-    'lifeOctahedronKites',
+    'OctahedronKites',
     'Surfaces',
     'Octahedron',
     'octahedron',
     { surface: 'octaKite', where: 'an octahedron of kites (each triangle cut in 3)' },
   ],
   [
-    'lifeIcosahedronKites',
+    'IcosahedronKites',
     'Surfaces',
     'Sphere',
     'icosahedron',
     { surface: 'icosaKite', where: 'an icosahedron of kites (each triangle cut in 3)' },
   ],
   [
-    'lifeStellaOctangulaKites',
+    'StellaOctangulaKites',
     'Surfaces',
     'Stella octangula',
     'stella',
@@ -9921,7 +9903,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeDodecahedronKites',
+    'DodecahedronKites',
     'Surfaces',
     'Dodecahedron',
     'dodecahedron',
@@ -9931,7 +9913,7 @@ const GRIDS = [
     },
   ],
   [
-    'lifeGlobe',
+    'Globe',
     'Surfaces',
     'Globe',
     'globe',
@@ -9941,17 +9923,18 @@ const GRIDS = [
     },
   ],
   ...BOY_GRIDS.map(([tiling, , , , icon, of]) => [
-    `lifeBoysSurface${tiling}`, // (its key its link's words, see variantWords)
+    `BoysSurface${tiling}`, // (its key its link's words, see variantWords)
     'Surfaces',
     "Boy's surface",
     icon,
     { surface: `boy${tiling}`, where: `Boy's surface (the projective plane): ${of}, each glued to its opposite` },
   ]),
 ];
-// A grid, said once: Explore's variant, the grid's source, its place in the menu, its icon; Life's, w, from it (base 2: a cell
-// alive or dead), the other modes' later (see ON_LIFE_GRIDS)
-function declareGrid(w, space, shape, icon, fields) {
-  const e = `explore${w.slice(4)}`;
+// A grid, said once by its name (see gridName): Explore's variant, the grid's source, its place in the menu, its icon; Life's
+// from it (base 2: a cell alive or dead), the other modes' later (see ON_LIFE_GRIDS)
+function declareGrid(grid, space, shape, icon, fields) {
+  const e = `explore${grid}`,
+    w = `life${grid}`;
   VARIANTS[e] = { base: 2, life: true, ...fields, explore: true };
   NAV[e] = ['Explore', space, shape, 'Colours', ''];
   const { explore, ...life } = VARIANTS[e];
@@ -9959,7 +9942,7 @@ function declareGrid(w, space, shape, icon, fields) {
   NAV[w] = ['Life', space, shape, 'Life', ''];
   if (icon) VARIANT_ICONS[e] = VARIANT_ICONS[w] = icon;
 }
-for (const [w, space, shape, icon, fields] of GRIDS) declareGrid(w, space, shape, icon, fields);
+for (const [grid, space, shape, icon, fields] of GRIDS) declareGrid(grid, space, shape, icon, fields);
 // a grid as declared (see declareGrid): the first whose fields and menu place pass test; the other modes' grids inherit from it
 function declaredGrid(test) {
   return Object.keys(NAV).find((v) => NAV[v][0] === 'Explore' && test(VARIANTS[v], NAV[v]));
@@ -9983,13 +9966,16 @@ const LINK_SHAPES = {
   Hexagons: 'hex',
 };
 const menuWord = (name) => LINK_SHAPES[name] ?? linkWord(name);
+// A grid's name: its menu's names (its shape, its tiling), their links' words in one (TorusHex)
+const gridName = (...names) =>
+  names
+    .filter(Boolean)
+    .map((name) => menuWord(name).replace(/^./, (c) => c.toUpperCase()))
+    .join('');
 // A variant's key: its link's words in one, in turn (see variantWords): its tab, its shape, its tiling, a walk's kind, its side
 // (lifeTorusHex, walkMobiusStripHexTurtleEdges); made from the menu's names wherever a variant is made, never written by parts
 const variantName = (kind, shape, tiling = null, rule = null, side = '', space = null) =>
-  [kind, space, shape, tiling, kind === 'Walk' ? rule : null, side]
-    .filter(Boolean)
-    .map((name, i) => (i ? menuWord(name).replace(/^./, (c) => c.toUpperCase()) : menuWord(name)))
-    .join('');
+  menuWord(kind) + gridName(space, shape, tiling, kind === 'Walk' ? rule : null, side);
 // A variant's grid, the same in every mode (see GRIDS.md): its plane's kind, its surface, else its shape on a lattice (the
 // infinite plane's, the 3D ones: the lattice walked its side's, along the edges or on the cells, not the grid's)
 const gridOf = (w) => {
@@ -10021,23 +10007,17 @@ const tilingVariant = (kind) =>
 for (const [k, name] of Object.entries(TETRAKIS_SOLIDS)) {
   // the solids of squares as tetrakis triangles (see tetrakisOf): Life, as theirs
   const base = Object.keys(VARIANTS).find((w) => VARIANTS[w].life && VARIANTS[w].surface === k);
-  declareGrid(variantName('Life', name, 'Tetrakis'), 'Surfaces', name, VARIANT_ICONS[base], {
+  declareGrid(gridName(name, 'Tetrakis'), 'Surfaces', name, VARIANT_ICONS[base], {
     surface: `${k}Tetrakis`,
     where: `${VARIANTS[base].where}, its squares cut in 4 (tetrakis)`,
   });
 }
 for (const [k, { a, name }] of Object.entries(HEX_SOLIDS)) {
   // the solids of hexagons (see hexSolidMesh): Life, as their kites'
-  declareGrid(
-    variantName('Life', name, 'Hexagons'),
-    'Surfaces',
-    name,
-    VARIANT_ICONS[variantName('Life', name, 'Kites')],
-    {
-      surface: `${k}Hex`,
-      where: `${a} of hexagons (folded over its edges; and ${HEX_SOLIDS[k].others})`,
-    },
-  );
+  declareGrid(gridName(name, 'Hexagons'), 'Surfaces', name, VARIANT_ICONS[variantName('Life', name, 'Kites')], {
+    surface: `${k}Hex`,
+    where: `${a} of hexagons (folded over its edges; and ${HEX_SOLIDS[k].others})`,
+  });
 }
 // the hull solids' Life (see HULL_SOLIDS): a variant each, said by its declaration
 for (const [k, S] of Object.entries(HULL_SOLIDS)) {
@@ -10046,7 +10026,7 @@ for (const [k, S] of Object.entries(HULL_SOLIDS)) {
     [k, S.cuts && S.cells, S.where],
     ...(S.cuts ?? []).map((c) => [`${k}${HULL_CUTS[c].name}`, HULL_CUTS[c].name, `${S.where}, ${HULL_CUTS[c].words}`]),
   ]) {
-    declareGrid(variantName('Life', S.name, tiling), 'Surfaces', S.name, hullIcon(k), {
+    declareGrid(gridName(S.name, tiling), 'Surfaces', S.name, hullIcon(k), {
       surface,
       where,
     });
@@ -10057,7 +10037,7 @@ for (const [k, S] of Object.entries(HULL_SOLIDS)) {
 for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
   const base = declaredGrid((m) => m.surface === k),
     name = NAV[base][2];
-  declareGrid(variantName('Life', name, 'Pinwheel'), 'Surfaces', name, VARIANT_ICONS[base], {
+  declareGrid(gridName(name, 'Pinwheel'), 'Surfaces', name, VARIANT_ICONS[base], {
     surface: `${k}Pinwheel`,
     where: `the pinwheel's right triangles on ${name === 'Cube' ? 'a cube' : `a ${name.toLowerCase()}`}: ${PINWHEEL_FOLDS.includes(k) ? 'its sheet' : 'each face two'} rectangles of two, cut in 5 again and again, turned every way`,
   });
@@ -10143,7 +10123,7 @@ const EDGE_TURNS = { tri: [60, -60], square: [90, 0, -90], hex: [120, 60, 0, -60
 for (const [w, m] of Object.entries(VARIANTS))
   if (NAV[w]?.[0] === 'Walk' && NAV[w][3] === 'Turtle' && !!m.surface && m.edges) m.turns = EDGE_TURNS[m.net];
 for (const [kind, t] of Object.entries(TILINGS)) {
-  declareGrid(variantName('Life', t.name), '2D', t.name, `tiling-${kind}`, {
+  declareGrid(gridName(t.name), '2D', t.name, `tiling-${kind}`, {
     lattice: kind,
     plane: kind,
     where: t.where,
@@ -10151,7 +10131,7 @@ for (const [kind, t] of Object.entries(TILINGS)) {
   for (const [fold, F] of Object.entries(FOLDS))
     if (F.has(kind)) {
       // folded (see FOLDS)
-      declareGrid(variantName('Life', F.name, t.name), 'Surfaces', F.name, fold, {
+      declareGrid(gridName(F.name, t.name), 'Surfaces', F.name, fold, {
         surface: F.of(kind),
         where: `${F.a} of ${t.where.replace(/^a grid of /, '')}${F.tail}`,
       });
@@ -10159,9 +10139,8 @@ for (const [kind, t] of Object.entries(TILINGS)) {
 }
 for (const [k, [n, F]] of Object.entries(conedOf((k, n, F) => [k, [n, F]]))) {
   // the coned rosettes (see CONED), each with its option
-  const w = variantName('Life', `${F.name} ${n}`),
-    where = `a patch of the ${F.how} ${n}-fold rosette (${F.tile}, in rows round its middle, never repeating)`;
-  declareGrid(w, '2D', `${F.name} ${n}`, k, { lattice: k, plane: k, where });
+  const where = `a patch of the ${F.how} ${n}-fold rosette (${F.tile}, in rows round its middle, never repeating)`;
+  declareGrid(gridName(`${F.name} ${n}`), '2D', `${F.name} ${n}`, k, { lattice: k, plane: k, where });
 }
 // a family whose grid is another's but at its middle (rules: that grid's mark): that grid's rules its own too, their tiling
 // marked with its marks (see RULES); those counting neighbours only (no letters: a letter tells where a neighbour is round a ring of 6)
@@ -15256,9 +15235,9 @@ function rosetteSphereMesh(kind, W) {
 FAMILIES.push({ name: 'Rosettes', tab: 0, variants: [], tabs: [] });
 for (const k of Object.keys(ROSETTE_SPHERES)) {
   const name = NAV[tilingVariant(k)][2],
-    w = variantName('Life', 'Rosettes', name),
+    grid = gridName('Rosettes', name),
     F = FAMILIES.at(-1);
-  declareGrid(w, 'Surfaces', 'Rosettes', k, {
+  declareGrid(grid, 'Surfaces', 'Rosettes', k, {
     surface: `${k}Sphere`,
     where: `a sphere of two ${name} rosettes, the south's teeth in the north's notches`,
   });
@@ -15269,7 +15248,7 @@ for (const k of Object.keys(ROSETTE_SPHERES)) {
     name,
     `${name}: its disc on each half, their teeth biting into each other`,
   ]);
-  addTiling(F, [w]);
+  addTiling(F, [`life${grid}`]);
 }
 // the menu's order, once every variant made (the surfaces' ants and the rosette spheres too): in each shape's rules: Turtle, then Pivot
 // Cairo right after Squares, Hexagons before Triangles (right after Kites where they are), Tetrakis after Hexagons, the Klein bottle after the Möbius strip, the
@@ -15316,9 +15295,10 @@ const ON_LIFE_GRIDS = [
 ];
 for (const [life, n] of Object.entries(NAV))
   if (n[0] === 'Life') {
-    if (!familyPlace(`explore${life.slice(4)}`)) joinTiling(`explore${life.slice(4)}`, life); // (Explore's grid in its tiling's tab, beside Life's, where its family is said by Life's)
+    const grid = life.slice(4);
+    if (!familyPlace(`explore${grid}`)) joinTiling(`explore${grid}`, life); // (Explore's grid in its tiling's tab, beside Life's, where its family is said by Life's)
     for (const [mode, rule, goes, fields] of ON_LIFE_GRIDS) {
-      const w = `${menuWord(mode)}${life.slice(4)}`;
+      const w = `${menuWord(mode)}${grid}`;
       if (!goes(life, n) || NOT_YET.includes(w)) continue;
       VARIANTS[w] = { ...VARIANTS[life], ...fields(life, n) };
       VARIANT_ICONS[w] = VARIANT_ICONS[life];

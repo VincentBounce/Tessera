@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1427';
+const VERSION = '0.5.1428';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -19736,7 +19736,15 @@ function startList(g) {
     { V, kept } = turnedPlaces(g),
     nv = G.nv,
     at = (v) => [V[3 * v], V[3 * v + 1], V[3 * v + 2]];
-  const mid = (a, b) => unit([0, 1, 2].map((d) => V[3 * a + d] + V[3 * b + d]));
+  // (an edge of Boy's surface over its seam: its second end the opposite one, beside the first)
+  const mid = (a, b) => {
+    const [p, q] = [at(a), at(b)],
+      s = g.projective && dot3(p, q) < 0 ? -1 : 1;
+    return unit(p.map((x, d) => x + s * q[d]));
+  };
+  // whether turn m, laying the edge v–w on itself its ends swapped, lays its starts on each other too (on Boy's surface, the
+  // tile on its left there as well: else the two walk as mirrors)
+  const swaps = (m, v, w) => !g.projective || turnMap(g, m)(edgeState(g, [v, w])[4], false) === edgeState(g, [w, v])[4];
   const C = solidCorners(g),
     rots = surfaceRotations(g);
   // a turned corner is found again as the corner within 1e-6 of it (it is off by rounding errors
@@ -19827,7 +19835,7 @@ function startList(g) {
           q = mid(a, b),
           near = depth(q);
         done.add(edgeKey(a, b));
-        flipped ||= a === w && b === v;
+        flipped ||= a === w && b === v && swaps(m, v, w);
         // an edge across the kite's border has a copy on each of its sides, as deep: the one on the
         // side of the face's next corner, always, so that the border's half edges stick out on one side
         const side = dot3(q, otherCorners[0]);
@@ -20090,9 +20098,12 @@ function edgeState(g, [v, from]) {
   if (!carriesLeft(g)) return [v, from, 0, 0];
   const G = edgeGraph(g),
     k = g.sides,
-    lists = (t) => g.poly[k * t + ((g.poly.subarray(k * t, k * t + k).indexOf(from) + 1) % k)] === v;
-  const listing = G.edgeTiles.get(G.key(from, v)).filter(lists); // (on a Möbius strip's rim, its back face's only, maybe)
-  return [v, from, 0, 0, listing.find((t) => !g.mobius || t < g.front) ?? listing[0]];
+    corners = [...Array(k).keys()],
+    tiles = G.edgeTiles.get(G.key(from, v)),
+    lists = (t) => corners.some((q) => g.poly[k * t + q] === from && g.poly[k * t + ((q + 1) % k)] === v);
+  const listing = tiles.filter(lists); // (on a Möbius strip's rim, its back face's only, maybe)
+  // (none: an edge of a one-sided surface's seam, both its tiles listing it the other way: one of them)
+  return [v, from, 0, 0, listing.find((t) => !g.mobius || t < g.front) ?? listing[0] ?? tiles[0]];
 }
 
 /* ---- Loops of a fraction on a torus ------------------------------------------------------- */

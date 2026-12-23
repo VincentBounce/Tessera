@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1425';
+const VERSION = '0.5.1426';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -3788,6 +3788,15 @@ const HULL_CUTS = {
 };
 const SILVER_RATIO = 1 + Math.SQRT2,
   PYRAMID_Z = -Math.SQRT2 / 4;
+// the cube's 48 symmetries (its axes swapped, their signs changed), each a point's image
+const CUBE_SYMMETRIES = [
+  [0, 1, 2],
+  [0, 2, 1],
+  [1, 0, 2],
+  [1, 2, 0],
+  [2, 0, 1],
+  [2, 1, 0],
+].flatMap((ax) => [0, 1, 2, 3, 4, 5, 6, 7].map((s) => (p) => ax.map((a, d) => ((s >> d) & 1 ? -1 : 1) * p[a])));
 const HULL_SOLIDS = {
   // the cube's edges' middles (±1, ±1, 0) and their turns: edge √2
   cubocta: {
@@ -3843,6 +3852,25 @@ const HULL_SOLIDS = {
     mark: '◈',
     place: [1, 'Cuboctahedron'],
     where: 'a rhombicuboctahedron of squares and triangles',
+  },
+  // (1, 1/t, t) and its 23 turns with the cube, none of its mirrors (t = 1.839…, the Tribonacci constant: t³ = t² + t + 1),
+  // 6 squares and 32 triangles
+  snubCube: {
+    name: 'Snub cube',
+    short: 'Snub',
+    corners: () => {
+      const t = (1 + Math.cbrt(19 + 3 * Math.sqrt(33)) + Math.cbrt(19 - 3 * Math.sqrt(33))) / 3,
+        turns = CUBE_SYMMETRIES.filter((M) => dot3(cross(M([1, 0, 0]), M([0, 1, 0])), M([0, 0, 1])) > 0);
+      return turns.map((M) => M([1, 1 / t, t]));
+    },
+    pic: [
+      'M3.9 16.4L7.6 20.1L16.4 20.1L20.1 16.4L20.1 7.6L16.4 3.9L7.6 3.9L3.9 7.6Z',
+      'M7.6 14.4L14.4 16.4L16.4 9.6L9.6 7.6Z',
+      'M3.9 16.4L7.6 14.4M16.4 20.1L14.4 16.4M20.1 7.6L16.4 9.6M7.6 3.9L9.6 7.6',
+    ], // (face on: its square turned, joined to the outline)
+    mark: '◈',
+    place: [1, 'Rhombicuboctahedron'],
+    where: 'a snub cube of squares and triangles',
   },
   // an octagon (±1, ±(1 + √2), 0), (±(1 + √2), ±1, 0), squares (±1, ±1, ±√2) over and under it: edge 2
   bicupola: {
@@ -5896,6 +5924,7 @@ const LINK_DEFAULTS = {
   gridTurned: 0,
   torusShape: 0,
   kleinShape: 0,
+  boyShape: 0,
   battleWays: () => BATTLE_RULES[0][2].replaceAll(' ', '.'),
   battleStarts: 'symmetric',
   numberBase: 'all',
@@ -11467,7 +11496,7 @@ function renderModePicker() {
   $('tilesLabel').hidden = !inFamily; // (two blocks: the surface, then its tiles; an ant's: its shape, then its creatures)
   $('shapesLabel').textContent = SPACES[space][0]; // (its tab's name, as Size its section's title; its groups' titles under it)
   if (inFamily) $('tilesLabel').textContent = `${inFamily.F.name} tiles`;
-  // a ring's shapes, a section of their own over its tiles: Torus shape, Klein bottle shape (see FAMILY_SHAPES)
+  // a family's shapes, a section of their own over its tiles: Torus shape, Klein bottle shape (see FAMILY_SHAPES)
   const family = inFamily && shapeFamily(w);
   for (const id of ['familyShapeLabel', 'familyShapeTabs']) $(id).hidden = !family;
   if (family) {
@@ -11482,7 +11511,7 @@ function renderModePicker() {
           familyShape[family] = k;
         },
         null,
-        () => (family === 'klein' && walk.variant === tabVariant() ? reshapeSurface() : compute()), // (the bottle shown: its form only; a torus's shapes their own sizes: built again)
+        () => (family !== 'torus' && walk.variant === tabVariant() ? reshapeSurface() : compute()), // (the surface shown: its form only; a torus's shapes their own sizes: built again)
       ),
     );
   }
@@ -14302,15 +14331,7 @@ function hullColourings(surface) {
   const corners = HULL_SOLIDS[surface].corners(),
     key3 = (p) => p.map((v) => roundOff(v, 1e6)).join(),
     cornerKeys = new Set(corners.map(key3));
-  const signed = [
-    [0, 1, 2],
-    [0, 2, 1],
-    [1, 0, 2],
-    [1, 2, 0],
-    [2, 0, 1],
-    [2, 1, 0],
-  ].flatMap((ax) => [0, 1, 2, 3, 4, 5, 6, 7].map((s) => (p) => ax.map((a, d) => ((s >> d) & 1 ? -1 : 1) * p[a])));
-  const symmetries = signed.filter((M) => corners.every((p) => cornerKeys.has(key3(M(p))))),
+  const symmetries = CUBE_SYMMETRIES.filter((M) => corners.every((p) => cornerKeys.has(key3(M(p))))),
     faceAt = new Map(mids.map((m, q) => [key3(m), q]));
   const fair = (groups) => {
     const of = new Map(groups.flatMap((gr, k) => gr.map((q) => [q, k])));
@@ -16049,13 +16070,6 @@ const kleinShapeKey = (shape = shapeOn('klein')) =>
   `${shape}${kleinForm(shape).sizes ? ` ${Object.values(kleinForm(shape).sizes)}` : ''}`;
 // a bottle rolled up from its sheet, as a strip is: its section across (see KLEIN_SHAPES), the others none
 const kleinRolls = (shape = shapeOn('klein')) => kleinForm(shape).section;
-// A ring's shape, one way for the torus's and the Klein bottle's: its family's shapes (Shape's tabs, the link's
-// torusShape, kleinShape: its place, the first in none), the one picked in each, its sheet the family's whatever its
-// shape (a torus knot's longer, see torusTube); the mesh made for a variant's (see stripKey)
-const FAMILY_SHAPES = { torus: TORUS_SHAPES, klein: KLEIN_SHAPES },
-  familyShape = { torus: 0, klein: 0 },
-  shapeFamily = (w) => /^(torus|klein)/.exec(VARIANTS[w]?.surface ?? '')?.[1],
-  shapeOn = (family, w = ringVariant()) => (shapeFamily(w) === family ? familyShape[family] : 0);
 // a bottle's shape, once a shape (see KLEIN_SHAPES): its point (at), its length along it, its share s ∈ [0, 1) to its q (the
 // tiles as long everywhere along it: ours by its profile's and neck's lines, the others by their surface's speed round it),
 // the sheet's ends' share (where the tube turns inside out, see KLEIN_SHAPES) and its frame (centred, 3 at its largest: the bottles' height)
@@ -17713,8 +17727,30 @@ function boyPoint([x, y, z]) {
     Z = (s * (s * s * s + 4 * (y - x) * (z - y) * (x - z))) / 8;
   return [0, 1, 2].map((d) => X * BOY_FRAME[0][d] + Y * BOY_FRAME[1][d] + Z * BOY_FRAME[2][d]);
 }
+// The projective plane's shapes (Shape's tabs, the link's boyShape: its place, the first the default): each its name, its words
+// and its form, a point of space for each of the unit sphere's, the same for its opposite (at)
+const BOY_SHAPES = [
+  ['Boy', "Boy's surface (1901), as Apéry's formula draws it: three lobes, no sharp point anywhere", { at: boyPoint }],
+  [
+    'Roman',
+    "Steiner's Roman surface (1844): a rounded tetrahedron hollowed on its four faces, its three folds meeting in its middle",
+    { at: ([x, y, z]) => [2 * y * z, 2 * z * x, 2 * x * y] },
+  ],
+  [
+    'Cross-cap',
+    'A ball pinched shut across its top: it passes through itself along a line, a sharp point at its end',
+    { at: ([x, y, z]) => [2 * x * z, 2 * y * z, x * x - z * z] },
+  ],
+];
+// A family's shape, one way for the torus's, the Klein bottle's and Boy's surface's: its shapes (Shape's tabs, the link's
+// torusShape, kleinShape, boyShape: its place), the one picked in each, its cells the family's whatever its
+// shape (a torus knot's longer, see torusTube); the mesh made for a variant's (see stripKey)
+const FAMILY_SHAPES = { torus: TORUS_SHAPES, klein: KLEIN_SHAPES, boy: BOY_SHAPES },
+  familyShape = { torus: 0, klein: 0, boy: 0 },
+  shapeFamily = (w) => /^(torus|klein|boy)/.exec(VARIANTS[w]?.surface ?? '')?.[1],
+  shapeOn = (family, w = ringVariant()) => (shapeFamily(w) === family ? familyShape[family] : 0);
 // a solid's grid at size f as Boy's surface: each tile kept once with its opposite (the one whose middle's first coordinate
-// not 0 is above 0), each corner one with its opposite, at Boy's point of its direction, the solid's scale; its
+// not 0 is above 0), each corner one with its opposite, at its shape's point of its direction (see BOY_SHAPES), the solid's scale; its
 // flat form the half solid (Shape's Flat: the tiles kept where the solid has them, see shapeAt)
 // the half of space Boy's surface keeps, a point's or its opposite's: its largest coordinate (in size) above 0, the same
 // round the axis of 3 turns (1, 1, 1) as Boy's (on the cube the hemicube's three squares, a hexagon; as large, the first)
@@ -17723,7 +17759,8 @@ const upHalf = (p) => p.find((v) => Math.abs(v) > Math.max(...p.map(Math.abs)) -
 // (1, −1, 1), the one the first view faces (see CAMERA_START)
 const boySpin = ([x, y, z], way = 1) => [way * y, -way * x, z];
 function boyMesh(base, f) {
-  const key = `boy${base}${f}`;
+  const shape = shapeOn('boy'),
+    key = `boy${base}${f}|${shape}`;
   if (meshCache[key]) return meshCache[key];
   const g = SURFACES[base].mesh(f),
     k = g.sides,
@@ -17736,7 +17773,7 @@ function boyMesh(base, f) {
       key = roundedKey(q);
     if (!ids.has(key)) {
       ids.set(key, verts.length / 3);
-      verts.push(...boySpin(boyPoint(unit(q)))); // (at the solid's scale, as every mesh: its flat form's, see flatVerts)
+      verts.push(...boySpin(BOY_SHAPES[shape][2].at(unit(q)))); // (at the solid's scale, as every mesh: its flat form's, see flatVerts)
       flat.push(...boySpin(q));
     }
     return ids.get(key);
@@ -18147,7 +18184,7 @@ function placePoint(p) {
   return [X[c] * R, X[c + 1] * R, X[c + 2] * R];
 }
 // Put the current shape in place: the walk's points on it (see placePoint), the frame and the view
-// a Klein bottle's other shape, as Morph's (see morphStep): its cells the same whatever its shape (its sheet's, see kleinLength),
+// a Klein bottle's or Boy's surface's other shape, as Morph's (see morphStep): its cells the same whatever its shape (its sheet's, see kleinLength),
 // its mesh that shape's, its form at the morph's m; the walk or the game going on
 function reshapeSurface() {
   walk.surface = SURFACES[surfaceOf(VARIANTS[walk.variant])].mesh(gridSizePlayed());

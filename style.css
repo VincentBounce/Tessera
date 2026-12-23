@@ -828,7 +828,7 @@ button.wide.on-list {
   align-self: stretch;
 } /* (no gap: the underlines meet, tab to tab; the 4px between the words in their padding) */
 .tabs button {
-  padding: 14px 12px 11px;
+  padding: 14px 10px 11px;
   margin-bottom: -1px; /* the underline covers the hairline */
   background: none;
   border: 0;
@@ -2319,9 +2319,6 @@ fades out, slowly then fast */
   #modeTabs {
     flex-basis: 100%;
     height: var(--header-height);
-  }
-  #modeTabs > button {
-    padding-inline: 10px;
   }
   #modeTabs > button .tab-name {
     display: none;

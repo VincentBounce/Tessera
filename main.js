@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1421';
+const VERSION = '0.5.1422';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -44087,7 +44087,7 @@ $('favicon').href =
 // its name and version; lit while it shows, as Gallery's); kept over the settings changed (its URL's rows follow them), closed by its
 // cross or its tab (Share link: the header's, see shareLink)
 const creditsShown = () => !$('ruleTuto').hidden && $('ruleTuto').dataset.shown === 'credits';
-const AUTHOR = `🇫🇷 Vincent ᗱƆᑌᑎϹᗴ 👾 · 𝕏 ${externalLink('https://x.com/VincentBounce', '@VincentBounce')}`; // (its author, as signed)
+const AUTHOR = `🇫🇷 ${externalLink('https://x.com/VincentBounce', 'Vincent ᗱϽᑌᑎϹᗴ')} 👾`; // (its author, as signed)
 const CREDITS = [
   [
     'Life and its kin',

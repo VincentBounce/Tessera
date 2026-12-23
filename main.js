@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1428';
+const VERSION = '0.5.1429';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17728,7 +17728,9 @@ function boyPoint([x, y, z]) {
   return [0, 1, 2].map((d) => X * BOY_FRAME[0][d] + Y * BOY_FRAME[1][d] + Z * BOY_FRAME[2][d]);
 }
 // The projective plane's shapes (Shape's tabs, the link's boyShape: its place, the first the default): each its name, its words
-// and its form, a point of space for each of the unit sphere's, the same for its opposite (at)
+// and its form, a point of space for each of the unit sphere's, the same for its opposite (at); its flat form the half solid
+// round the first view's corner (see upHalf), or on a side of its own (half: that side's way), its faces then never crossing
+// as it folds up: the Cross-cap's an open box, its rim drawn shut
 const BOY_SHAPES = [
   ['Boy', "Boy's surface (1901), as Apéry's formula draws it: three lobes, no sharp point anywhere", { at: boyPoint }],
   [
@@ -17739,7 +17741,7 @@ const BOY_SHAPES = [
   [
     'Cross-cap',
     'A ball pinched shut across its top: it passes through itself along a line, a sharp point at its end',
-    { at: ([x, y, z]) => [2 * x * z, 2 * y * z, x * x - z * z] },
+    { at: ([x, y, z]) => [-2 * x * z, -2 * y * z, x * x - z * z], half: [0, 0, -1] },
   ],
 ];
 // A family's shape, one way for the torus's, the Klein bottle's and Boy's surface's: its shapes (Shape's tabs, the link's
@@ -17766,6 +17768,7 @@ const turnedPlaces = (g) =>
   g.projective ? { V: g.flatVerts, C: g.flatCen, kept: boyKept } : { V: g.verts, C: g.cen, kept: (p) => p };
 function boyMesh(base, f) {
   const shape = shapeOn('boy'),
+    { at, half } = BOY_SHAPES[shape][2],
     key = `boy${base}${f}|${shape}`;
   if (meshCache[key]) return meshCache[key];
   const g = SURFACES[base].mesh(f),
@@ -17779,7 +17782,7 @@ function boyMesh(base, f) {
       key = roundedKey(q);
     if (!ids.has(key)) {
       ids.set(key, verts.length / 3);
-      verts.push(...boySpin(BOY_SHAPES[shape][2].at(unit(q)))); // (at the solid's scale, as every mesh: its flat form's, see flatVerts)
+      verts.push(...boySpin(at(unit(q)))); // (at the solid's scale, as every mesh: its flat form's, see flatVerts)
       flat.push(...boySpin(q));
     }
     return ids.get(key);
@@ -17787,6 +17790,7 @@ function boyMesh(base, f) {
   const tiles = [],
     baseTiles = [], // (each tile's on the solid: its colours there, see FIGURE_PARTS)
     flatCen = [],
+    flatCorners = [],
     centreOf = (t) => [0, 1, 2].map((d) => g.cen[3 * t + d]),
     tileAt = new Map([...Array(g.n).keys()].map((t) => [roundedKey(centreOf(t)), t]));
   for (let t = 0; t < g.n; t++)
@@ -17794,6 +17798,8 @@ function boyMesh(base, f) {
       tiles.push(Array.from({ length: k }, (_, q) => corner(g.poly[k * t + q])));
       baseTiles.push(t);
       flatCen.push(...boySpin(centreOf(t)));
+      const side = half && dot3(centreOf(t), half) < -1e-9 ? -1 : 1; // (its opposite one there)
+      for (let q = 0; q < k; q++) flatCorners.push(...boySpin(pointAt(g.verts, g.poly[k * t + q], side)));
     }
   // (a face and its opposite one, glued: one face, the smaller number; a face the equator cuts kept in two halves, one each)
   const faceOf = (t) => Math.min(g.cellFaces[t], g.cellFaces[tileAt.get(roundedKey(centreOf(t).map((x) => -x)))]);
@@ -17808,6 +17814,7 @@ function boyMesh(base, f) {
       centres: solidFaceCentres(g, solidCorners(g)).map((c) => boySpin(c)),
     }, // (its solid's: its starts found there, see startList)
     flatVerts: new Float64Array(flat),
+    flatCorners: new Float64Array(flatCorners), // (its flat form drawn, each tile whole on its side: a corner of its rim on both)
     flatCen: new Float64Array(flatCen), // (its tiles' centres on its solid, as its flat form: see cellCosines)
     baseTiles: Int32Array.from(baseTiles),
     cellFaces: g.cellFaces && typedOf(Int32Array, baseTiles, faceOf), // (its solid's faces, each glued to its opposite one: Sides, Tiles face by face, see pieceByPiece)
@@ -18018,7 +18025,10 @@ function shapeAt(g, m, unfold = 0) {
       corners[3 * q + 1] = P[c + 1];
       corners[3 * q + 2] = P[c + 2];
     }
-  } else {
+  } else if (g.flatCorners)
+    for (let i = 0; i < 3 * k * n; i++)
+      corners[i] = g.flatCorners[i] + roll * (g.verts[3 * g.poly[Math.floor(i / 3)] + (i % 3)] - g.flatCorners[i]);
+  else {
     const nv = g.verts.length / 3,
       R0 = g.extent,
       moved = new Float64Array(3 * nv);
@@ -20039,11 +20049,7 @@ function nextCornerCarried(g, G, v, from, frame, angle) {
   const k = g.sides,
     flat = (t, q) => {
       const i = k * t + q;
-      if (g.projective) {
-        // (its corner on its solid, or the opposite one, its tile's: see boyMesh)
-        const p = pointAt(g.flatVerts, g.poly[i], 1);
-        return dot3(p, pointAt(g.flatCen, t, 1)) < 0 ? p.map((x) => -x) : p;
-      }
+      if (g.projective) return pointAt(g.flatCorners, i, 1);
       const [x, y] = [g.uv[2 * i], g.uv[2 * i + 1]];
       return g.mobius ? [x, y, 0] : [(x / g.nu) * 2 * Math.PI, (y / g.nv) * 2 * Math.PI * tubeOf(g), 0];
     };

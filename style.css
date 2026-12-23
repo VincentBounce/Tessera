@@ -1508,7 +1508,7 @@ button.active .bubble.active {
 } /* (its parts shown spaced by its gap alone, whatever they are: the tabs, the frames, the states) */
 .rule-cards:has(+ .rule-build:not([hidden])) {
   margin-bottom: var(--short-gap);
-} /* their own block under them, your own's: all one (else a list's 10 px; Explore's Colours a tool-block) */
+} /* their own block under them, your own's: all one (else a list's 10 px; Grids' Colours a tool-block) */
 .stack .field {
   margin-bottom: var(--short-gap);
 } /* fields one under another, as close as cards (a battle's formulas) */

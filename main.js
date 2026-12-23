@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1420';
+const VERSION = '0.5.1421';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -993,7 +993,7 @@ const PALETTES = {
     alive: '#e6edf3',
     edgeRgb: [255, 255, 255],
     edgeAlpha: 0.25,
-    groundLineAlpha: 0.8, // (the lines over Grid's palettes, black, where Explore colours by Distance: see gridLineAlpha)
+    groundLineAlpha: 0.8, // (the lines over Grid's palettes, black, where Grids colours by Distance: see gridLineAlpha)
     shade: 0.6,
     fadeEdges: true,
   },
@@ -4249,8 +4249,8 @@ const conedFamily = (kind) =>
     (fam) => CONED[fam].marks[kind.slice(fam.length)] && kind === `${fam}${kind.slice(fam.length)}`,
   );
 // The variants: a mode on a grid (see GRIDS.md). Its fields its grid's (plane, surface, lattice) or its mode's; life: its
-// cells built and drawn by Life's engine (Life, Rewind, Replicators, Elementary, Explore: see startLife), a rule played on
-// them but Explore's (see playsLife)
+// cells built and drawn by Life's engine (Life, Rewind, Replicators, Elementary, Grids: see startLife), a rule played on
+// them but Grids' (see playsLife)
 // The walks by a rule on the plane, by their shape: its name's word, its icon, its cells' lattice, its edges' (the dual's: the
 // lattice its walker steps on; none, cells alone)
 const PLANE_TURTLES = [
@@ -5905,11 +5905,11 @@ const LINK_DEFAULTS = {
   gridOutline: 'hex',
   popStacked: 0,
   popFont: 'sans',
-  exploreRule: (s) => exploreRuleOf(setupVariant(s)), // (the colouring that fits its grid: Distance on the shapes ringed round, else Tiles)
-  explorePalette: () => linkWord(EXPLORE_PALETTES[0][0]),
-  exploreColours: 0,
-  exploreFrom: 0,
-  exploreGrid: (s) => exploreGridOf(s.exploreRule ?? linkDefault(s, 'exploreRule')),
+  gridsRule: (s) => gridsRuleOf(setupVariant(s)), // (the colouring that fits its grid: Distance on the shapes ringed round, else Tiles)
+  gridsPalette: () => linkWord(GRIDS_PALETTES[0][0]),
+  gridsColours: 0,
+  gridsFrom: 0,
+  gridsLines: (s) => gridsLinesOf(s.gridsRule ?? linkDefault(s, 'gridsRule')),
   playRule: (s) => (VARIANTS[setupVariant(s)]?.net ? firstWalkRule(VARIANTS[setupVariant(s)]) : undefined), // (a walk's: its first)
 };
 
@@ -6073,7 +6073,7 @@ const stepLook = (look) => {
 let lifeStart = null; // where a Life start comes from when it is not the number's digits (see setLifeSeed)
 let barTitle = ''; // a walk's title: its number, a creature's name and what it turns by (its loop's link after it, see updateStats)
 function describe(base) {
-  if (!sectionsOf(walk.variant).animBar) return; // (no player to title: Explore's, Bases', see sectionsOf)
+  if (!sectionsOf(walk.variant).animBar) return; // (no player to title: Grids', Bases', see sectionsOf)
   const variant = VARIANTS[walk.variant],
     sym = withIcons(shownSymbol); // (the walk shown's, described once built)
   setLinks($('barNum'), (barTitle = withIcons(shownSymbol)));
@@ -6218,8 +6218,8 @@ const DISPLAY_BY_TAB = {
   ], // (Glass, Cut: the surfaces' tiles only, see gpuFrame, cutOn)
   '2D spirals': ['heatmap', 'area', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'tiles', 'ocean'], // the 2D walks' menu, some of it greyed out
   Elementary: ['colours', 'mono', 'domain', 'entropy', 'gridFinish'], // (its cells never change once made: no Heatmap, no Trail; Domains its own)
-  'Explore on the plane': [],
-  'Explore on surfaces': ['shape', 'unfold', ...VIEW_3D, 'shine', 'cut'], // (its view's only: its colours and its lines its own, see renderExplore; no Glass: its tiles all painted, none seen through, see seen)
+  'Grids on the plane': [],
+  'Grids on surfaces': ['shape', 'unfold', ...VIEW_3D, 'shine', 'cut'], // (its view's only: its colours and its lines its own, see renderGrids; no Glass: its tiles all painted, none seen through, see seen)
 };
 // The Display settings' defaults, one table: each its control (a box's id, or a function setting it; none: read where it is
 // used), its scope (the parts of the setup shown whose change brings its default back, see SCOPE_PARTS; none: the page's
@@ -6260,7 +6260,7 @@ const DISPLAY_DEFAULTS = {
       Replicators: 'mono',
       Rewind: 'mono',
       Elementary: 'gradient',
-      Explore: 'mono',
+      Grids: 'mono',
     },
   ], // (Cells: a walk's Rainbow, Life's States, Elementary's Age: the simplest)
   area: ['area', ['tab', 'bigWalk'], (variant, w) => (NAV[w][1] === '2D' ? (bigWalk() ? 'empty' : 'pale') : 'plain')], // (Pale in 2D, Empty from a million steps, Plain in 3D; where it is greyed, none: see areaWhyNot)
@@ -6309,7 +6309,7 @@ const DISPLAY_DEFAULTS = {
         return GRID_LINES.length + TILES_PALETTES.light.indexOf('Mist');
       return NAV[w][1].startsWith('2D') || NAV[w][1] === '3D' ? 1 : 2; // (11% in 2D and in a lattice, 20% on a solid)
     },
-  ], // (Life, Walk, Ant and Rewind: Tiles' Mist, Slate in the dark; else its lines Faint in 2D, Medium in 3D: see GRID_LINES; Explore's its own, see exploreLook.grid)
+  ], // (Life, Walk, Ant and Rewind: Tiles' Mist, Slate in the dark; else its lines Faint in 2D, Medium in 3D: see GRID_LINES; Grids' its own, see gridsLook.lines)
   trail: ['lifeTrail', ['tab', 'theme'], (variant, w) => NAV[w][0] === 'Life' && themeName() === 'light'], // (Life's Trail: on a light page, in Solo and in teams, its colour the one that died, see lifeBook; off in the dark)
   ocean: ['ocean', ['tab', 'battle'], (variant, w) => battleAt(w) && NAV[w][0] === 'Walk'], // (on in a walk's battle on a surface; picked, kept till the battle starts or ends)
   cut: [null, [], 0],
@@ -6320,7 +6320,7 @@ const DISPLAY_DEFAULTS = {
 };
 // A default's scope, its parts read on the setup shown (variant w): its tab (the mode and its space: Life or Elementary, 2D
 // or 3D), its variant (and each link opened: a fresh view of it), its net (along the edges or on cells), the page's theme, a
-// battle or Solo, Explore's colouring
+// battle or Solo, Grids' colouring
 let viewsOpened = 0;
 // a walk of a million steps or more (the next one's asked, or the walk shown's: see walk.asked): its areas not filled by
 // default (their fill heavy, see computeFill)
@@ -6374,17 +6374,17 @@ const defaultMark = (key) => (defaultOf(key, tabVariant()) ? 'on' : 'off');
 // a variant's option in the menu; the menu's group of the variant on (its space: 2D, Surfaces…)
 // the tab's variant: the next walk's (what sets it up reads it; what describes the walk shown reads walk.variant)
 const tabVariant = () => $('variant').value;
-// a variant's group, as its view's settings go (see DISPLAY_BY_TAB): an automaton on the plane or on surfaces, Explore's
+// a variant's group, as its view's settings go (see DISPLAY_BY_TAB): an automaton on the plane or on surfaces, Grids'
 // grids (no look of Life's), a spiral, a walk in 2D, in 3D or on a surface
 const variantGroup = (w) => {
-  const { life, explore, surface } = VARIANTS[w],
+  const { life, grids, surface } = VARIANTS[w],
     [, space, , rule] = NAV[w];
   return VARIANTS[w].elementary
     ? 'Elementary'
     : VARIANTS[w].bases
       ? 'Bases'
-      : life || explore
-        ? `${playsLife(w) ? 'Automata' : 'Explore'} ${surface ? 'on surfaces' : 'on the plane'}`
+      : life || grids
+        ? `${playsLife(w) ? 'Automata' : 'Grids'} ${surface ? 'on surfaces' : 'on the plane'}`
         : rule === 'Spiral'
           ? '2D spirals'
           : space === '2D'
@@ -6657,7 +6657,7 @@ function renderHeadTiles() {
   pillRow(
     $('gridFinishRow'),
     'Grid',
-    "The cells told apart: by the grid's lines, at an opacity, or by a ground, Explore's colouring of the grid in a palette",
+    "The cells told apart: by the grid's lines, at an opacity, or by a ground, Grids' colouring of the grid in a palette",
     [
       ...GRID_LINES.map(([name, words, factor]) => [
         factor ? `${Math.round(100 * EDGE_ALPHA * factor)}%` : name,
@@ -6665,9 +6665,9 @@ function renderHeadTiles() {
       ]),
       ...tilesPalettes().map((name) => [
         name,
-        EXPLORE_PALETTES.find(([n]) => n === name)?.[2],
+        GRIDS_PALETTES.find(([n]) => n === name)?.[2],
         ({ w }) => viewWhyNot('tiles', w),
-      ]), // (its colours' words, Explore's palette's)
+      ]), // (its colours' words, Grids' palette's)
     ],
     Math.min(Number($('gridFinish').value), GRID_LINES.length + tilesPalettes().length - 1), // (under Earth, any palette its one)
     defaultOf('gridFinish', tabVariant()),
@@ -7849,22 +7849,22 @@ const ICONS = (() => {
       .map(([o, i]) => svgPath(segmentPath(icoOut[o], icoIn[i])))
       .join('');
   return {
-    // Explore's colourings (its rule cards, see EXPLORE_RULES)
-    'explore-tiles': halvesGrid + svgPath('M5 5H12V12H5ZM12 12H19V19H12Z', 'f'), // (two cells side by side, two colours)
-    'explore-distance':
+    // Grids' colourings (its rule cards, see GRIDS_RULES)
+    'grids-tiles': halvesGrid + svgPath('M5 5H12V12H5ZM12 12H19V19H12Z', 'f'), // (two cells side by side, two colours)
+    'grids-distance':
       svgPath('M12 2.8L19.97 7.4V16.6L12 21.2L4.03 16.6V7.4Z') +
       svgPath('M12 6.4L16.85 9.2V14.8L12 17.6L7.15 14.8V9.2Z') +
       svgPath('M12 9.8L13.91 10.9V13.1L12 14.2L10.09 13.1V10.9Z', 'f'), // (rings round the middle)
-    'explore-kind':
+    'grids-kind':
       svgPath('M3.5 11H9.5L6.5 5.5Z', 'f') +
       '<rect x="13" y="5.5" width="6.5" height="6.5" rx="0.6"/>' +
       svgPath('M12 13.1L15.38 15.05V18.95L12 20.9L8.62 18.95V15.05Z', 'f'), // (a colour a shape)
-    'explore-sides': cube(3), // (a face of a solid, its left)
-    'explore-hemispheres':
+    'grids-sides': cube(3), // (a face of a solid, its left)
+    'grids-hemispheres':
       '<circle cx="12" cy="12" r="9"/>' +
       svgPath('M3 12A9 2.8 0 0 0 21 12A9 9 0 0 1 3 12Z', 'f') +
       svgPath('M3 12A9 2.8 0 0 0 21 12'), // (its south, under its equator)
-    'explore-lunes': svgPath('M15.5 3.7A9 9 0 1 0 15.5 20.3A8.66 8.66 0 0 1 15.5 3.7Z'), // (a crescent: the circle of 9 round (12, 12) less the one round (18, 12) through its tips)
+    'grids-lunes': svgPath('M15.5 3.7A9 9 0 1 0 15.5 20.3A8.66 8.66 0 0 1 15.5 3.7Z'), // (a crescent: the circle of 9 round (12, 12) less the one round (18, 12) through its tips)
     // walk variants
     grid: halvesGrid,
     compass: svgPath('M12 3V21M3 12H21') + svgPath('M9 6L12 3L15 6M9 18L12 21L15 18M6 9L3 12L6 15M18 9L21 12L18 15'),
@@ -9972,14 +9972,14 @@ const GRIDS = [
     { surface: `boy${tiling}`, where: `Boy's surface (the projective plane): ${of}, each glued to its opposite` },
   ]),
 ];
-// A grid, said once by its name (see gridName): Explore's variant, the grid's source, its place in the menu, its icon; Life's
+// A grid, said once by its name (see gridName): Grids' variant, the grid's source, its place in the menu, its icon; Life's
 // from it (base 2: a cell alive or dead), the other modes' later (see ON_LIFE_GRIDS)
 function declareGrid(grid, space, shape, icon, fields) {
-  const e = `explore${grid}`,
+  const e = `grids${grid}`,
     w = `life${grid}`;
-  VARIANTS[e] = { base: 2, life: true, ...fields, explore: true };
-  NAV[e] = ['Explore', space, shape, 'Colours', ''];
-  const { explore, ...life } = VARIANTS[e];
+  VARIANTS[e] = { base: 2, life: true, ...fields, grids: true };
+  NAV[e] = ['Grids', space, shape, 'Colours', ''];
+  const { grids, ...life } = VARIANTS[e];
   VARIANTS[w] = life;
   NAV[w] = ['Life', space, shape, 'Life', ''];
   if (icon) VARIANT_ICONS[e] = VARIANT_ICONS[w] = icon;
@@ -9987,7 +9987,7 @@ function declareGrid(grid, space, shape, icon, fields) {
 for (const [grid, space, shape, icon, fields] of GRIDS) declareGrid(grid, space, shape, icon, fields);
 // a grid as declared (see declareGrid): the first whose fields and menu place pass test; the other modes' grids inherit from it
 function declaredGrid(test) {
-  return Object.keys(NAV).find((v) => NAV[v][0] === 'Explore' && test(VARIANTS[v], NAV[v]));
+  return Object.keys(NAV).find((v) => NAV[v][0] === 'Grids' && test(VARIANTS[v], NAV[v]));
 }
 // the tilings' Life on the plane (see TILINGS): their variants, after the hats
 const linkWord = (name) =>
@@ -10075,7 +10075,7 @@ for (const [k, S] of Object.entries(HULL_SOLIDS)) {
   }
 }
 // the pinwheel's Life on the solids and the rings (see pinwheelSolidMesh, pinwheelSheet): its surface's name and icon (its
-// Life's: Explore's beside it no other)
+// Life's: Grids' beside it no other)
 for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
   const base = declaredGrid((m) => m.surface === k),
     name = NAV[base][2];
@@ -10209,10 +10209,10 @@ let numberBase = LINK_DEFAULTS.numberBase;
 VARIANTS.bases = { bases: true, where: 'a number written in a base' }; // (its base Base's, see numberBase)
 NAV.bases = ['Bases', '', '', '', ''];
 const MODE_TABS = [
+  ['Grids', 'grid', 'The grids to look at, each cell coloured by its neighbours, its sides or its distance'],
   ['Life', 'glider', 'Cells born and dying by their neighbours, generation after generation'],
   ['Walk', 'compass', "A path, each step the number's next digit"],
   ['Ant', 'ant', "A creature on the cells, turned by each cell's colour, by its rule or by the digits"],
-  ['Explore', 'search', 'The grids to look at, each cell coloured by its neighbours, its sides or its distance'],
   ['Rewind', 'reversible', 'Rules on blocks of cells that play backwards as well: nothing is ever lost'],
   ['Replicators', 'replicator', "Langton's loops: a pattern that makes copies of itself, by a table of transitions"],
   [
@@ -10371,7 +10371,7 @@ const WALK_HEADINGS = {
   Replicators: 'Grid',
   Elementary: 'Grid',
   Rewind: 'Grid',
-  Explore: 'Grid',
+  Grids: 'Grid',
 };
 // the values at a level under the choices above it (pre), in the menu's order; once each (the menu's tables fixed once the
 // page has loaded: the graph's search asks them at each setup, 0.32 s of a greyed Mixed's first hover till v0.5.884)
@@ -10645,7 +10645,7 @@ for (const Fo of Object.values(FOLDS))
 // the pinwheel's surfaces (see pinwheelSolidMesh, pinwheelSheet): a tab after their surface's own in its Life menu, the
 // torus's turned too (by 45°, see TURNED)
 for (const k of [...PINWHEEL_SOLIDS, ...PINWHEEL_FOLDS]) {
-  const ws = Object.keys(VARIANTS).filter((v) => VARIANTS[v].surface === `${k}Pinwheel`), // (Explore's and Life's)
+  const ws = Object.keys(VARIANTS).filter((v) => VARIANTS[v].surface === `${k}Pinwheel`), // (Grids' and Life's)
     F = FAMILIES.find((F) => F.variants.flat().includes(declaredGrid((m) => m.surface === k)));
   F.tabs.push([
     F.variants.length,
@@ -10715,7 +10715,7 @@ function familyPlace(w) {
 }
 // FAMILIES grown as the page loads, each variant's place known at once (see familyPlace), never through another way: a tiling
 // added to family F, its variants; variant w in the tiling of variant beside, its tab (an ant or a worm beside its walk,
-// Explore or Replicators beside Life)
+// Grids or Replicators beside Life)
 function addTiling(F, variants) {
   const at = { F, m: F.variants.push(variants) - 1 };
   if (familyPlaces.size) for (const v of variants) if (!familyPlaces.has(v)) familyPlaces.set(v, at);
@@ -10750,7 +10750,7 @@ function familyOf(w) {
 // whether the number's digits are read: not by an ant by colour, nor by Life but for a start by the digits (the number
 // then neither shown nor in the link: x= is the number followed, the cells' start is pop= and p=)
 const readsDigits = (w) =>
-  !VARIANTS[w].explore && // (Explore: its grid's colours alone)
+  !VARIANTS[w].grids && // (Grids: its grid's colours alone)
   !(ANTS[w] && !antByDigits) &&
   !(VARIANTS[w].worm && !worm.byDigits) &&
   !(VARIANTS[w].life && plane.start !== 'digits');
@@ -10786,7 +10786,7 @@ function renderAntRow() {
   const startHead = $(ant ? 'antStartSection' : 'walkStartSection').querySelector('h2'),
     lead = startHead.nextElementSibling === $('startWays') ? $('startWays') : startHead;
   if (lead.nextElementSibling !== $('startRow')) lead.after($('startRow'));
-  drawing = drawsIn(w) && plane.start === 'draw' && !spaceTimeOn(); // Life draws in its Draw start, on the plane or a surface (not in Space-time, nor Explore: its Start Life's, kept)
+  drawing = drawsIn(w) && plane.start === 'draw' && !spaceTimeOn(); // Life draws in its Draw start, on the plane or a surface (not in Space-time, nor Grids: its Start Life's, kept)
   stage.classList.toggle('drawing', drawsHere()); // (the crosshair: a click draws, as renderDrawTools keeps it)
   // your own rule's field: right after its card (see ruleCards); back in the creatures' section, hidden, when no list has it
   if (!customRow.isConnected) $('walkRuleSection').append(customRow);
@@ -10874,7 +10874,7 @@ const variantsUnder = (...place) => Object.keys(NAV).filter((u) => place.every((
 // walkRuleAt; A's start's number, a variant's list's at most; Newcomer picked, see newcomerCan), the one in use first
 const setupNow = () => ({
   w: tabVariant(),
-  exploreRule: exploreLook.rule, // (Explore's colouring: its link's, see choicesAt)
+  gridsRule: gridsLook.rule, // (Grids' colouring: its link's, see choicesAt)
   size: null,
   lifeTeams,
   teams: walkTeams,
@@ -10971,9 +10971,8 @@ function choicesAt(s, reads = null) {
   const set = (key, field, v, why, words) => {
     if (s[field] !== v && !why) out.push([key, { ...s, [field]: v }, words]);
   }; // (a choice greyed there: no click)
-  if (VARIANTS[w].explore && wants('exploreRule'))
-    for (const [key, name] of EXPLORE_RULES)
-      set(`exploreRule:${key}`, 'exploreRule', key, exploreRuleWhyNot(key, w), name); // (its colourings' cards)
+  if (VARIANTS[w].grids && wants('gridsRule'))
+    for (const [key, name] of GRIDS_RULES) set(`gridsRule:${key}`, 'gridsRule', key, gridsRuleWhyNot(key, w), name); // (its colourings' cards)
   if (battleVariant(w)) {
     if (s.teams > 1 && wants('battleRule'))
       BATTLE_RULES.forEach(([kind, name], p) =>
@@ -11407,11 +11406,11 @@ function renderModePicker() {
   );
   // the shapes, as pictures with their (short) names, in their groups (see shapeGroups)
   // (a grid of Life picked that can wrap round: a switch, a click again its edges a torus or walls)
-  // (a mode with half Explore's shapes there at least, a walk's, an ant's: Explore's, those it has not greyed, see the greyed one below)
-  const halfExplore =
-    navValues(1, ['Explore']).includes(space) &&
-    navValues(2, [kind, space]).length * 2 >= navValues(2, ['Explore', space]).length;
-  const groups = shapeGroups(halfExplore ? 'Explore' : kind, space);
+  // (a mode with half Grids' shapes there at least, a walk's, an ant's: Grids', those it has not greyed, see the greyed one below)
+  const halfGrids =
+    navValues(1, ['Grids']).includes(space) &&
+    navValues(2, [kind, space]).length * 2 >= navValues(2, ['Grids', space]).length;
+  const groups = shapeGroups(halfGrids ? 'Grids' : kind, space);
   $('navShapes').replaceChildren(
     ...groups.flatMap(([g, these]) => {
       const title = g && groups.length > 1 ? [Object.assign(document.createElement('h4'), { textContent: g })] : []; // (one group: its title none, its tab's name says it)
@@ -11423,11 +11422,11 @@ function renderModePicker() {
               tile({
                 pic: icon(SHAPE_ICONS[sh]),
                 text: shapeLabel(sh),
-                title: tilingsWords(navPick(w, 0, 'Explore', space, sh)), // (Explore's own words for it)
+                title: tilingsWords(navPick(w, 0, 'Grids', space, sh)), // (Grids' own words for it)
                 whyNot: ({ w: v }) =>
                   navValues(2, [NAV[v][0], space]).includes(sh) ? '' : 'Walking rules not applicable here.',
               }),
-            ]; // (a shape of Explore's this mode has not: greyed, the modes that have it lit by a click on it)
+            ]; // (a shape of Grids' this mode has not: greyed, the modes that have it lit by a click on it)
           const again = sh === shape && !!VARIANTS[w].plane && !APERIODIC[VARIANTS[w].plane],
             b = button(
               `${icon(SHAPE_ICONS[sh])}<span>${shapeLabel(sh)}</span>`,
@@ -11684,11 +11683,11 @@ const workerUrl = (main) =>
   );
 const workerOf = (main) => new Worker(workerUrl(main));
 const newFormulaWorker = () => workerOf(formulaWorker);
-// whether a rule is played on a variant's cells, Life's or another automaton's (Explore's: none, its cells coloured once)
-const playsLife = (w) => !!VARIANTS[w].life && !VARIANTS[w].explore;
+// whether a rule is played on a variant's cells, Life's or another automaton's (Grids': none, its cells coloured once)
+const playsLife = (w) => !!VARIANTS[w].life && !VARIANTS[w].grids;
 // whether Draw draws in a variant: a Life played, but Elementary's rows (see drawing, Draw it)
 const drawsIn = (w) => playsLife(w) && !VARIANTS[w].elementary;
-// Life's teams a variant plays, as its link holds them (see getSetup): Life's picked, 1 where none are played (a walk, Explore,
+// Life's teams a variant plays, as its link holds them (see getSetup): Life's picked, 1 where none are played (a walk, Grids,
 // a reversible rule: lifeTeams kept for the next, see teamsOn); what its grid is made for (see widthForColours, ringColours)
 const teamsPlayed = (w = tabVariant()) => (playsLife(w) && !VARIANTS[w].margolus ? lifeTeams : 1);
 // the colours' parts laid at the start (a grid's blocks are made for): its teams, Newcomer's one fewer (see setupParts)
@@ -11707,8 +11706,8 @@ const sectionsOf = (w) => {
     huntSection: (plays && !m.elementary) || battleVariant(w), // (Life's hunt, a walk's battle's; Elementary's rows: none)
     startSection: plays && !m.loops, // (loops: their start their loops, one a lineage, see layLoops)
     colourSection: walkTeamsHere(w) || (plays && !m.margolus && !m.elementary), // (blocks, Elementary: one colour; a walk's on a surface)
-    exploreSection: !!m.explore, // (its colours, see renderExplore)
-    animBar: !m.explore && !m.bases, // (the player: Explore and Bases play nothing)
+    gridsSection: !!m.grids, // (its colours, see renderGrids)
+    animBar: !m.grids && !m.bases, // (the player: Grids and Bases play nothing)
   };
 };
 function compute() {
@@ -11739,8 +11738,8 @@ function compute() {
         compute();
       },
     );
-  if (variant.explore && exploreRuleWhyNot(exploreLook.rule, tabVariant())) {
-    setExploreRule(linkDefault(getSetup(), 'exploreRule')); // (a colouring greyed on the grid clicked: the default, as a link's, see setupFrom)
+  if (variant.grids && gridsRuleWhyNot(gridsLook.rule, tabVariant())) {
+    setGridsRule(linkDefault(getSetup(), 'gridsRule')); // (a colouring greyed on the grid clicked: the default, as a link's, see setupFrom)
     syncDefaults();
   }
   $('planeRow').hidden = !variant.plane || !!variant.elementary; // Life on the plane: its grid (Elementary's: none, see elementaryRows)
@@ -12037,7 +12036,7 @@ function walkRepeat(most) {
   return { from, period, drift, rounds, cap: from + rounds * period };
 }
 
-// A variant's grid, built for every mode on it (Explore's alone, the others' cells or walk laid on it): the plane's (its cells,
+// A variant's grid, built for every mode on it (Grids' alone, the others' cells or walk laid on it): the plane's (its cells,
 // polygons, torus), a surface's (its mesh at the size played, its radius, its shape), else the infinite plane's lattice, its
 // walker along its lines or not (Elementary's rows too, on the unbounded plane)
 function buildGrid(variant) {
@@ -12075,9 +12074,9 @@ function buildWalkOf() {
   needsFull = true; // (a new walk: drawn whole, its sky too, see drawGrid)
   if (VARIANTS[walk.variant].bases) return showNumber(); // (its number written, no figure)
   buildGrid(VARIANTS[walk.variant]);
-  if (VARIANTS[walk.variant].explore) {
-    // (Explore: its grid alone, its ground coloured as its look is now, framed as a game or a walk at its start)
-    walk.exploreLook = { ...exploreLook };
+  if (VARIANTS[walk.variant].grids) {
+    // (Grids: its grid alone, its ground coloured as its look is now, framed as a game or a walk at its start)
+    walk.gridsLook = { ...gridsLook };
     restart();
     if (walk.shape) applyShape();
     updateHint();
@@ -15300,7 +15299,7 @@ for (const k of Object.keys(ROSETTE_SPHERES)) {
 }
 // the menu's order, once every variant made (the surfaces' ants and the rosette spheres too): in each shape's rules: Turtle, then Pivot
 // Cairo right after Squares, Hexagons before Triangles (right after Kites where they are), Tetrakis after Hexagons, the Klein bottle after the Möbius strip, the
-// The modes made on the grids (Explore's, see declareGrid) beside Life, each by a rule of what the grid is (see GRIDS.md, step
+// The modes made on the grids (Grids', see declareGrid) beside Life, each by a rule of what the grid is (see GRIDS.md, step
 // 2), never a list: Rewind on a sheet's tiling with blocks (BLOCKS_OF: their kind, so many
 // cells a block, see meshBlocks; on the plane too, its blocks Margolus's), 3 squares round it (see ringColours), its start on
 // the middle one; Replicators, Langton's
@@ -15344,7 +15343,7 @@ const ON_LIFE_GRIDS = [
 for (const [life, n] of Object.entries(NAV))
   if (n[0] === 'Life') {
     const grid = life.slice(4);
-    if (!familyPlace(`explore${grid}`)) joinTiling(`explore${grid}`, life); // (Explore's grid in its tiling's tab, beside Life's, where its family is said by Life's)
+    if (!familyPlace(`grids${grid}`)) joinTiling(`grids${grid}`, life); // (Grids' grid in its tiling's tab, beside Life's, where its family is said by Life's)
     for (const [mode, rule, goes, fields] of ON_LIFE_GRIDS) {
       const w = `${menuWord(mode)}${grid}`;
       if (!goes(life, n) || NOT_YET.includes(w)) continue;
@@ -15354,17 +15353,17 @@ for (const [life, n] of Object.entries(NAV))
       joinTiling(w, life); // (in its tiling's tab, beside Life's)
     }
   }
-// Explore on the infinite plane: its grids, the cells' walks' (their lattice), a ground alone (see drawTilesGround)
+// Grids on the infinite plane: its grids, the cells' walks' (their lattice), a ground alone (see drawTilesGround)
 for (const [w, n] of Object.entries(NAV))
   if (n[0] === 'Walk' && n[1] === '2D' && n[3] === 'Turtle' && n[4] === 'cells') {
-    const e = variantName('Explore', n[2], null, null, '', SPACES[n[1]][0]); // (its space in its key, as in its link: see variantWords)
+    const e = variantName('Grids', n[2], null, null, '', SPACES[n[1]][0]); // (its space in its key, as in its link: see variantWords)
     VARIANTS[e] = {
       lattice: VARIANTS[w].lattice,
-      explore: true,
+      grids: true,
       where: VARIANTS[declaredGrid((m, at) => !!m.plane && at[2] === n[2])].where,
     };
     VARIANT_ICONS[e] = VARIANT_ICONS[w];
-    NAV[e] = ['Explore', '2D', n[2], 'Colours', ''];
+    NAV[e] = ['Grids', '2D', n[2], 'Colours', ''];
   }
 // the plane's turtles' words their Life grid's: along its lines, or from cell to cell
 for (const [w, n] of Object.entries(NAV))
@@ -18160,7 +18159,7 @@ function applyShape() {
   const sh = walk.shape,
     R = walk.R;
   if (!walk.life && (walk.vert ?? walk.tile)) {
-    // (a walk's points; Explore: no walker)
+    // (a walk's points; Grids: no walker)
     const { wx, wy, wz } = walk;
     for (let i = 0; i <= walk.n; i++) [wx[i], wy[i], wz[i]] = placePoint(walk.vert ? walk.vert[i] : walk.tile[i]);
   }
@@ -23765,7 +23764,7 @@ const lifeParts = () =>
       ? 3
       : 1
     : !playsLife(walk.variant) || walk.life.loops
-      ? 1 // (Explore: its colours its tiles' looks; a loop rule: its colours its states, drawn; no teams, see teamsPlayed)
+      ? 1 // (Grids: its colours its tiles' looks; a loop rule: its colours its states, drawn; no teams, see teamsPlayed)
       : walk.life.colours - (walk.life.newcomer ? 1 : 0); // (any sheet's mesh a torus's; Newcomer: the teams below's, as the walk was built)
 function startColours(seed) {
   if (walk.life.loops) {
@@ -23825,9 +23824,9 @@ function fitLifeTeams(variant) {
   fitTeams(); // (its size's mesh made for them, see pickedFigure)
   fillGridSizes(kind, variant.initial);
 }
-// Explore: its rule (how a cell's colour is found) and its palette (see EXPLORE_PALETTES), each a choice of its section
+// Grids: its rule (how a cell's colour is found) and its palette (see GRIDS_PALETTES), each a choice of its section
 // Distance's colours, a notch each: so many of its palette's (its 5th, Abyss's and Embers', none then), 4 by default
-const EXPLORE_RULES = [
+const GRIDS_RULES = [
   ['tiles', 'Tiles', 'Two cells side by side never the same colour, with all its colours'],
   [
     'distance',
@@ -23843,7 +23842,7 @@ const EXPLORE_RULES = [
     "As many lunes, pole to pole, as it cuts alike, side by side never the same colour (a rosette sphere's, a globe's)",
   ],
 ];
-const EXPLORE_PALETTES = [
+const GRIDS_PALETTES = [
   ['Clay', ['#C8553D', '#F28F3B', '#FFD5C2', '#588B8B'], 'Baked earth, apricot and a sea green'],
   ['Bauhaus', ['#E63946', '#F1C40F', '#1D3557', '#F1FAEE'], 'Red, yellow, navy and white'],
   ['Mochi', ['#FFB5A7', '#FCD5CE', '#B8E0D2', '#9DC3C2'], 'Soft pinks and mints'],
@@ -23863,12 +23862,12 @@ const EXPLORE_PALETTES = [
   ['Ocean', ['#3283E4', '#2D80E2', '#2A7DE1', '#2678DB'], "Earth's sea blues, barely apart"],
   ['Deep ocean', ['#2569BF', '#2266BB', '#1F63B8', '#1C5FB2'], "Earth's sea blues in the dark, barely apart"],
 ]; // (name, colours, words)
-// Explore's lines: black over its colours, their opacity in % (Grid, under its palettes): 20 over the colourings whose
+// Grids' lines: black over its colours, their opacity in % (Grid, under its palettes): 20 over the colourings whose
 // cells read by their outlines (its kinds of tile, distances, hemispheres, lunes), none else
-const EXPLORE_GRIDS = Array.from({ length: 11 }, (_, k) => 10 * k);
-const exploreGridOf = (rule) => (['kind', 'distance', 'hemispheres', 'lunes'].includes(rule) ? 20 : 0);
-const exploreLook = { rule: 'tiles', palette: 0, colours: LINK_DEFAULTS.exploreColours, isolated: 0, from: 0, grid: 0 }, // (colours: so many of its rule's, 0 all of them, see exploreLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link; grid: its lines' opacity in %, black)
-  explorePalette = () => EXPLORE_PALETTES[exploreLook.palette][1];
+const GRIDS_OPACITIES = Array.from({ length: 11 }, (_, k) => 10 * k);
+const gridsLinesOf = (rule) => (['kind', 'distance', 'hemispheres', 'lunes'].includes(rule) ? 20 : 0);
+const gridsLook = { rule: 'tiles', palette: 0, colours: LINK_DEFAULTS.gridsColours, isolated: 0, from: 0, lines: 0 }, // (colours: so many of its rule's, 0 all of them, see gridsLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link; grid: its lines' opacity in %, black)
+  gridsPalette = () => GRIDS_PALETTES[gridsLook.palette][1];
 // a graph's colouring, no two neighbours alike (eachNeighbour(a, put): each of node a's), DSatur's (Brélaz 1979): the node
 // most bound first (the most colours among its neighbours), its first colour free (1, 2…); its order and its colours. As
 // many colours as a planar graph's 4 most often, not always
@@ -23945,10 +23944,10 @@ function blockColours(xy, pairs, m, P, [k, l]) {
     within = (colour) => colour?.every((c) => c <= P) && colour;
   return within(dsatur(k * m * l, each).colour) || within(paletteColours(k * m * l, each, P, 20000)) || null;
 }
-// A grid's fields for Explore's colourings: its cells' faces (Sides: each cell's face of its solid, see cellFaces), their
+// A grid's fields for Grids' colourings: its cells' faces (Sides: each cell's face of its solid, see cellFaces), their
 // kinds (Kind of tile), a periodic plane's lattice (Tiles: a block of its lattice cells cloned, see alternationOf), two cells apart
 // (Tiles: coloured piece by piece, see pieceByPiece); a surface's from its mesh, the plane's from its kind and width:
-// Explore's grid and Tiles' ground alike (see groundColours)
+// Grids' grid and Tiles' ground alike (see groundColours)
 const surfaceColouring = (g) => ({
   faces: g.cellFaces ?? null,
   ...surfaceLunes(g),
@@ -23961,7 +23960,7 @@ const surfaceColouring = (g) => ({
 // lunes as rosetteParts' in halves, each disc's; a globe's fewest columns), a pole's cell none (-1); none elsewhere
 const inLunes = (surface) => surface === 'globe' || !!SURFACES[surface]?.disc;
 // a globe's cell's hemisphere (0 north, 1 south: by its centre's height) and its lune of K between meridians (its caps none,
-// -1): its Duel's halves and its colours' lunes (see FIGURE_PARTS), Explore's Hemispheres and Max lunes alike
+// -1): its Duel's halves and its colours' lunes (see FIGURE_PARTS), Grids' Hemispheres and Max lunes alike
 const globeHalf = (g, t) => (g.cen[3 * t + 2] > 0 ? 0 : 1),
   globeLune = (g, t, K) => (t > 0 && t < g.n - 1 ? Math.floor(g.along[t] * K) : -1);
 function surfaceLunes(g) {
@@ -23992,26 +23991,24 @@ const planeColouring = (kind, W, torus = planeTorus(kind)) => {
     alternated: alternatedBy(baseOf(kind), (t) => basePlace(kind, ...(t < n ? xy(t) : walls[t - n]))), // (a rectangle's by its base grid's places, its walls' too)
   };
 };
-// Tiles: each cell's ground (what shows where nothing is painted) its colour in Explore, by its colouring there and a
-// palette of its, the theme's (TILES_PALETTES, Grid's last choices, after its lines: see GRID_LINES; exploreLevels on the grid shown), packed; off,
+// Tiles: each cell's ground (what shows where nothing is painted) its colour in Grids, by its colouring there and a
+// palette of its, the theme's (TILES_PALETTES, Grid's last choices, after its lines: see GRID_LINES; gridsLevels on the grid shown), packed; off,
 // null: one ground for all, Earth's sea or the theme's (see blankTile)
 const TILES_PALETTES = {
   light: ['Mist', 'Blush', 'Celadon', 'Lilac', 'Clay', 'Bauhaus', 'Mochi', 'Sage'],
   dark: ['Slate', 'Garnet', 'Moss', 'Plum', 'Azulejo', 'Jewel', 'Abyss', 'Embers'],
-}; // (Explore's palettes by name, the page's theme's: pale in the light, the black live cells read over them, dark in the dark, the light ones, then Explore's first four in the light, its next four in the dark; a pill each pair, its place kept from one theme to the other)
+}; // (Grids' palettes by name, the page's theme's: pale in the light, the black live cells read over them, dark in the dark, the light ones, then Grids' first four in the light, its next four in the dark; a pill each pair, its place kept from one theme to the other)
 // under Earth, Grid's palettes one: its sea's blues, the theme's (any palette picked: it)
 const EARTH_PALETTES = { light: 'Ocean', dark: 'Deep ocean' };
 const tilesPalettes = () => (oceanOn() ? [EARTH_PALETTES[themeName()]] : TILES_PALETTES[themeName()]);
 const tilesPalette = () => {
   const at = Number($('gridFinish').value) - GRID_LINES.length,
     names = tilesPalettes();
-  return at < 0
-    ? null
-    : (EXPLORE_PALETTES.find(([name]) => name === names[Math.min(at, names.length - 1)])?.[1] ?? null);
+  return at < 0 ? null : (GRIDS_PALETTES.find(([name]) => name === names[Math.min(at, names.length - 1)])?.[1] ?? null);
 };
 // Display › Grid's ground on at variant w (the walk shown's: see groundStyle)
 const tilesOn = (w) => !!tilesPalette() && shows('tiles', w) && !(thumbnailWanted && !walk.plane && !walk.surface); // (a thumbnail of a walk or a creature on the infinite plane: its path alone, no ground, as no grid's lines)
-// Explore's colouring that fits a grid, its first (a link's default): Distance's rings on the spheres whose rings go round
+// Grids' colouring that fits a grid, its first (a link's default): Distance's rings on the spheres whose rings go round
 // them (rosettes, the globe, the icosahedron's and the dodecahedron's: bands), the cube's pits and bumps (round each), Menger's
 // sponge (the same squares alternating; Distance a breadth-first pass, where Tiles' DSatur, for each next cell, walks past
 // every one already taken out of its Sets: 7 s on its 336,384 cells) and the 2D discs, but those
@@ -24026,7 +24023,7 @@ const DISTANCE_GRIDS = [
     'cubeMengerSponge',
   ],
   TILES_DISCS = ['hats', 'spectre', 'pinwheel', 'pinwheelTriangle'];
-const exploreRuleOf = (w) => {
+const gridsRuleOf = (w) => {
   const { shape = '', tiling = shape } = variantWords(w), // (Bases none, see variantWords; a ball of rosettes its tiling's)
     [, family, n] = tiling.match(/^(hexa|flower)(\d+)$/) ?? [], // (a rosette by its family and its turns, flat or on a ball)
     tiles = family
@@ -24037,19 +24034,19 @@ const exploreRuleOf = (w) => {
   return tiles ? 'tiles' : 'distance';
 };
 let groundMemo = {};
-// A grid's ground, the way it is coloured: Explore's, its colours as picked, opaque, a colour isolated alone; under a walk or a
-// Life, Display › Grid's (none off Tiles), pale, Explore's colouring that fits the grid (Distance's in 2 colours), never its
+// A grid's ground, the way it is coloured: Grids', its colours as picked, opaque, a colour isolated alone; under a walk or a
+// Life, Display › Grid's (none off Tiles), pale, Grids' colouring that fits the grid (Distance's in 2 colours), never its
 // own picked
 const groundStyle = (w) =>
-  VARIANTS[w]?.explore
+  VARIANTS[w]?.grids
     ? {
-        look: walk.exploreLook,
-        palette: EXPLORE_PALETTES[walk.exploreLook.palette][1],
-        isolated: walk.exploreLook.isolated,
+        look: walk.gridsLook,
+        palette: GRIDS_PALETTES[walk.gridsLook.palette][1],
+        isolated: walk.gridsLook.isolated,
         alpha: 1,
       } // (its look as it was built with: the menu's the next grid's meanwhile)
     : {
-        look: { rule: exploreRuleOf(w), colours: exploreRuleOf(w) === 'distance' ? 2 : 0 },
+        look: { rule: gridsRuleOf(w), colours: gridsRuleOf(w) === 'distance' ? 2 : 0 },
         palette: tilesOn(w) && tilesPalette(),
         isolated: 0,
         alpha: GROUND_ALPHA,
@@ -24066,7 +24063,7 @@ function groundColours() {
   if (groundMemo.of !== of || groundMemo.key !== key) {
     // (the plane's walls coloured with its cells, as tiles of its grid: each brick in the gold of its colour, see WALL_GOLDS)
     const M = P && planeMesh(P.kind, P.W, P.torus, P.row, true),
-      { level: levels, most } = exploreLevels(
+      { level: levels, most } = gridsLevels(
         M ? cellNeighbours(M.start, M.list, M.nv) : cornerNeighbours(g),
         M ? M.start.length - 1 : n,
         P ? planeColouring(P.kind, P.W, P.torus) : surfaceColouring(g),
@@ -24074,8 +24071,8 @@ function groundColours() {
         look,
       ),
       shown = levels.reduce((m, l) => Math.max(m, l), 0);
-    if (isolated > shown) exploreLook.isolated = walk.exploreLook.isolated = 0; // (a colour isolated not used here: all of them)
-    const colours = exploreColours(levels, palette, exploreLook.isolated && isolated).map((c) => texelRgba(c, alpha)),
+    if (isolated > shown) gridsLook.isolated = walk.gridsLook.isolated = 0; // (a colour isolated not used here: all of them)
+    const colours = gridsColours(levels, palette, gridsLook.isolated && isolated).map((c) => texelRgba(c, alpha)),
       golds = WALL_GOLDS.map((c) => texelRgba(c, GROUND_ALPHA));
     groundMemo = {
       of,
@@ -24092,8 +24089,8 @@ function groundColours() {
 // plane coloured alone (DSatur, its pattern whole), its cells' neighbours across a fold not counted: two cells alike may meet
 // there (apart: see cellsApart)
 const pieceByPiece = (n, bySide, apart) => dsatur(n, (t, put) => bySide(t, (u) => !apart(t, u) && put(u))).colour;
-// (look: its rule and Distance's colours, Explore's as picked, Display › Grid's its own: see groundStyle)
-function exploreLevels(nbr, n, { faces, kinds, apart, alternated, halves, lunes }, palette, look) {
+// (look: its rule and Distance's colours, Grids' as picked, Display › Grid's its own: see groundStyle)
+function gridsLevels(nbr, n, { faces, kinds, apart, alternated, halves, lunes }, palette, look) {
   const side = sideOf(nbr),
     P = palette.length,
     own = { sides: faces, hemispheres: halves, lunes }, // (the rules a grid needs its own cuts for: none, Tiles)
@@ -24145,7 +24142,7 @@ function exploreLevels(nbr, n, { faces, kinds, apart, alternated, halves, lunes 
     return { level, most: P };
   }
   // (its colours in turn, so many as asked: past them the first again, two neighbours alike then; past the palette's last,
-  // its own colours, see exploreColours)
+  // its own colours, see gridsColours)
   return foldedLevels(level, look);
 }
 // the colours a look asks of so many: its Max, 0 all of them
@@ -24156,10 +24153,10 @@ function foldedLevels(level, look) {
     k = coloursAsked(look, most);
   return { level: k < most ? level.map((l) => 1 + ((l - 1) % k)) : level, most };
 }
-// Explore's colours, as many as its levels ask: its palette's, then each a mix of two of them side by side (a 5th: its 1st and
+// Grids' colours, as many as its levels ask: its palette's, then each a mix of two of them side by side (a 5th: its 1st and
 // 2nd half and half…), where DSatur or the faces take more than the palette has; a colour isolated alone, the others white
-// (1 its first, 0 none: see renderExplore)
-const exploreColours = (levels, P, isolated) => {
+// (1 its first, 0 none: see renderGrids)
+const gridsColours = (levels, P, isolated) => {
   const most = levels.reduce((m, c) => Math.max(m, c), 0);
   return Array.from({ length: Math.max(P.length, most) }, (_, k) =>
     isolated && k !== isolated - 1
@@ -24174,8 +24171,8 @@ const exploreColours = (levels, P, isolated) => {
 const tileKinds = (corners, protos = null) =>
   typedOf(Int32Array, corners.start.length - 1, (t) => (protos ? protos[t] : corners.start[t + 1] - corners.start[t]));
 // its section: the rules as cards, then the palettes, each a tile with its colours
-// an Explore colouring's why not at variant w ('' allowed): the cuts of its own it needs (a solid's faces, a sphere's lunes)
-const exploreRuleWhyNot = (key, w) =>
+// a Grids colouring's why not at variant w ('' allowed): the cuts of its own it needs (a solid's faces, a sphere's lunes)
+const gridsRuleWhyNot = (key, w) =>
   key !== 'tiles' && !VARIANTS[w].life
     ? 'Not on the infinite plane: no middle, one kind of tile.'
     : key === 'sides' && !facesCount(surfaceOf(VARIANTS[w]))
@@ -24183,63 +24180,59 @@ const exploreRuleWhyNot = (key, w) =>
       : ['hemispheres', 'lunes'].includes(key) && !inLunes(surfaceOf(VARIANTS[w]))
         ? 'On a rosette sphere or a globe only.'
         : '';
-// a colouring picked: its lines at its default (see exploreGridOf)
-function setExploreRule(rule) {
-  exploreLook.rule = rule;
-  exploreLook.grid = exploreGridOf(rule);
+// a colouring picked: its lines at its default (see gridsLinesOf)
+function setGridsRule(rule) {
+  gridsLook.rule = rule;
+  gridsLook.lines = gridsLinesOf(rule);
 }
-function renderExplore() {
+function renderGrids() {
   const pick = (key, value) => () => {
-    if (key === 'rule') setExploreRule(value);
-    else exploreLook[key] = value;
+    if (key === 'rule') setGridsRule(value);
+    else gridsLook[key] = value;
     compute();
   };
   // (its colours under its cards, Max: a notched slider always there, 1 to its rule's most on the grid shown, its last all of
-  // them (0), fewer taken in turn, see exploreLevels; Hemispheres' 2 by its rule, greyed)
-  const most = groundColours()
-      ? groundMemo.most
-      : walk.lattice
-        ? motifLevels(exploreLook).most
-        : explorePalette().length, // (the grid shown's, once built; before, its palette's)
-    asked = exploreLook.colours ? Math.min(exploreLook.colours, most) : most;
+  // them (0), fewer taken in turn, see gridsLevels; Hemispheres' 2 by its rule, greyed)
+  const most = groundColours() ? groundMemo.most : walk.lattice ? motifLevels(gridsLook).most : gridsPalette().length, // (the grid shown's, once built; before, its palette's)
+    asked = gridsLook.colours ? Math.min(gridsLook.colours, most) : most;
   sizeGauge(
-    $('exploreColoursGauge'),
+    $('gridsColoursGauge'),
     most,
     asked - 1,
     () => {},
     (k) => {
-      exploreLook.colours = k + 1 < most ? k + 1 : 0;
+      gridsLook.colours = k + 1 < most ? k + 1 : 0;
       compute();
     },
     most - 1,
     true,
   );
-  greyInput($('exploreColoursGauge').firstChild, $('exploreColoursGauge').closest('.pill-row'), ({ exploreRule }) =>
-    exploreRule === 'hemispheres' ? 'Its 2 colours: its north and its south.' : '',
+  greyInput($('gridsColoursGauge').firstChild, $('gridsColoursGauge').closest('.pill-row'), ({ gridsRule }) =>
+    gridsRule === 'hemispheres' ? 'Its 2 colours: its north and its south.' : '',
   );
   // (Distance's first cells: its faces' centres or its corners, on a solid only)
   pillRow(
-    $('exploreFrom'),
+    $('gridsFrom'),
     'From',
     'What Distance counts its steps from, and Sides colours round',
     [
       ['Centres', "Each face's centre"],
       ['Corners', 'Each corner of the solid'],
     ],
-    exploreLook.from,
+    gridsLook.from,
     0,
     (k) => {
-      exploreLook.from = k;
+      gridsLook.from = k;
       compute();
     },
-    ({ w, exploreRule }) =>
-      ['distance', 'sides'].includes(exploreRule) && onSolid(surfaceOf(VARIANTS[w]))
+    ({ w, gridsRule }) =>
+      ['distance', 'sides'].includes(gridsRule) && onSolid(surfaceOf(VARIANTS[w]))
         ? ''
         : 'Only for Distance and Sides, on a solid.',
   );
   // (a colour alone, the others white: All, then a to e, each greyed where the grid shown has it not)
   pillRow(
-    $('exploreIsolate'),
+    $('gridsIsolate'),
     'Isolate',
     'A colour alone, the others white',
     [
@@ -24248,34 +24241,34 @@ function renderExplore() {
         name,
         `Its colour ${k + 1}`,
         () => (k < asked ? '' : 'Not used here.'),
-        colourDot(explorePalette()[k]),
+        colourDot(gridsPalette()[k]),
       ]),
     ],
-    exploreLook.isolated,
+    gridsLook.isolated,
     0,
     (k) => {
-      exploreLook.isolated = k;
+      gridsLook.isolated = k;
       compute();
     },
   );
-  const ruleByDefault = linkDefault(getSetup(), 'exploreRule'); // (the shape's: Distance on those ringed round, else Tiles)
-  $('exploreRules').replaceChildren(
-    ...EXPLORE_RULES.map(([key, name, detail]) =>
+  const ruleByDefault = linkDefault(getSetup(), 'gridsRule'); // (the shape's: Distance on those ringed round, else Tiles)
+  $('gridsRules').replaceChildren(
+    ...GRIDS_RULES.map(([key, name, detail]) =>
       card({
-        pic: icon(`explore-${key}`),
+        pic: icon(`grids-${key}`),
         name,
         detail,
-        on: exploreLook.rule === key,
+        on: gridsLook.rule === key,
         byDefault: key === ruleByDefault ? 'yes' : '',
-        whyNot: ({ w }) => exploreRuleWhyNot(key, w),
+        whyNot: ({ w }) => gridsRuleWhyNot(key, w),
         click: pick('rule', key),
-        choice: `exploreRule:${key}`,
+        choice: `gridsRule:${key}`,
       }),
     ),
-  ); // (cards, as the rules of Life, each its picture: see ICONS' explore-…)
-  $('explorePalettes').replaceChildren(
+  ); // (cards, as the rules of Life, each its picture: see ICONS' grids-…)
+  $('gridsPalettes').replaceChildren(
     tileGroup(
-      EXPLORE_PALETTES.map(([name, colours, words], i) =>
+      GRIDS_PALETTES.map(([name, colours, words], i) =>
         tile({
           pic: `<svg class="icon" viewBox="0 0 24 24">${colours
             .map(
@@ -24285,27 +24278,27 @@ function renderExplore() {
             .join('')}</svg>`,
           text: name,
           title: words,
-          on: exploreLook.palette === i,
+          on: gridsLook.palette === i,
           click: pick('palette', i),
-          choice: `explorePalette:${i}`,
+          choice: `gridsPalette:${i}`,
         }),
       ),
     ),
   ); // (one choice among them: a tile group, as the hunt's zones)
   sizeGauge(
-    $('exploreGridGauge'),
-    EXPLORE_GRIDS,
-    exploreLook.grid,
+    $('gridsLinesGauge'),
+    GRIDS_OPACITIES,
+    gridsLook.lines,
     (k) => {
-      exploreLook.grid = EXPLORE_GRIDS[k];
+      gridsLook.lines = GRIDS_OPACITIES[k];
       needsFull = true;
     },
     (k) => {
-      exploreLook.grid = EXPLORE_GRIDS[k];
+      gridsLook.lines = GRIDS_OPACITIES[k];
       needsFull = true;
       syncLink();
     },
-    EXPLORE_GRIDS.indexOf(exploreGridOf(exploreLook.rule)),
+    GRIDS_OPACITIES.indexOf(gridsLinesOf(gridsLook.rule)),
   ); // (its lines' opacity, seen as it is dragged)
 }
 // A Life's game (walk.life) by its rule, on its grid's cells (grid: its neighbours, rings, seed, blocks…), n of them: its
@@ -26579,11 +26572,11 @@ function buildLifePlane(seq) {
   stopHunt(); // (a new grid, rule or colours: the starts found were another game's, see lifeHuntKey)
   renderBuilt();
 }
-// the menu's parts that read the grid built, the plane's and a surface's alike (Explore's Colours and Isolate on the plane
+// the menu's parts that read the grid built, the plane's and a surface's alike (Grids' Colours and Isolate on the plane
 // drawn before its grid till v0.5.883: their counts the grid's before)
 function renderBuilt() {
   renderTeams(); // the blocks a figure fits, and its size's words (its colours fitted)
-  if (VARIANTS[walk.variant].explore) renderExplore(); // (its Max notches and Isolate's colours: its rule's colours on this grid)
+  if (VARIANTS[walk.variant].grids) renderGrids(); // (its Max notches and Isolate's colours: its rule's colours on this grid)
   renderPlaneRow(); // (its starts: Text where a picture can be laid)
   renderRuleSection(); // (what it shows of the grid: its page's blocks, their max period here; a share rule's counts)
 }
@@ -26930,7 +26923,7 @@ function renderPlaneRow() {
     $(`outline-${shape}-${torus ? 'torus' : 'walled'}`).dataset.choice =
       `outline:${shape}-${torus ? 'torus' : 'walled'}`; // (its choice's key, see choicesAt)
     setTile($(`outline-${shape}-${torus ? 'torus' : 'walled'}`), {
-      on: outlineOf(kind) === shape && planeTorus(kind) === torus, // (Explore's too: a torus's seam its colours', its walls not drawn)
+      on: outlineOf(kind) === shape && planeTorus(kind) === torus, // (Grids' too: a torus's seam its colours', its walls not drawn)
       whyNot: ({ w: v }) => {
         const k = VARIANTS[v].plane;
         return k && VARIANTS[v].life && !APERIODIC[k] && outlineOf(k, shape, torus) === shape ? '' : where;
@@ -27968,7 +27961,7 @@ function drawLifePlane() {
   const L = walk.life,
     ctx = layers.path;
   for (const c of [layers.path, layers.line, layers.fill, layers.overlay]) c.clearRect(0, 0, canvasWidth, canvasHeight); // no walker
-  // (the plane's walls and dead cells: its own, under; Explore: its ground alone, no cell painted over it)
+  // (the plane's walls and dead cells: its own, under; Grids: its ground alone, no cell painted over it)
   gpuPlane(
     L
       ? (out) => gpuLook(L, out, { ...lifeLook(L), wall: [0, 0, 0, 0], dead: [0, 0, 0, 0] })
@@ -32664,7 +32657,7 @@ const startZone = () => (plane.start === 'icons' ? plane.icon : plane.start === 
 const HUNTED_STARTS = ['seed', 'icons', 'wild', 'patterns', 'digits']; // (the starts drawn at random, Digits' numbers: the hunt's, see huntPlan)
 const huntOn = () =>
   !!walk.life &&
-  playsLife(tabVariant()) && // (a rule played: Explore's cells coloured once, no hunt)
+  playsLife(tabVariant()) && // (a rule played: Grids' cells coloured once, no hunt)
   !walk.life.loops &&
   HUNTED_STARTS.includes(plane.start) &&
   TEAM_COUNTS.includes(walk.life.colours); // (a Life variant's: not a walk's while the run before it still plays)
@@ -34145,7 +34138,7 @@ function middleCells(i = 0, K = 1) {
   middleMemo.set(key, cells);
   return cells;
 }
-// Explore's Distance's first cells: on a solid (Boy's surface's too), its faces' centres all (see solidFaceCentres), or its
+// Grids' Distance's first cells: on a solid (Boy's surface's too), its faces' centres all (see solidFaceCentres), or its
 // corners (look.from 1: its From's Corners); a globe's, its north cap; else the grid's middle
 const distanceFrom = (look) =>
   walk.plane || !onSolid(surfaceOf(VARIANTS[walk.variant]))
@@ -34337,12 +34330,12 @@ const sameSetup = (a, b, apart = ['version']) =>
 function getSetup() {
   const w = tabVariant(),
     variant = VARIANTS[w],
-    life = playsLife(w), // (its rule and start; Explore's: its colours, see exploreLook)
+    life = playsLife(w), // (its rule and start; Grids': its colours, see gridsLook)
     s = {
       ...variantWords(w),
       ...(readsDigits(w) ? { [life ? 'popNumber' : 'walkNumberA']: formulaInUse } : {}),
     };
-  if (!variant.explore && (!variant.life || gensShown())) s.maxSteps = lengthAsked(); // (the length asked: digits, or generations)
+  if (!variant.grids && (!variant.life || gensShown())) s.maxSteps = lengthAsked(); // (the length asked: digits, or generations)
   if (variant.bases) s.numberBase = numberBase;
   // (a size of two dimensions, a ring's rows and length, written whole as played: the link opens it as shown, whatever the
   // usual length then; see torusDims, widthSize)
@@ -34403,11 +34396,11 @@ function getSetup() {
   if (variant.net) s.playRule = walkRuleOf(variant); // (a walk's rule, its first too)
   if (variant.antOf) s.playRule = `${antByDigits ? 'digits ' : ''}${antRuleOf(w)}`; // ("digits 1R0 0L0": by the digits)
   if (variant.worm) s.playRule = worm.byDigits ? 'digits' : worm.rule;
-  if (variant.explore) s.exploreRule = exploreLook.rule;
-  if (variant.explore) s.explorePalette = linkWord(EXPLORE_PALETTES[exploreLook.palette][0]); // (by its name: abyss)
-  if (variant.explore) s.exploreColours = exploreLook.colours;
-  if (variant.explore) s.exploreFrom = exploreLook.from;
-  if (variant.explore) s.exploreGrid = exploreLook.grid; // (its lines' opacity, in %) // (Distance's From: 0 its faces' centres, 1 its corners)
+  if (variant.grids) s.gridsRule = gridsLook.rule;
+  if (variant.grids) s.gridsPalette = linkWord(GRIDS_PALETTES[gridsLook.palette][0]); // (by its name: abyss)
+  if (variant.grids) s.gridsColours = gridsLook.colours;
+  if (variant.grids) s.gridsFrom = gridsLook.from;
+  if (variant.grids) s.gridsLines = gridsLook.lines; // (its lines' opacity, in %) // (Distance's From: 0 its faces' centres, 1 its corners)
   s.displayTheme = themeName();
   for (const [field, key] of LINK_DISPLAY) {
     const box = $(DISPLAY_DEFAULTS[key][0]);
@@ -34463,13 +34456,13 @@ function applySetup(s) {
   if (BATTLE_RULES[battleRule][0] === 'custom') battleCustom = ways;
   battleStartsWay = readSetting(s, 'battleStarts', (way) => STARTS_WAYS.some(([w]) => w === way));
   battleSeed = Number(s.battleDraw) || 1;
-  exploreLook.rule = readSetting(s, 'exploreRule', (r) => EXPLORE_RULES.some(([key]) => key === r));
-  exploreLook.colours = Number(readSetting(s, 'exploreColours', (c) => Number.isInteger(Number(c)) && Number(c) >= 0));
-  exploreLook.from = Number(readSetting(s, 'exploreFrom', (f) => ['0', '1'].includes(String(f))));
-  exploreLook.grid = Number(readSetting(s, 'exploreGrid', (g) => EXPLORE_GRIDS.includes(Number(g))));
-  exploreLook.palette = Math.max(
+  gridsLook.rule = readSetting(s, 'gridsRule', (r) => GRIDS_RULES.some(([key]) => key === r));
+  gridsLook.colours = Number(readSetting(s, 'gridsColours', (c) => Number.isInteger(Number(c)) && Number(c) >= 0));
+  gridsLook.from = Number(readSetting(s, 'gridsFrom', (f) => ['0', '1'].includes(String(f))));
+  gridsLook.lines = Number(readSetting(s, 'gridsLines', (g) => GRIDS_OPACITIES.includes(Number(g))));
+  gridsLook.palette = Math.max(
     0,
-    EXPLORE_PALETTES.findIndex(([name]) => linkWord(name) === readSetting(s, 'explorePalette')),
+    GRIDS_PALETTES.findIndex(([name]) => linkWord(name) === readSetting(s, 'gridsPalette')),
   ); // (none: the first)
   battleOrder = s.battleOrder ? [...String(s.battleOrder)].map((c) => c.charCodeAt(0) - 97) : null; // (so=acb: see startsOrder)
   RIVALS.forEach((id, j) => {
@@ -34576,7 +34569,7 @@ const variantWords = (w) => {
   if (variantWordsMemo[w]) return variantWordsMemo[w];
   const [kind, space, shape, rule, side] = NAV[w],
     fam = familyOf(w),
-    first = Object.values(NAV).find((n) => n[0] === kind && n[2] === shape); // (its shape first said in another space of its mode: Explore's Squares in 2D infinite, after 2D boxed's)
+    first = Object.values(NAV).find((n) => n[0] === kind && n[2] === shape); // (its shape first said in another space of its mode: Grids' Squares in 2D infinite, after 2D boxed's)
   return (variantWordsMemo[w] = {
     mode: menuWord(kind),
     ...(first[1] !== space ? { space: menuWord(SPACES[space][0]) } : {}), // (by its name shown: 2dInfinite)
@@ -34682,6 +34675,12 @@ const GALLERY_KEY = 'tessera.setups',
 // old version), its last saved only
 // (an entry whose words say no variant of the menu: not read)
 const readEntry = (x) => {
+  if (x?.setup?.mode === 'explore')
+    x.setup = JSON.parse(
+      JSON.stringify(x.setup)
+        .replace(/exploreGrid/g, 'gridsLines')
+        .replace(/explore/g, 'grids'),
+    ); // (Grids' words before it was so named, v0.5.1421: a card kept since read anew)
   if (!x?.setup || !setupVariant(x.setup)) return null;
   if (/^famous(\.|$)/.test(x.setup.popStart ?? '')) x.setup.popStart = x.setup.popStart.replace(/^famous/, 'patterns'); // (Famous's word before its zone was named Patterns, v0.5.982: a card kept since read anew)
   return x;
@@ -35233,9 +35232,9 @@ async function syncGallery() {
   writeGallery(
     [
       ...list.filter((x) => merged.cards[thumbnailKey(x.setup)]),
-      ...Object.entries(merged.cards)
-        .filter(([key]) => !known.has(key))
-        .map(([, x]) => x),
+      ...Object.values(merged.cards)
+        .map(readEntry)
+        .filter((x) => x && !known.has(thumbnailKey(x.setup)) && !merged.gone[thumbnailKey(x.setup)]), // (one kept in older words: its new ones known, or deleted)
     ],
     true,
   );
@@ -35686,11 +35685,11 @@ function restart() {
     bounds3 = [-R, R, -R, R, -R, R];
     walk.visits.fill(0);
     walk.maxVisits = 1;
-    if (walk.tile && !walk.stepTiles) walk.visits[walk.tile[0]] = 1; // a tile walk starts on its first tile (Explore: no walker)
+    if (walk.tile && !walk.stepTiles) walk.visits[walk.tile[0]] = 1; // a tile walk starts on its first tile (Grids: no walker)
     if (walk.life) lifeReset();
   } else if (walk.plane) {
     // the frame is the grid (Space-time: its cubes', from its first layer, see stackLayer)
-    if (walk.life) lifeReset(); // (Explore: its grid alone)
+    if (walk.life) lifeReset(); // (Grids: its grid alone)
     walk.is3d = walk.stacked;
     if (walk.is3d) {
       const L = walk.life,
@@ -35912,7 +35911,7 @@ function planeMotif(lat, lines) {
     for (let y = -8; y <= 8; y++) cells.push([alternationOf(kind)(x, y), planeCorners(kind, x, y).map(place)]);
   return { w, h: H, cells };
 }
-// the infinite plane's motif's levels, its alternation's, folded as look asks (as exploreLevels' Tiles), and their most
+// the infinite plane's motif's levels, its alternation's, folded as look asks (as gridsLevels' Tiles), and their most
 const motifLevels = (look) =>
   foldedLevels(
     planeMotif(walk.lattice, !!walk.lines).cells.map(([k]) => k + 1),
@@ -35934,7 +35933,7 @@ function drawTilesGround(ctx) {
     const picture = new OffscreenCanvas(W, H),
       g = picture.getContext('2d');
     g.scale(W / M.w, H / M.h);
-    const colours = exploreColours(level, palette, isolated);
+    const colours = gridsColours(level, palette, isolated);
     for (const [t, [, corners]] of M.cells.entries()) {
       g.fillStyle = colours[level[t] - 1];
       g.beginPath();
@@ -36740,13 +36739,13 @@ const GRID_LINES = [
   ['Strong', 'The lines marked four times as much: they show over strong colours', 4],
 ];
 // (past the lines a ground: Tiles', no lines, but Faint ones on the rosettes' tilings, 2D discs and the Rosettes balls, where
-// Explore colours by Distance: their rings' cells alike side by side; Explore's lines its own, black, see exploreLook.grid; a
+// Grids colours by Distance: their rings' cells alike side by side; Grids' lines its own, black, see gridsLook.lines; a
 // thumbnail's frame: none)
 const gridLineAlpha = () =>
     thumbnailWanted
       ? 0
-      : VARIANTS[walk.variant]?.explore
-        ? exploreLook.grid / 100
+      : VARIANTS[walk.variant]?.grids
+        ? gridsLook.lines / 100
         : GRID_LINES[Number($('gridFinish').value)]
           ? EDGE_ALPHA * GRID_LINES[Number($('gridFinish').value)][2]
           : Math.max(
@@ -36754,11 +36753,11 @@ const gridLineAlpha = () =>
               (NAV[walk.variant]?.[1] === '2D discs' ||
                 NAV[walk.variant]?.[2] === 'Rosettes' ||
                 ['penroseSphere', 'kitesDartsSphere', 'pentagonsSphere'].includes(VARIANTS[walk.variant]?.surface)) && // (the dodecahedron's Penrose, Kites & darts and Pentagons too)
-                exploreRuleOf(walk.variant) === 'distance'
+                gridsRuleOf(walk.variant) === 'distance'
                 ? GROUND_LINE_ALPHA
                 : 0,
-            ), // (over Grid's palettes: the debug panel's Grid, or the theme's where Explore colours by Distance)
-  gridRgb = () => (VARIANTS[walk.variant]?.explore || tilesPalette() ? [0, 0, 0] : EDGE_RGB), // (black over colours, Explore's and Grid's palettes', the theme's else)
+            ), // (over Grid's palettes: the debug panel's Grid, or the theme's where Grids colours by Distance)
+  gridRgb = () => (VARIANTS[walk.variant]?.grids || tilesPalette() ? [0, 0, 0] : EDGE_RGB), // (black over colours, Grids' and Grid's palettes', the theme's else)
   gridLinesShown = () => gridLineAlpha() > 0;
 function edgeAlpha(sh) {
   if (!FADE_EDGES) return gridLineAlpha();
@@ -40259,7 +40258,7 @@ function gpuPlane(paint) {
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--page-background') || '#fff',
     blankCell = oceanOn() ? OCEAN : bg.trim(), // (a cell none has painted: Earth's sea, as a surface's (see blankTile), else the page's)
     ceiling = ceilingNow(); // (those none has painted darkened by its mode's ceiling, as a surface's: see ceiling)
-  const wallShown = !VARIANTS[walk.variant].explore && !thumbnailWanted; // (Explore: no wall, its cells alone on the view; a thumbnail's frame: none, as no grid's lines)
+  const wallShown = !VARIANTS[walk.variant].grids && !thumbnailWanted; // (Grids: no wall, its cells alone on the view; a thumbnail's frame: none, as no grid's lines)
   const ground = groundColours();
   if (D.keys.planeBase !== `${blankCell}|${wallShown}|${ceiling}` || D.planeGround !== ground) {
     const page = texelRgba(blankCell, GROUND_ALPHA),
@@ -42963,25 +42962,25 @@ function shareView(b) {
 }
 $('shareLink').addEventListener('click', (e) => shareView(e.currentTarget)); // (the header's, left of the length)
 // Surprise me!: on a 3D solid's grid a walk along its edges, Solo or a battle, or an ant,
-// or an Explore on a 3D solid, a polyhedron (its shape, then its grid drawn; a palette of the first 4 in the light theme, of the 4 after
+// or a Grids on a 3D solid, a polyhedron (its shape, then its grid drawn; a palette of the first 4 in the light theme, of the 4 after
 // in the dark), a quarter each; 👾's a random Life (life true); opened as a link is (see applySetup), Display's settings never but Auto-rotate, on in 3D: a number of the pool (see drawAnyNumber), a size
 // within SURPRISE_CELLS (neither huge nor too small to see), a Life's teams among those its shape allows, its start a soup,
 // or one time in two Start's Spreaders where its rule has some; then played
 const SURPRISE_CELLS = [5000, 40000];
 async function surprise(life) {
   const fits = (n) => n >= SURPRISE_CELLS[0] && n <= SURPRISE_CELLS[1],
-    pick = life === true ? 'Life' : randomOf(['Solo', 'Battle', 'Ant', 'Explore']),
-    exploring = pick === 'Explore',
-    walking = pick !== 'Life' && !exploring,
+    pick = life === true ? 'Life' : randomOf(['Solo', 'Battle', 'Ant', 'Grids']),
+    showsGrid = pick === 'Grids',
+    walking = pick !== 'Life' && !showsGrid,
     battle = pick === 'Battle',
     number = drawAnyNumber();
   for (let tries = 0; tries < 20; tries++) {
-    const shape = randomOf(navValues(2, ['Explore', '3D solids']).filter((sh) => !SHEETS.includes(sh))), // (no surface)
+    const shape = randomOf(navValues(2, ['Grids', '3D solids']).filter((sh) => !SHEETS.includes(sh))), // (no surface)
       w = randomOf(
         Object.keys(NAV).filter(
           (u) =>
-            exploring
-              ? NAV[u][0] === 'Explore' && NAV[u][1] === '3D solids' && NAV[u][2] === shape
+            showsGrid
+              ? NAV[u][0] === 'Grids' && NAV[u][1] === '3D solids' && NAV[u][2] === shape
               : pick === 'Life'
                 ? NAV[u][0] === 'Life'
                 : NAV[u][1] === '3D solids' &&
@@ -42996,7 +42995,7 @@ async function surprise(life) {
           ? planeSides(planeKind(v.plane)).filter((f) => fits(planeCells(f)))
           : sizesOf(kind, v).filter((f) => fits(SURFACES[kind].tiles(f))),
       ),
-      teams = exploring
+      teams = showsGrid
         ? 1
         : walking
           ? battle
@@ -43004,11 +43003,9 @@ async function surprise(life) {
             : 1
           : randomOf(TEAM_COUNTS.filter((k) => !lifeTeamsWhyNot(k, w, size, lifeRuleAt(lifeRuleAsked(), w)))); // (its shape's rule)
     if (size === undefined || !teams) continue; // (none fits: another variant)
-    const start = exploring
+    const start = showsGrid
       ? {
-          explorePalette: linkWord(
-            EXPLORE_PALETTES[(themeName() === 'light' ? 0 : 4) + Math.floor(Math.random() * 4)][0],
-          ),
+          gridsPalette: linkWord(GRIDS_PALETTES[(themeName() === 'light' ? 0 : 4) + Math.floor(Math.random() * 4)][0]),
         }
       : walking
         ? { walkNumberA: number }
@@ -43124,7 +43121,7 @@ function clickPath(path) {
   for (const [key] of path) document.querySelector(`[data-choice="${CSS.escape(key)}"]`).click();
 }
 // Paste RLE, Import RLE: an RLE file as Draw's cells, in its own setup (the app's file: its link's, its start the file's
-// cells at gen 0), else in the nearest setup that plays it (see pathsTo): Life (not Explore) in Draw, on a grid
+// cells at gen 0), else in the nearest setup that plays it (see pathsTo): Life (not Grids) in Draw, on a grid
 // the file lays (its squares or hexagons, flat: see rleLaid), in its colours, its rule playable there; reached by the
 // menu's own clicks, each in turn; its rule then, its cells once built (see layCells)
 async function openRle(text, control) {
@@ -43646,7 +43643,7 @@ $('variant').addEventListener('change', () => {
   $('startNo').value = 1;
   if (population.size) rememberDrawing(); // (a drawing its grid's: another one, a blank page; Undo brings it back)
   population = new Map();
-  if (VARIANTS[tabVariant()].explore) setExploreRule(linkDefault(getSetup(), 'exploreRule')); // (a grid picked: the shape's colouring, as its link's default)
+  if (VARIANTS[tabVariant()].grids) setGridsRule(linkDefault(getSetup(), 'gridsRule')); // (a grid picked: the shape's colouring, as its link's default)
   compute();
 });
 // a pane's scroll thumb, drawn in the view's gap beside it (Chrome's own takes its width from the pane, its cards then
@@ -44174,7 +44171,18 @@ syncAccountButtons();
 syncSoon(); // (signed in: this browser's Gallery and the account's merged as the page opens)
 fillGalleryList();
 // the card first (its device asked once, see gpuSetup); then a link with a setup opens that setup, else this entry's (a
-// reload, a tab restored: see syncLink); otherwise the Walk tab, as a click on it opens it (its defaults, its setup kept)
+// reload, a tab restored: see syncLink); otherwise the app's first screen
+const FIRST_SCREEN = {
+  mode: 'grids',
+  shape: 'dodecahedron',
+  tiling: 'hex',
+  gridSize: 16,
+  gridsRule: 'distance',
+  gridsPalette: 'azulejo',
+  gridsColours: 0,
+  gridsFrom: 0,
+  gridsLines: 20,
+};
 const linked = parseHash() ?? (history.state?.link ? parseHash(`#${history.state.link}`) : null);
 history.replaceState(history.state, '', pageAddress()); // (the address bar the page's: see syncLink)
 gpuSetup()
@@ -44183,8 +44191,6 @@ gpuSetup()
     GPU = false;
   })
   .then(() => {
-    if (linked && applySetup(linked)) return;
-    $('variant').value = navPick(tabVariant(), 0, 'Walk');
-    $('variant').dispatchEvent(new Event('change'));
+    if (!linked || !applySetup(linked)) applySetup(FIRST_SCREEN);
   });
 showPane(false);

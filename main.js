@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1426';
+const VERSION = '0.5.1427';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17758,6 +17758,12 @@ const upHalf = (p) => p.find((v) => Math.abs(v) > Math.max(...p.map(Math.abs)) -
 // Boy's surface built round the solid's corner (1, 1, 1), then turned a quarter round z (back: way −1) so that corner is
 // (1, −1, 1), the one the first view faces (see CAMERA_START)
 const boySpin = ([x, y, z], way = 1) => [way * y, -way * x, z];
+// a point of Boy's surface's solid, or its opposite one: the one kept
+const boyKept = (p) => (upHalf(boySpin(p, -1)) ? p : p.map((c) => -c));
+// a mesh's corners and its tiles' middles where the solid's turns move them: Boy's surface's its solid's (its flat form,
+// whatever its shape: a point its opposite one's too, see boyKept), every other's its own
+const turnedPlaces = (g) =>
+  g.projective ? { V: g.flatVerts, C: g.flatCen, kept: boyKept } : { V: g.verts, C: g.cen, kept: (p) => p };
 function boyMesh(base, f) {
   const shape = shapeOn('boy'),
     key = `boy${base}${f}|${shape}`;
@@ -19727,7 +19733,7 @@ function startList(g) {
   if (g.mobius) return (g.starts = mobiusStarts(g));
   if (g.torus) return (g.starts = torusStarts(g));
   const G = edgeGraph(g),
-    V = g.projective ? g.flatVerts : g.verts, // (Boy's surface: its points on its solid, its flat form)
+    { V, kept } = turnedPlaces(g),
     nv = G.nv,
     at = (v) => [V[3 * v], V[3 * v + 1], V[3 * v + 2]];
   const mid = (a, b) => unit([0, 1, 2].map((d) => V[3 * a + d] + V[3 * b + d]));
@@ -19759,8 +19765,7 @@ function startList(g) {
     const vx = V[3 * v],
       vy = V[3 * v + 1],
       vz = V[3 * v + 2];
-    const p = [0, 1, 2].map((d) => m[d][0] * vx + m[d][1] * vy + m[d][2] * vz),
-      [x, y, z] = g.projective && !upHalf(boySpin(p, -1)) ? p.map((c) => -c) : p; // (Boy's surface: a point and its opposite one, its half kept)
+    const [x, y, z] = kept([0, 1, 2].map((d) => m[d][0] * vx + m[d][1] * vy + m[d][2] * vz));
     const i = cellOf(x),
       j = cellOf(y),
       k = cellOf(z);
@@ -19976,7 +19981,7 @@ function sheetDelta(g, G, a, b) {
 // symmetries its turns only, never a mirror: see rotationGroups). The turn is measured on the plane tangent at v; on a torus, on its flat sheet (east, north;
 // see torusPoint): rolled up, its tiles are bent unevenly, squeezed on the inside of the ring and
 // stretched outside, which would change the edge a turn picks from place to place, so a repeating
-// pattern would not repeat. On a Möbius strip and a Klein bottle, its walker's left carried (see nextCornerCarried)
+// pattern would not repeat. On a Möbius strip, a Klein bottle and Boy's surface, its walker's left carried (see nextCornerCarried)
 function nextCorner(g, G, v, from, angle) {
   if (Math.abs(Math.abs(angle) - Math.PI) < 1e-9) return from; // a half turn: back
   const V = g.verts,
@@ -20009,31 +20014,42 @@ function nextCorner(g, G, v, from, angle) {
   return next;
 }
 
-/* On a Möbius strip and a Klein bottle, a walker along the edges carries its left: the tile on its left of the edge it came
- * by, its frame (a Klein bottle one-sided: round a corner on its seam, some tiles listed one way, some the other; a Möbius
- * strip's corner on both its faces). A turn is measured round the corner from that edge, through its frame and on, tile to
+// whether a surface's walkers along the edges carry their left (see nextCornerCarried): the one-sided ones', no side of theirs
+// the outside
+const carriesLeft = (g) => g.mobius || g.klein || g.projective;
+/* On a Möbius strip, a Klein bottle and Boy's surface, a walker along the edges carries its left: the tile on its left of
+ * the edge it came by, its frame (a Klein bottle and Boy's surface one-sided: round a corner on their seam, some tiles
+ * listed one way, some the other; a Möbius strip's corner on both its faces). A turn is measured round the corner from that
+ * edge, through its frame and on, tile to
  * tile by the edges they share (on its face while there is one: over the strip's edge onto the face behind), in proportion
  * to the whole way round: where the faces meet on a zigzag edge (hexagons), a corner is not flat, 240° round at an outer
  * corner, 480° at an inner one; straight on is halfway round, a turn of 60° a sixth of the way; on a flat corner, the turns
- * of nextCorner (its angles on the flat sheet). Its new frame, the tile passed last before the edge it leaves by. Its next
+ * of nextCorner (its angles on the flat sheet; Boy's surface's on its solid, whatever its shape). Its new frame, the tile
+ * passed last before the edge it leaves by. Its next
  * corner and frame */
 function nextCornerCarried(g, G, v, from, frame, angle) {
   const k = g.sides,
-    flat = (i) =>
-      g.mobius
-        ? [g.uv[i], g.uv[i + 1]]
-        : [(g.uv[i] / g.nu) * 2 * Math.PI, (g.uv[i + 1] / g.nv) * 2 * Math.PI * tubeOf(g)];
+    flat = (t, q) => {
+      const i = k * t + q;
+      if (g.projective) {
+        // (its corner on its solid, or the opposite one, its tile's: see boyMesh)
+        const p = pointAt(g.flatVerts, g.poly[i], 1);
+        return dot3(p, pointAt(g.flatCen, t, 1)) < 0 ? p.map((x) => -x) : p;
+      }
+      const [x, y] = [g.uv[2 * i], g.uv[2 * i + 1]];
+      return g.mobius ? [x, y, 0] : [(x / g.nu) * 2 * Math.PI, (y / g.nv) * 2 * Math.PI * tubeOf(g), 0];
+    };
   const corner = (t) => {
-    // (tile t at v: its two edges' far corners, its angle)
+    // (tile t at v: its two edges' far corners, its angle; a corner listed twice, a pentagon's, once)
     const q = g.poly.subarray(k * t, k * t + k).indexOf(v),
-      [o, a, b] = [0, 1, k - 1].map((r) => flat(2 * (k * t + ((q + r) % k))));
-    const u = [a[0] - o[0], a[1] - o[1]],
-      w = [b[0] - o[0], b[1] - o[1]];
-    return [
-      g.poly[k * t + ((q + 1) % k)],
-      g.poly[k * t + ((q + k - 1) % k)],
-      Math.acos(Math.max(-1, Math.min(1, (u[0] * w[0] + u[1] * w[1]) / Math.hypot(...u) / Math.hypot(...w)))),
-    ];
+      beside = (way) => {
+        let r = q;
+        while (g.poly[k * t + r] === v) r = (r + way) % k;
+        return r;
+      },
+      [a, b] = [beside(1), beside(k - 1)],
+      [u, w] = [a, b].map((r) => unit(sub(flat(t, r), flat(t, q))));
+    return [g.poly[k * t + a], g.poly[k * t + b], Math.acos(Math.max(-1, Math.min(1, dot3(u, w))))];
   };
   if (Math.abs(Math.abs(angle) - Math.PI) < 1e-9) return [from, acrossEdge(g, G, frame, v, from)]; // (a half turn: back, its left the other side)
   const at = [];
@@ -20071,7 +20087,7 @@ const acrossEdge = (g, G, t, v, w) => {
 // surfaceSteps), a Möbius strip's and a Klein bottle's its frame too (its walker's left carried, see nextCornerCarried): the
 // tile listing the step, from then v (a Möbius strip's on its front face, where one lists it)
 function edgeState(g, [v, from]) {
-  if (!g.mobius && !g.klein) return [v, from, 0, 0];
+  if (!carriesLeft(g)) return [v, from, 0, 0];
   const G = edgeGraph(g),
     k = g.sides,
     lists = (t) => g.poly[k * t + ((g.poly.subarray(k * t, k * t + k).indexOf(from) + 1) % k)] === v;
@@ -20276,7 +20292,7 @@ function surfaceStep(g, alongEdges, net, acts) {
   if (alongEdges) {
     const G = edgeGraph(g),
       N = SURFACE_NOTCHES[net] ?? 1,
-      carried = g.mobius || g.klein; // (its walker's left carried, see nextCornerCarried)
+      carried = carriesLeft(g);
     return ([v, from, p, q, frame], d) => {
       const [kind, by] = acts[d],
         read = parity ? 1 - q : 0,
@@ -20293,8 +20309,9 @@ function surfaceStep(g, alongEdges, net, acts) {
   }
   // Entering a tile through edge k (corners counterclockwise), the digit d leaves through edge k + turns[d]: k + 1 is on
   // the right, k − 1 on the left, k + 2 straight on (for squares). Edges are counted among those with a neighbour: a
-  // pentagon of the hexagon sphere (a hexagon with an edge of length 0) has 5. On a Klein bottle (one-sided, its tiles each
-  // once) its hand carried (the state's last, 1 or −1): across an edge both its tiles list the same way round (its twisted
+  // pentagon of the hexagon sphere (a hexagon with an edge of length 0) has 5. On a Klein bottle and Boy's surface (one-sided,
+  // their tiles each once) its hand carried (the state's last, 1 or −1): across an edge both its tiles list the same way
+  // round (its twisted
   // seam) its right is the tiles' left, its turns then read the other way round
   const k = g.sides,
     live = Array.from({ length: g.n }, (_, u) => {
@@ -20303,11 +20320,11 @@ function surfaceStep(g, alongEdges, net, acts) {
       return ks.length < k ? ks : null;
     });
   const P = g.poly,
-    klein = !!g.klein;
+    oneFace = !!(g.klein || g.projective);
   return ([t, entry, p, q, hand = 1], d) => {
     const [kind, by] = acts[d],
       read = parity ? 1 - q : 0,
-      more = klein ? [hand] : [];
+      more = oneFace ? [hand] : [];
     if (kind === 'pivot') return [t, entry, (p + by + k) % k, read, ...more];
     const ks = live[t],
       n = ks ? ks.length : k,
@@ -20315,7 +20332,7 @@ function surfaceStep(g, alongEdges, net, acts) {
     const j = mod(at + hand * ((kind === 'turn' ? by : kind === 'back' ? 0 : k / 2) - p), n),
       edge = ks ? ks[j] : j,
       next = [g.nbr[k * t + edge], g.nbrEdge[k * t + edge]];
-    const turned = klein && P[k * next[0] + next[1]] === P[k * t + edge]; // (the edge the same way round in both: the seam)
+    const turned = oneFace && P[k * next[0] + next[1]] === P[k * t + edge]; // (the edge the same way round in both: the seam)
     if (kind === 'back') {
       // (a step back: out behind it, then facing the cell it left, as before: come in by the edge across)
       const ks2 = live[next[0]],
@@ -20324,7 +20341,7 @@ function surfaceStep(g, alongEdges, net, acts) {
         across = mod(i2 + n2 / 2, n2);
       next[1] = ks2 ? ks2[across] : across;
     }
-    return [...next, kind === 'parity' ? (q ? -1 : 1) : 0, read, ...(klein ? [turned ? -hand : hand] : [])];
+    return [...next, kind === 'parity' ? (q ? -1 : 1) : 0, read, ...(oneFace ? [turned ? -hand : hand] : [])];
   };
 }
 // The steps of a walk on a surface, along the edges (from corner to corner, the state [corner, the corner it came from]) or
@@ -20337,7 +20354,7 @@ function surfaceSteps(g, variant, acts = surfaceActs(variant)) {
   if (variant.edges) {
     const G = edgeGraph(g),
       N = SURFACE_NOTCHES[variant.net] ?? 1,
-      carried = g.mobius || g.klein;
+      carried = carriesLeft(g);
     const corner = (v) => mobiusAt(g, G.tileOf[v], cornerUv(g, G, v));
     return {
       start: (i) => edgeState(g, starts()[i]),
@@ -20879,13 +20896,17 @@ function movedStart(g, start, alongEdges, M) {
     k = g.sides,
     b = across(t),
     from = across(g.nbr[k * t + entry]);
-  for (let e = 0; e < k; e++) if (g.nbr[k * b + e] === from) return [b, e, ...start.slice(2)]; // (a pivot or parity walk's p, q kept)
+  const [p, q, hand = 1] = start.slice(2), // (a pivot or parity walk's p, q kept)
+    first = M(g.poly[k * t + entry], true); // (its hand the other one on a tile listed the other way round: Boy's surface's, its opposite kept)
+  for (let e = 0; e < k; e++)
+    if (g.nbr[k * b + e] === from) return [b, e, p, q, g.poly[k * b + e] === first ? hand : -hand];
   throw new Error('no tile turned from the start');
 }
 // how far apart group G's maps set a battle's walkers from A's start (their places' points, along the edges a corner's, on
 // cells a tile's middle): their nearest pair's distance (0: on an axis of one of its turns, some start together)
 const startSpread = (g, alongEdges, start) => {
-  const P = alongEdges ? g.verts : g.cen;
+  const { V, C } = turnedPlaces(g),
+    P = alongEdges ? V : C;
   return (G) => pointsApart(G.map((M) => [0, 1, 2].map((d) => P[3 * M(start[0], alongEdges) + d])));
 };
 // points' nearest pair's distance (0: two of them one)
@@ -21218,13 +21239,13 @@ function tileImage(g, corner, t) {
 const turnMap = (g, M) => {
   const memo = (g.turnMaps ??= new Map()),
     id = roundedKey(M.flat()),
-    V = g.verts,
-    C = g.cen;
+    { V, C, kept } = turnedPlaces(g);
   if (memo.has(id)) return memo.get(id);
   const codes = (P) =>
     new Map(Array.from({ length: P.length / 3 }, (_, u) => [pointCode(P[3 * u], P[3 * u + 1], P[3 * u + 2]), u]));
   const at = (g.cornerAt ??= codes(V)),
-    turned = (P, u) => pointCode(...M.map((row) => row[0] * P[3 * u] + row[1] * P[3 * u + 1] + row[2] * P[3 * u + 2]));
+    turned = (P, u) =>
+      pointCode(...kept(M.map((row) => row[0] * P[3 * u] + row[1] * P[3 * u + 1] + row[2] * P[3 * u + 2])));
   if (g.mobius || g.klein) {
     memo.set(
       id,
@@ -21385,10 +21406,15 @@ const solidTeamCounts = (kind) =>
     const some = TEAM_COUNTS.filter((K) => groups(K).length);
     return {
       some,
+      // (Boy's surface: none, a half turn keeps a whole circle of its points, each glued to its opposite: its start judged)
       any: some.filter((K) =>
         groups(K)
           .flatMap((G) => G.slice(1).map(rotationAxis))
-          .every((a) => groups(K).some((G) => G.slice(1).every((M) => pointsApart([a, matTimesPoint(M, a)]) > 1e-9))),
+          .every(
+            (a) =>
+              !g.projective &&
+              groups(K).some((G) => G.slice(1).every((M) => pointsApart([a, matTimesPoint(M, a)]) > 1e-9)),
+          ),
       ),
     }; // (each group's identity first)
   })());

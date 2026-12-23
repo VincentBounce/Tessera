@@ -445,7 +445,7 @@ function debugTuning() {
     solo = lifeTeams === 1,
     lights = shineLightNow(), // (Solo on a light page its own)
     lightColour = { Panel: 'panelColour', Debug: 'debugColour' }[SHINES[shineNow()][0]], // (Panel, Debug: a pick its light's colour, the cell's left as it is)
-    sizes = ringFamily(w) === 'klein' && kleinForm().sizes; // (a Klein bottle's shape with sizes to tune)
+    sizes = shapeFamily(w) === 'klein' && kleinForm().sizes; // (a Klein bottle's shape with sizes to tune)
   debugPanel({
     key: `${theme}|${solo}|${shineNow()}|${sizes && shapeOn('klein')}|${allowed}`, // (its shape's sizes kept as they slide; its tabs as they are greyed)
     tabs,

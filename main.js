@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1424';
+const VERSION = '0.5.1425';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -11467,22 +11467,22 @@ function renderModePicker() {
   $('tilesLabel').hidden = !inFamily; // (two blocks: the surface, then its tiles; an ant's: its shape, then its creatures)
   $('shapesLabel').textContent = SPACES[space][0]; // (its tab's name, as Size its section's title; its groups' titles under it)
   if (inFamily) $('tilesLabel').textContent = `${inFamily.F.name} tiles`;
-  // a ring's shapes, a section of their own over its tiles: Torus shape, Klein bottle shape (see RING_SHAPES)
-  const ring = Object.keys(RING_SHAPES).find((f) => inFamily?.F.name === FOLDS[f].name);
-  for (const id of ['ringShapeLabel', 'ringShapeTabs']) $(id).hidden = !ring;
-  if (ring) {
-    $('ringShapeLabel').textContent = `${inFamily.F.name} shape`;
-    $('ringShapeTabs').replaceChildren(
+  // a ring's shapes, a section of their own over its tiles: Torus shape, Klein bottle shape (see FAMILY_SHAPES)
+  const family = inFamily && shapeFamily(w);
+  for (const id of ['familyShapeLabel', 'familyShapeTabs']) $(id).hidden = !family;
+  if (family) {
+    $('familyShapeLabel').textContent = `${inFamily.F.name} shape`;
+    $('familyShapeTabs').replaceChildren(
       choiceTabs(
-        `${ring}Shape`,
-        RING_SHAPES[ring],
-        shapeOn(ring, w),
+        `${family}Shape`,
+        FAMILY_SHAPES[family],
+        shapeOn(family, w),
         (k) => {
           seek(surfaceOf(VARIANTS[w])); // (its cells kept: the new shape's size the nearest to them, see fillGridSizes)
-          ringShape[ring] = k;
+          familyShape[family] = k;
         },
         null,
-        () => (ring === 'klein' && walk.variant === tabVariant() ? reshapeKlein() : compute()), // (the bottle shown: its form only; a torus's shapes their own sizes: built again)
+        () => (family === 'klein' && walk.variant === tabVariant() ? reshapeSurface() : compute()), // (the bottle shown: its form only; a torus's shapes their own sizes: built again)
       ),
     );
   }
@@ -14589,7 +14589,7 @@ function pinwheelSheet(k, cells, shift = 0, along = undefined) {
 // steps and rows of about a tile; a Möbius strip's two faces, see mobiusFaces), its corners' places its uv
 function pinwheelRingMesh(k, cells, twist = 0, along = pinwheelAlong(k)) {
   const F = PINWHEEL_SHEETS[k],
-    key = `${k}${cells}x${along}+${twist}|${F.fold === 'klein' ? kleinShapeKey() : shapeOn('torus')}`; // (its bricks along, see torusDims; its twist, see torusTwists; its shape, see RING_SHAPES)
+    key = `${k}${cells}x${along}+${twist}|${F.fold === 'klein' ? kleinShapeKey() : shapeOn('torus')}`; // (its bricks along, see torusDims; its twist, see torusTwists; its shape, see FAMILY_SHAPES)
   if (meshCache[key]) return meshCache[key];
   const shift = twist * pinwheelFrame(k, cells).R, // (its twist in bricks round the tube)
     sheet = pinwheelSheet(k, cells, shift, along),
@@ -16052,10 +16052,10 @@ const kleinRolls = (shape = shapeOn('klein')) => kleinForm(shape).section;
 // A ring's shape, one way for the torus's and the Klein bottle's: its family's shapes (Shape's tabs, the link's
 // torusShape, kleinShape: its place, the first in none), the one picked in each, its sheet the family's whatever its
 // shape (a torus knot's longer, see torusTube); the mesh made for a variant's (see stripKey)
-const RING_SHAPES = { torus: TORUS_SHAPES, klein: KLEIN_SHAPES },
-  ringShape = { torus: 0, klein: 0 },
-  ringFamily = (w) => /^(torus|klein)/.exec(VARIANTS[w]?.surface ?? '')?.[1],
-  shapeOn = (family, w = ringVariant()) => (ringFamily(w) === family ? ringShape[family] : 0);
+const FAMILY_SHAPES = { torus: TORUS_SHAPES, klein: KLEIN_SHAPES },
+  familyShape = { torus: 0, klein: 0 },
+  shapeFamily = (w) => /^(torus|klein)/.exec(VARIANTS[w]?.surface ?? '')?.[1],
+  shapeOn = (family, w = ringVariant()) => (shapeFamily(w) === family ? familyShape[family] : 0);
 // a bottle's shape, once a shape (see KLEIN_SHAPES): its point (at), its length along it, its share s ∈ [0, 1) to its q (the
 // tiles as long everywhere along it: ours by its profile's and neck's lines, the others by their surface's speed round it),
 // the sheet's ends' share (where the tube turns inside out, see KLEIN_SHAPES) and its frame (centred, 3 at its largest: the bottles' height)
@@ -16424,7 +16424,7 @@ const stripSteps = (kind0, nv, W, own) => {
   );
 };
 const stripKey = () =>
-  `${ringColours(ringVariant())}${VARIANTS[ringVariant()]?.margolus ? ' blocks' : ''}${Object.keys(RING_SHAPES)
+  `${ringColours(ringVariant())}${VARIANTS[ringVariant()]?.margolus ? ' blocks' : ''}${Object.keys(FAMILY_SHAPES)
     .map((f) => (shapeOn(f) ? ` ${f} ${f === 'klein' ? kleinShapeKey() : shapeOn(f)}` : ''))
     .join('')}`; // (a strip's length its colours', a reversible one's its blocks', see stripSteps; a ring's shape its place, a bottle's its sizes too, see kleinShapeKey)
 const stripMemo = remember('stripMemo', weakCache()),
@@ -18141,7 +18141,7 @@ const cameFrom = (g, alongEdges, state) => (alongEdges ? state[1] : g.nbr[g.side
 function placePoint(p) {
   const sh = walk.shape,
     R = walk.R,
-    G = walk.vert && edgeGraph(walk.surface), // (made once a mesh, at its first ask: a Klein bottle's other shape a mesh of its own, see reshapeKlein)
+    G = walk.vert && edgeGraph(walk.surface), // (made once a mesh, at its first ask: a Klein bottle's other shape a mesh of its own, see reshapeSurface)
     X = walk.vert ? sh.corners : sh.cen;
   const c = walk.vert ? 3 * (walk.surface.sides * G.tileOf[p] + G.cornerOf[p]) : 3 * p;
   return [X[c] * R, X[c + 1] * R, X[c + 2] * R];
@@ -18149,7 +18149,7 @@ function placePoint(p) {
 // Put the current shape in place: the walk's points on it (see placePoint), the frame and the view
 // a Klein bottle's other shape, as Morph's (see morphStep): its cells the same whatever its shape (its sheet's, see kleinLength),
 // its mesh that shape's, its form at the morph's m; the walk or the game going on
-function reshapeKlein() {
+function reshapeSurface() {
   walk.surface = SURFACES[surfaceOf(VARIANTS[walk.variant])].mesh(gridSizePlayed());
   Object.assign(walk.shape, shapeAt(walk.surface, walk.shape.m, walk.shape.unfold));
   applyShape();
@@ -19314,7 +19314,7 @@ function fillGridSizes(kind, initial = SURFACES[kind].initial) {
   const step = blockSizeStep(kind),
     sizes = sizesOf(kind);
   const sel = $('gridSizeField'),
-    key = `${kind} ${Object.keys(RING_SHAPES).map((f) => shapeOn(f))} ${initial} ${lifeTeams} ${surfaceWalkers(kind)} ${step}`, // (its surface its first word, see was, menuSizeOf; its shape with it)
+    key = `${kind} ${Object.keys(FAMILY_SHAPES).map((f) => shapeOn(f))} ${initial} ${lifeTeams} ${surfaceWalkers(kind)} ${step}`, // (its surface its first word, see was, menuSizeOf; its shape with it)
     [was] = (sel.dataset.kind ?? '').split(' '); // (a torus's sizes: its columns as its colours, see ringColumns; its walkers: the sizes played theirs, see walkersSize)
   if (sel.dataset.kind === key && sel.dataset.cellsAsked === String(cellsAsked)) return; // (a size asked on another grid: its nearest here)
   const now = was === kind && sel.dataset.cellsAsked === String(cellsAsked) ? sel.value : null; // (the same surface, its colours or its shape changed: its size kept, rows and width)
@@ -19881,7 +19881,7 @@ let startsShown = false; // while the start row ([− start +]) is hovered: the 
 // gpuSurface), kept in the walk (made again for each walk built, see freshWalk) while its form is the same
 function startMarks(g, sh, R) {
   const key = `${sh.form}|${R}`;
-  if (walk.startMarks?.key === key && walk.startMarks.g === g) return walk.startMarks; // (its mesh too: another shape, see reshapeKlein)
+  if (walk.startMarks?.key === key && walk.startMarks.g === g) return walk.startMarks; // (its mesh too: another shape, see reshapeSurface)
   const alongEdges = !!walk.vert,
     G = edgeGraph(g),
     normal = (p) => tileUp(alongEdges ? G.tileOf[p] : p), // (the form shown's, as the grid's lines: see outlineRibbons)
@@ -34349,7 +34349,7 @@ function getSetup() {
       : sizeAsked(surfaceOf(variant)); // (a pinwheel ring's width and twist written too)
   if (variantStarts() && startsWayNow() === 'symmetric') s.walkStart = startNo(); // (Symmetric's: Centred and Random place their own)
   if (TURNED[variant.surface]) s.gridTurned = torusTurned ? 1 : 0;
-  if (ringFamily(w)) s[`${ringFamily(w)}Shape`] = shapeOn(ringFamily(w), w); // (its place in its family's shapes, the first 0)
+  if (shapeFamily(w)) s[`${shapeFamily(w)}Shape`] = shapeOn(shapeFamily(w), w); // (its place in its family's shapes, the first 0)
   if (life) s.playRule = ruleBody(lifeRuleAsked());
   if (life) s.teams = teamsPlayed(w); // (Solo's 1 too)
   if (walkTeamsHere(w)) s.teams = walkTeams; // (a walk's on a surface, Solo's 1 too; a battle's numbers below)
@@ -34471,8 +34471,10 @@ function applySetup(s) {
   set('variant', w);
   $('startNo').value = readSetting(s, 'walkStart');
   torusTurned = Number(readSetting(s, 'gridTurned')) === 1;
-  for (const f of Object.keys(RING_SHAPES))
-    ringShape[f] = Number(readSetting(s, `${f}Shape`, (k) => Number.isInteger(Number(k)) && RING_SHAPES[f][Number(k)]));
+  for (const f of Object.keys(FAMILY_SHAPES))
+    familyShape[f] = Number(
+      readSetting(s, `${f}Shape`, (k) => Number.isInteger(Number(k)) && FAMILY_SHAPES[f][Number(k)]),
+    );
   if (s.playRule && VARIANTS[w].worm) {
     worm.byDigits = s.playRule === 'digits';
     if (!worm.byDigits && wormRuleOf(s.playRule)) worm.rule = wormRuleOf(s.playRule).join(' ');
@@ -39337,7 +39339,7 @@ function gpuSurface(paint, path) {
   const segs =
     (path || lines) &&
     glideAt() > 0 &&
-    (D.keys.segs !== walk.wx || D.keys.segsMesh !== g || D.keys.segsM !== sh.form || D.keys.segsKeyed !== keyed) // (its mesh: another shape, a Klein bottle's, its points moved in place, see reshapeKlein)
+    (D.keys.segs !== walk.wx || D.keys.segsMesh !== g || D.keys.segsM !== sh.form || D.keys.segsKeyed !== keyed) // (its mesh: another shape, a Klein bottle's, its points moved in place, see reshapeSurface)
       ? pathSegments(P)
       : null;
   if (segs && keyed) {

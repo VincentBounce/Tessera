@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1424">
+  <link rel="stylesheet" href="style.css?v=0.5.1425">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -47,8 +47,8 @@
         <div id="navSpace" class="nav-shapes"></div>
         <h3 id="shapesLabel"></h3>
         <div id="navShapes" class="nav-shapes"></div>
-        <h3 id="ringShapeLabel" hidden></h3>
-        <div id="ringShapeTabs" class="nav-shapes" hidden></div>  <!-- a ring's shapes (see RING_SHAPES) -->
+        <h3 id="familyShapeLabel" hidden></h3>
+        <div id="familyShapeTabs" class="nav-shapes" hidden></div>  <!-- a ring's shapes (see FAMILY_SHAPES) -->
         <div id="shapeBlock" class="tool-block" hidden>  <!-- Inflate and Unfold one block: the short gap between them (a sheet rolled up: its Unfold alone) -->
           <div id="shapeRow" class="pill-row">  <!-- Inflate: its slider in a pill's track, its ends' names in it (see updateMorphButton) -->
             <h3>Inflate</h3>
@@ -376,11 +376,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1424"></script>
-  <script src="punkgen.js?v=0.5.1424"></script>
-  <script src="loops.js?v=0.5.1424"></script>
-  <script src="patterns.js?v=0.5.1424"></script>  <!-- Life's patterns, data only (see PATTERN_ROWS) -->
-  <script src="debug.js?v=0.5.1424"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1424"></script>
+  <script src="pixelarticons.js?v=0.5.1425"></script>
+  <script src="punkgen.js?v=0.5.1425"></script>
+  <script src="loops.js?v=0.5.1425"></script>
+  <script src="patterns.js?v=0.5.1425"></script>  <!-- Life's patterns, data only (see PATTERN_ROWS) -->
+  <script src="debug.js?v=0.5.1425"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1425"></script>
 </body>
 </html>

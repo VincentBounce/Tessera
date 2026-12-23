@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1431';
+const VERSION = '0.5.1432';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -17725,34 +17725,7 @@ function boyPoint([x, y, z]) {
       2,
     Y = (Math.sqrt(3) / 2) * ((y * y - z * z) * r + z * x * (z * z - x * x) + x * y * (y * y - x * x)),
     Z = (s * (s * s * s + 4 * (y - x) * (z - y) * (x - z))) / 8;
-  return onBoyFrame([X, Y, Z]);
-}
-// a point by its coordinates along BOY_FRAME, in space
-const onBoyFrame = (p) =>
-  [0, 1, 2].map((d) =>
-    dot3(
-      p,
-      BOY_FRAME.map((axis) => axis[d]),
-    ),
-  );
-// Bryant and Kusner's (1987): w the point's upper half's place seen from its lower pole on the plane (a complex number, its
-// opposite point's in the lower half), their g over |g|², in the unit ball
-function bryantPoint(p) {
-  const q = BOY_FRAME.map((axis) => dot3(axis, p)),
-    [x, y, z] = q[2] < 0 ? q.map((v) => -v) : q,
-    times = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c],
-    over = (a, [c, d]) => times(a, [c / (c * c + d * d), -d / (c * c + d * d)]),
-    w = [x / (1 + z), y / (1 + z)],
-    w3 = times(times(w, w), w),
-    w4 = times(w3, w),
-    w6 = times(w3, w3),
-    under = [w6[0] + Math.sqrt(5) * w3[0] - 1, w6[1] + Math.sqrt(5) * w3[1]],
-    g = [
-      -1.5 * over(times(w, [1 - w4[0], -w4[1]]), under)[1],
-      -1.5 * over(times(w, [1 + w4[0], w4[1]]), under)[0],
-      over([1 + w6[0], w6[1]], under)[1] - 0.5,
-    ];
-  return onBoyFrame(g.map((v) => v / (2 * dot3(g, g))));
+  return [0, 1, 2].map((d) => X * BOY_FRAME[0][d] + Y * BOY_FRAME[1][d] + Z * BOY_FRAME[2][d]);
 }
 // The projective plane's shapes (Shape's tabs, the link's boyShape: its place, the first the default): each its name, its words
 // and its form, a point of space for each of the unit sphere's, the same for its opposite (at); its flat form the half solid
@@ -17769,11 +17742,6 @@ const BOY_SHAPES = [
     'Cross-cap',
     'A ball pinched shut across its top: it passes through itself along a line, a sharp point at its end',
     { at: ([x, y, z]) => [-2 * x * z, -2 * y * z, x * x - z * z], half: [0, 0, -1] },
-  ],
-  [
-    'Bryant',
-    "Boy's surface again, as Bryant and Kusner's formula draws it (1987): its three lobes round, packed in a ball",
-    { at: bryantPoint },
   ],
 ];
 // A family's shape, one way for the torus's, the Klein bottle's and Boy's surface's: its shapes (Shape's tabs, the link's

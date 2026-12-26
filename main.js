@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1439';
+const VERSION = '0.5.1440';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23940,7 +23940,7 @@ const GRIDS_TEXTURES = [
   ['mosaic', 'Mosaic', { ink: 'return mosaic(q);' }],
   [
     'silk',
-    'Liquid Silk',
+    'Silk',
     {
       ink: 'return field(q, 2.0, 3.1, 2.0, 0.9);',
       field: `let a = octaves(p, 2); let b = octaves(p + vec2f(11.3, 5.7), 2); let c = octaves(p + 1.3 * vec2f(a, b), 3);
@@ -23948,8 +23948,8 @@ const GRIDS_TEXTURES = [
     },
   ],
   [
-    'subject',
-    'Mini Objects',
+    'miniShapes',
+    'Mini Shapes',
     {
       thing: `let near = textureLoad(nearness, vec2i(FIGURE.xy + 1.05 * FIGURE.z * p), 0).r; if (near < -2.0 || length(p) > 1.0) { return NONE; }
     return vec2f(0.56 + 0.34 * near, 0.2 * near);`,
@@ -24011,24 +24011,24 @@ const GRIDS_TEXTURES = [
       size: 1.2,
     }, // (a crystal of six arms on a frosted disc, their branches at 60°)
   ],
-  ['gradient', 'Gradient Noise', { ink: 'return field(q, 10.0, 3.1, 1.0, 0.3);', field: 'return octaves(p, 3);' }],
+  ['stucco', 'Stucco', { ink: 'return field(q, 10.0, 3.1, 1.0, 0.3);', field: 'return octaves(p, 3);' }],
   [
-    'warped',
-    'Warped Noise',
+    'ripples',
+    'Ripples',
     {
       ink: 'return field(q, 6.0, 2.1, 3.0, 0.4);',
       field: 'return noise(p + vec2f(9.0, 2.5 * noise(p, 1.0)), 1.0);',
     },
   ],
   [
-    'pixelated',
-    'Pixelated Noise',
+    'pixels',
+    'Pixels',
     {
       ink: 'let c = floor(q * 10.0); cells = vec2f(4.0, 16.0); return inkMix(0.5 + noise(c * 0.4, 1.0) + 0.6 * (drawnFrom(c + SEED).x - 0.5));',
     },
   ],
   ['dots', 'Random Dots', { ink: 'return vec3f(step(0.5, drawnFrom(floor(q * 30.0) + SEED).x));' }],
-  ['snow', 'Snow', { ink: 'return inkMix(drawnFrom(floor(q * 280.0)).x);' }], // (redrawn at each picture, see stereogramF)
+  ['tvSnow', 'TV Snow', { ink: 'return inkMix(drawnFrom(floor(q * 280.0)).x);' }], // (redrawn at each picture, see stereogramF)
 ];
 const GRIDS_PALETTES = [
   ['Clay', ['#C8553D', '#F28F3B', '#FFD5C2', '#588B8B'], 'Baked earth, apricot and a sea green'],
@@ -34617,7 +34617,7 @@ function getSetup() {
   if (variant.grids) s.gridsColours = gridsLook.colours;
   if (variant.grids) s.gridsFrom = gridsLook.from;
   if (variant.grids && gridsLook.rule === 'stereogram') s.gridsTexture = gridsLook.texture;
-  if (variant.grids && gridsLook.rule === 'stereogram' && gridsLook.texture !== 'snow') s.gridsSeed = gridsLook.seed;
+  if (variant.grids && gridsLook.rule === 'stereogram' && gridsLook.texture !== 'tvSnow') s.gridsSeed = gridsLook.seed;
   if (variant.grids) s.gridsLines = gridsLook.lines; // (its lines' opacity, in %) // (Distance's From: 0 its faces' centres, 1 its corners)
   s.displayTheme = themeName();
   for (const [field, key] of LINK_DISPLAY) {
@@ -38905,7 +38905,7 @@ fn textureTile(q: vec2f) -> vec3f {  // (its colour at q, in its pixels, smooth 
   for (var k = 0; k < 80 && x < first; k++) { x += copyFrom(x, y, 1.0); }
   for (var k = 0; k < 80; k++) { let left = x - copyFrom(x, y, -1.0); if (left < first) { break; } x = left; }
   let q = (vec2f(x, at.y) - vec2f(first, middle.y)) / vec2f(copyFrom(first, y, 1.0), u.bright);  // (as wide as its copies are apart there: its end on its start)
-  if (u.colour == 1) { return vec4f(textureLoad(rev, vec2i(drawnFrom(floor(q * 70.0) + 200.0 + 500.0 * drawnFrom(vec2f(u.alpha, 7.0)).xy).xy * vec2f(textureDimensions(rev))), 0).rgb, 1.0); }  // (Snow: a colour drawn anew)
+  if (u.colour == 1) { return vec4f(textureLoad(rev, vec2i(drawnFrom(floor(q * 70.0) + 200.0 + 500.0 * drawnFrom(vec2f(u.alpha, 7.0)).xy).xy * vec2f(textureDimensions(rev))), 0).rgb, 1.0); }  // (TV Snow: a colour drawn anew)
   return vec4f(textureTile(q * f32(textureDimensions(rev).x)), 1.0);
 }
 // LED's halo (see gpuHalo): the painted tiles' own light alone (lampsF), at half the frame's size, blurred across then
@@ -40116,7 +40116,7 @@ function gpuPick(D, enc, slot, tileBufs, cull, middle, at) {
 const STEREOGRAM_REPEAT = 140, // (CSS pixels)
   STEREOGRAM_RELIEF = 0.3, // (the nearest point's copies, so much of a repeat less apart)
   stereogramShown = () => !!VARIANTS[walk.variant]?.grids && walk.gridsLook.rule === 'stereogram',
-  stereogramSnows = () => stereogramShown() && walk.gridsLook.texture === 'snow'; // (drawn again at each frame, see tick)
+  stereogramSnows = () => stereogramShown() && walk.gridsLook.texture === 'tvSnow'; // (drawn again at each frame, see tick)
 function gpuStereogram(enc, extent, drawNear, slotOf) {
   const D = GPU.draw,
     { width, height } = gpuCanvas,
@@ -40170,7 +40170,7 @@ function gpuStereogram(enc, extent, drawNear, slotOf) {
         fragment: { module, targets: [{ format: D.format }] },
         primitive: { topology: 'triangle-strip' },
       });
-    paint(D.ink, pipe, (p) => texture === 'subject' && p.setBindGroup(0, read(pipe.getBindGroupLayout(0), D.near)));
+    paint(D.ink, pipe, (p) => texture === 'miniShapes' && p.setBindGroup(0, read(pipe.getBindGroupLayout(0), D.near)));
     D.inkKey = key;
   }
   const pipe = gpuPipe('stereogram', (D2) => ({
@@ -42156,7 +42156,7 @@ function tick(now = performance.now()) {
     morphStep(dt); // flat ↔ round, while it is changing
     // the camera turned to keep the walker followed in front (see followed; on a torus, its tile facing it)
     if (walk.n && !walk.life && followed >= 0 && !startsShown && !faced && !$('autoRotate').checked) followWalker();
-    if (gliding() || stereogramSnows()) statsDirty = true; // (its heads gliding, Snow: drawn again each frame)
+    if (gliding() || stereogramSnows()) statsDirty = true; // (its heads gliding, TV Snow: drawn again each frame)
     // drawn each frame something changed, as the plane and the 2D walks (a brake to every 3× its cost till v0.5.905: a step
     // shown 1 or 3 frames at 144 Hz)
     const now = performance.now();

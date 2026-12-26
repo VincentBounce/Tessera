@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1443';
+const VERSION = '0.5.1444';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23994,8 +23994,8 @@ const GRIDS_TEXTURES = [
     },
   ],
   [
-    'gems',
-    'Gems',
+    'pebbles',
+    'Pebbles',
     { thing: 'let h = 1.0 - dot(p, p); if (h < 0.0) { return NONE; } return vec2f(0.95 * sqrt(h), 0.0);' },
   ],
   [

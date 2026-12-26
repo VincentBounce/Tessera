@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1442';
+const VERSION = '0.5.1443';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -44091,7 +44091,8 @@ $('variant').addEventListener('change', () => {
   $('startNo').value = 1;
   if (population.size) rememberDrawing(); // (a drawing its grid's: another one, a blank page; Undo brings it back)
   population = new Map();
-  if (VARIANTS[tabVariant()].grids) setGridsRule(linkDefault(getSetup(), 'gridsRule')); // (a grid picked: the shape's colouring, as its link's default)
+  if (VARIANTS[tabVariant()].grids && gridsLook.rule !== 'stereogram')
+    setGridsRule(linkDefault(getSetup(), 'gridsRule')); // (a grid picked: the shape's colouring, as its link's default; Stereogram kept, its texture too: gone only where greyed, see compute)
   compute();
 });
 // a pane's scroll thumb, drawn in the view's gap beside it (Chrome's own takes its width from the pane, its cards then

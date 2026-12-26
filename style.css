@@ -410,6 +410,7 @@ input[type='range'] {
 .range-track input:disabled::-webkit-slider-thumb {
   cursor: default;
 }
+.pill-row > select:disabled,
 .shape-slider:has(input:disabled),
 [data-greyed]:not([data-greyed='']) .range-track {
   opacity: 0.45;
@@ -434,6 +435,42 @@ input[type='range'] {
   border-radius: 999px;
   background: var(--track-background);
 } /* its choices, pills in a pill, its rows' tracks as wide (to the right, after their titles): the one picked raised */
+.pill-row > select {
+  &,
+  &::picker(select) {
+    appearance: base-select;
+  }
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 31px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--track-background);
+  font-size: var(--label-text-size);
+  &::picker(select) {
+    margin: 4px 0;
+    padding: 4px;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--page-background);
+    color: var(--text-color);
+  }
+  & > option {
+    padding: 4px 8px;
+    border-radius: 999px;
+  }
+  & > option:checked {
+    background-color: var(--picked-background);
+    color: var(--accent-color);
+  }
+  & > option::checkmark {
+    display: none;
+  }
+} /* a list to pick from on a row (Stereogram's textures): a pill as the rows' tracks, its list as the app's boxes, the one picked
+     as a tile is */
 .pill-group:has(> :nth-child(7)) {
   flex-wrap: wrap;
   border-radius: 14px;

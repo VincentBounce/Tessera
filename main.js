@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1446';
+const VERSION = '0.5.1447';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23941,6 +23941,19 @@ const GRIDS_RULES = [
 const GRIDS_TEXTURES = [
   ['mosaic', 'Mosaic', { ink: 'return mosaic(q);' }],
   [
+    'miniShapes',
+    'Mini shapes',
+    {
+      thing: `let at = vec2i(FIGURE.xy + select(1.4, 1.05, PLAIN) * FIGURE.z * p);
+    let near = select(-9.0, textureLoad(nearness, at, 0).r, all(at >= vec2i(0)) && all(at < vec2i(textureDimensions(nearness))));
+    let r = length(p); if (r > 1.0) { return NONE; }
+    if (near > -2.0) { return vec2f(0.56 + 0.34 * near, 0.2 * near); } if (PLAIN) { return NONE; }
+    return vec2f(0.6 - 0.6 * backdropAt(p) - 0.2 * smoothstep(0.9, 1.0, r), -0.12 - 0.2 * backdropAt(p));`,
+      size: 1.25,
+      upright: true,
+    }, // (the figure shown, as it is seen when the texture is painted; a medal, its backdrop round it, but Flat)
+  ],
+  [
     'silk',
     'Silk',
     {
@@ -23948,16 +23961,6 @@ const GRIDS_TEXTURES = [
       field: `let a = octaves(p, 2); let b = octaves(p + vec2f(11.3, 5.7), 2); let c = octaves(p + 1.3 * vec2f(a, b), 3);
     return octaves(p + 1.1 * vec2f(c, octaves(p + vec2f(b + 4.0, c + 9.0), 3)), 4);`,
     },
-  ],
-  [
-    'miniShapes',
-    'Mini shapes',
-    {
-      thing: `let near = textureLoad(nearness, vec2i(FIGURE.xy + 1.05 * FIGURE.z * p), 0).r; if (near < -2.0 || length(p) > 1.0) { return NONE; }
-    return vec2f(0.56 + 0.34 * near, 0.2 * near);`,
-      size: 1.25,
-      upright: true,
-    }, // (the figure shown, as it is seen when the texture is painted)
   ],
   [
     'leaves',
@@ -24080,7 +24083,7 @@ const gridsLook = {
     seed: 1,
     backdrop: GRIDS_BACKDROPS[0][0],
     moving: 0,
-  }, // (colours: so many of its rule's, 0 all of them, see gridsLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link; moving: Stereogram's figure while a hand moves it: 0 hidden still, 1 in grey; grid: its lines' opacity in %, black)
+  }, // (colours: so many of its rule's, 0 all of them, see gridsLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link; moving: Stereogram's figure while a hand moves it: 0 in grey, 1 hidden still; grid: its lines' opacity in %, black)
   gridsPalette = () => GRIDS_PALETTES[gridsLook.palette][1];
 // a graph's colouring, no two neighbours alike (eachNeighbour(a, put): each of node a's), DSatur's (Brélaz 1979): the node
 // most bound first (the most colours among its neighbours), its first colour free (1, 2…); its order and its colours. As
@@ -24429,8 +24432,8 @@ function renderGrids() {
     'Moving',
     'The shape while it is dragged or zoomed',
     [
-      ['Hidden', 'In the texture still, its relief seen as it moves'],
       ['Grey', 'Shown plain, in grey, before the texture; hidden again once still'],
+      ['Hidden', 'In the texture still, its relief seen as it moves'],
     ],
     gridsLook.moving,
     0,
@@ -38563,9 +38566,11 @@ const stereogramInk = (
   colours,
   seed,
   figure,
+  backdrop,
 ) => `
 @group(0) @binding(0) var nearness: texture_2d<f32>;
-const COUNT = ${colours.length}.0; const SEED = ${seed}.0; const SIZE = ${size.toFixed(2)}; const FIGURE = vec3f(${figure}); const SPIN = ${upright ? '1.0' : 'TAU'};
+const COUNT = ${colours.length}.0; const SEED = ${seed}.0; const SIZE = ${size.toFixed(2)}; const FIGURE = vec3f(${figure}); const SPIN = ${upright ? '1.0' : 'TAU'}; const PLAIN = ${backdrop === GRIDS_BACKDROPS[0]};
+fn backdropAt(p: vec2f) -> f32 { return ${backdrop[2]}; }
 var<private> INKS: array<vec3f, ${colours.length}> = array<vec3f, ${colours.length}>(${colours.map((c) => `vec3f(${c.map((v) => (v / 255).toFixed(4))})`)});
 ${DRAWN_FROM}
 @vertex fn quadV(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f { return vec4f(f32(v & 1u) * 4.0 - 1.0, f32(v >> 1u) * 4.0 - 1.0, 0.0, 1.0); }
@@ -40211,12 +40216,18 @@ function gpuStereogram(enc, extent, drawNear, slotOf) {
       entries: pictures.map((t, binding) => ({ binding, resource: t.createView() })),
     });
   const pixels = width / canvasWidth,
-    key = [texture, seed, palette, walk.variant].join('|');
+    key = [texture, seed, palette, backdrop, walk.variant].join('|');
   if (D.inkKey !== key) {
-    // (its texture painted anew: another, another seed or palette, another figure; its colours from dark to light)
+    // (its texture painted anew: another, another seed, palette or backdrop, another figure; its colours from dark to light)
     const colours = GRIDS_PALETTES[palette][1].map(rgbOf).sort(([a, b, c], [d, e, f]) => a + b + c - d - e - f),
       figure = [view.ox, view.oy, extent * view.scale].map((v) => (v * pixels).toFixed(2)),
-      code = stereogramInk(GRIDS_TEXTURES.find(([word]) => word === texture)[2], colours, seed, figure),
+      code = stereogramInk(
+        GRIDS_TEXTURES.find(([word]) => word === texture)[2],
+        colours,
+        seed,
+        figure,
+        GRIDS_BACKDROPS.find(([word]) => word === backdrop),
+      ),
       module = D.device.createShaderModule({ code }),
       pipe = D.device.createRenderPipeline({
         layout: 'auto',
@@ -40241,7 +40252,7 @@ function gpuStereogram(enc, extent, drawNear, slotOf) {
         colour: stereogramSnows() ? 1 : 0,
         alpha: Math.floor(performance.now() / 16) % 997,
         glass: GRIDS_BACKDROPS.findIndex(([word]) => word === backdrop),
-        both: moving && movingTill ? 1 : 0,
+        both: movingTill && !moving ? 1 : 0,
         extent: extent * view.scale * pixels,
       }),
     ]);

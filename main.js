@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1441';
+const VERSION = '0.5.1442';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -42890,7 +42890,7 @@ function iconTile(zone) {
     title: `${punk ? 'A punk' : 'An icon'} at random, ${max ? 'as wide as fits, its width and height whole, cut off in its corners only (on squares 96, 72, 48 or 24 cells, elsewhere to the cell)' : '24 cells wide'}, ${punk ? `one of ${formatNumber(PUNK_COUNT)} drawn from the CryptoPunks sprites (CC0, openpunkart): its layers' line drawings alive (each sprite's outline, dark marks and contrasts)` : 'one of the 1,036 of Pixelarticons (MIT), its pixels alive'}, in the middle of each colour's part`,
   });
 }
-// Start's Icons: its pictures, one choice among them (Punk 24, Punk max, Icon 24, Icon max), and ⚄ Draw, others at random
+// Start's Icons: its pictures, one choice among them (Punk 24, Punk max, Icon 24, Icon max), and ⚄ New icons, others at random
 const ICON_ZONES = ['punk24', 'punkMax', 'icon24', 'iconMax'];
 $('startIcons').append(
   Object.assign(document.createElement('div'), { className: 'nav-shapes' }),
@@ -42914,7 +42914,7 @@ $('startIcons').lastChild.append(
     id: 'iconsDraw',
     row: true,
     pic: icon('dice'),
-    text: 'Draw',
+    text: 'New icons',
     title: 'Other pictures, one a colour, at random',
   }),
 );
@@ -43060,25 +43060,25 @@ $('numberDraws').append(
     title: PRESETS.random.detail,
   }),
 );
-// Start's Seed: ⚄ Draw, another soup in its patches (see drawSoup), under its radius
+// Start's Seed: ⚄ New seed, another soup in its patches (see drawSoup), under its radius
 $('startSeed').append(Object.assign(document.createElement('div'), { className: 'nav-shapes' }));
 $('startSeed').lastChild.append(
   tile({
     id: 'seedDraw',
     row: true,
     pic: icon('dice'),
-    text: 'Draw',
+    text: 'New seed',
     title: "Another soup in each colour's patch, as dense as drawn",
   }),
 );
-// Start's Wild: ⚄ Draw, another soup (its density as Hunt draws one, a new seed)
+// Start's Wild: ⚄ New wild, another soup (its density as Hunt draws one, a new seed)
 $('startWild').append(Object.assign(document.createElement('div'), { className: 'nav-shapes' })); // (its tiles)
 $('startWild').firstChild.append(
   tile({
     id: 'wildDraw',
     row: true,
     pic: icon('dice'),
-    text: 'Draw',
+    text: 'New wild',
     title: 'Another soup in each part, as dense as drawn',
   }),
 );

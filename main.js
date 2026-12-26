@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1440';
+const VERSION = '0.5.1441';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23949,7 +23949,7 @@ const GRIDS_TEXTURES = [
   ],
   [
     'miniShapes',
-    'Mini Shapes',
+    'Mini shapes',
     {
       thing: `let near = textureLoad(nearness, vec2i(FIGURE.xy + 1.05 * FIGURE.z * p), 0).r; if (near < -2.0 || length(p) > 1.0) { return NONE; }
     return vec2f(0.56 + 0.34 * near, 0.2 * near);`,
@@ -24027,8 +24027,8 @@ const GRIDS_TEXTURES = [
       ink: 'let c = floor(q * 10.0); cells = vec2f(4.0, 16.0); return inkMix(0.5 + noise(c * 0.4, 1.0) + 0.6 * (drawnFrom(c + SEED).x - 0.5));',
     },
   ],
-  ['dots', 'Random Dots', { ink: 'return vec3f(step(0.5, drawnFrom(floor(q * 30.0) + SEED).x));' }],
-  ['tvSnow', 'TV Snow', { ink: 'return inkMix(drawnFrom(floor(q * 280.0)).x);' }], // (redrawn at each picture, see stereogramF)
+  ['dots', 'Random dots', { ink: 'return vec3f(step(0.5, drawnFrom(floor(q * 30.0) + SEED).x));' }],
+  ['tvSnow', 'TV snow', { ink: 'return inkMix(drawnFrom(floor(q * 280.0)).x);' }], // (redrawn at each picture, see stereogramF)
 ];
 const GRIDS_PALETTES = [
   ['Clay', ['#C8553D', '#F28F3B', '#FFD5C2', '#588B8B'], 'Baked earth, apricot and a sea green'],
@@ -38905,7 +38905,7 @@ fn textureTile(q: vec2f) -> vec3f {  // (its colour at q, in its pixels, smooth 
   for (var k = 0; k < 80 && x < first; k++) { x += copyFrom(x, y, 1.0); }
   for (var k = 0; k < 80; k++) { let left = x - copyFrom(x, y, -1.0); if (left < first) { break; } x = left; }
   let q = (vec2f(x, at.y) - vec2f(first, middle.y)) / vec2f(copyFrom(first, y, 1.0), u.bright);  // (as wide as its copies are apart there: its end on its start)
-  if (u.colour == 1) { return vec4f(textureLoad(rev, vec2i(drawnFrom(floor(q * 70.0) + 200.0 + 500.0 * drawnFrom(vec2f(u.alpha, 7.0)).xy).xy * vec2f(textureDimensions(rev))), 0).rgb, 1.0); }  // (TV Snow: a colour drawn anew)
+  if (u.colour == 1) { return vec4f(textureLoad(rev, vec2i(drawnFrom(floor(q * 70.0) + 200.0 + 500.0 * drawnFrom(vec2f(u.alpha, 7.0)).xy).xy * vec2f(textureDimensions(rev))), 0).rgb, 1.0); }  // (TV snow: a colour drawn anew)
   return vec4f(textureTile(q * f32(textureDimensions(rev).x)), 1.0);
 }
 // LED's halo (see gpuHalo): the painted tiles' own light alone (lampsF), at half the frame's size, blurred across then
@@ -42156,7 +42156,7 @@ function tick(now = performance.now()) {
     morphStep(dt); // flat ↔ round, while it is changing
     // the camera turned to keep the walker followed in front (see followed; on a torus, its tile facing it)
     if (walk.n && !walk.life && followed >= 0 && !startsShown && !faced && !$('autoRotate').checked) followWalker();
-    if (gliding() || stereogramSnows()) statsDirty = true; // (its heads gliding, TV Snow: drawn again each frame)
+    if (gliding() || stereogramSnows()) statsDirty = true; // (its heads gliding, TV snow: drawn again each frame)
     // drawn each frame something changed, as the plane and the 2D walks (a brake to every 3× its cost till v0.5.905: a step
     // shown 1 or 3 frames at 144 Hz)
     const now = performance.now();

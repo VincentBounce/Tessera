@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1437';
+const VERSION = '0.5.1438';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -23966,20 +23966,6 @@ const GRIDS_TEXTURES = [
     },
   ],
   [
-    'blossoms',
-    'Blossoms',
-    {
-      thing: `let r = length(p); if (r < 0.24) { return vec2f(0.45 + 0.4 * sqrt(1.0 - r * r / 0.0576), 0.7); }
-    let petal = abs(cos(atan2(p.y, p.x) * 2.5)); let v = r / (0.5 + 0.5 * sqrt(petal)); if (v > 1.0) { return NONE; }
-    return vec2f(0.5 * sqrt(1.0 - v * v * v * v) * (0.35 + 0.65 * petal) + 0.2 * v, 0.2 * v - 0.25 * (1.0 - petal));`,
-    },
-  ],
-  [
-    'gems',
-    'Gems',
-    { thing: 'let h = 1.0 - dot(p, p); if (h < 0.0) { return NONE; } return vec2f(0.95 * sqrt(h), 0.0);' },
-  ],
-  [
     'fish',
     'Fish',
     {
@@ -24006,15 +23992,11 @@ const GRIDS_TEXTURES = [
     if (v > 1.0) { return NONE; } return vec2f(0.55, 0.2) * (1.0 - v);`,
     },
   ],
+  ['mosaic', 'Mosaic', { ink: 'return mosaic(q);' }],
   [
-    'hearts',
-    'Hearts',
-    {
-      thing: `let x = 1.2 * p.x; let y = 0.12 - 1.2 * p.y; let k = x * x + y * y - 1.0; let f = k * k * k - 1.35 * x * x * y * y * y;
-    if (f > 0.0) { return NONE; } return vec2f(0.5 * sqrt(1.0 - exp(5.0 * f)), 0.1 * y);`,
-      size: 1.2,
-      upright: true,
-    },
+    'gems',
+    'Gems',
+    { thing: 'let h = 1.0 - dot(p, p); if (h < 0.0) { return NONE; } return vec2f(0.95 * sqrt(h), 0.0);' },
   ],
   [
     'snowflakes',
@@ -24029,7 +24011,6 @@ const GRIDS_TEXTURES = [
       size: 1.2,
     }, // (a crystal of six arms on a frosted disc, their branches at 60°)
   ],
-  ['mosaic', 'Mosaic', { ink: 'return mosaic(q);' }],
   ['gradient', 'Gradient Noise', { ink: 'return field(q, 10.0, 3.1, 1.0, 0.3);', field: 'return octaves(p, 3);' }],
   [
     'warped',

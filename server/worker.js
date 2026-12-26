@@ -32,10 +32,19 @@ const rpIdOf = (origin) =>
 const SESSION_SECONDS = 30 * 24 * 3600,
   FLOW_SECONDS = 300;
 
+// a Telegram message to the app's owner, an account made on the site (nothing of it told: neither its name nor its id); a
+// failure here never fails the sign-up. Its bot's token and its chat: two secrets (wrangler secret put)
+const tellOwner = ({ TELEGRAM_TOKEN, TELEGRAM_CHAT }) =>
+  fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: TELEGRAM_CHAT, text: 'Nouveau compte Tessera' }),
+  }).catch(() => {});
+
 const randomId = () => isoBase64URL.fromBuffer(crypto.getRandomValues(new Uint8Array(24)));
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin'),
       rpID = rpIdOf(origin);
     const cors = rpID
@@ -118,6 +127,7 @@ export default {
           };
         await kv.put(`user:${user.id}`, JSON.stringify(user));
         await kv.put(`cred:${credential.id}`, user.id);
+        if (rpID !== 'localhost') ctx.waitUntil(tellOwner(env)); // (an account of this computer's: none)
         return openSession(user);
       }
       if (route === '/login/options') {

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1445';
+const VERSION = '0.5.1446';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -5940,6 +5940,8 @@ const LINK_DEFAULTS = {
   gridsFrom: 0,
   gridsTexture: () => GRIDS_TEXTURES[0][0],
   gridsSeed: 1,
+  gridsBackdrop: () => GRIDS_BACKDROPS[0][0],
+  gridsMoving: 0,
   gridsLines: (s) => gridsLinesOf(s.gridsRule ?? linkDefault(s, 'gridsRule')),
   playRule: (s) => (VARIANTS[setupVariant(s)]?.net ? firstWalkRule(VARIANTS[setupVariant(s)]) : undefined), // (a walk's: its first)
 };
@@ -24052,6 +24054,19 @@ const GRIDS_PALETTES = [
 ]; // (name, colours, words)
 // Grids' lines: black over its colours, their opacity in % (Grid, under its palettes): 20 over the colourings whose
 // cells read by their outlines (its kinds of tile, distances, hemispheres, lunes), none else
+// Stereogram's backdrops, the ground its figure floats before: the link's words, their names, and how far back
+// each is at p (0,0 the figure's middle, 1 half the view's shorter side), 0 to 1 the farthest; after Frank Force's (see GRIDS_TEXTURES)
+const GRIDS_BACKDROPS = [
+  ['flat', 'Flat', '0.0'],
+  ['bowl', 'Bowl', 'exp(-0.55 * dot(p, p))'],
+  ['rings', 'Rings', '0.5 - 0.5 * cos(9.0 * length(p)) / (1.0 + 0.35 * length(p))'],
+  ['waves', 'Waves', '0.5 - 0.3 * sin(5.0 * p.y + 1.2 * sin(1.7 * p.x)) - 0.2 * sin(3.1 * p.x + 1.5 * p.y + 1.0)'],
+  [
+    'seaFloor',
+    'Sea floor',
+    '1.0 - smoothstep(-0.1, 1.0, p.y) * (0.84 + 0.1 * sin(4.0 * p.x + 2.0 * sin(3.0 * p.y)) + 0.06 * sin(15.0 * p.y + 2.0 * sin(2.3 * p.x)))',
+  ],
+];
 const GRIDS_OPACITIES = Array.from({ length: 11 }, (_, k) => 10 * k);
 const gridsLinesOf = (rule) => (['kind', 'distance', 'hemispheres', 'lunes'].includes(rule) ? 20 : 0);
 const gridsLook = {
@@ -24063,7 +24078,9 @@ const gridsLook = {
     lines: 0,
     texture: GRIDS_TEXTURES[0][0],
     seed: 1,
-  }, // (colours: so many of its rule's, 0 all of them, see gridsLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link; grid: its lines' opacity in %, black)
+    backdrop: GRIDS_BACKDROPS[0][0],
+    moving: 0,
+  }, // (colours: so many of its rule's, 0 all of them, see gridsLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link; moving: Stereogram's figure while a hand moves it: 0 hidden still, 1 in grey; grid: its lines' opacity in %, black)
   gridsPalette = () => GRIDS_PALETTES[gridsLook.palette][1];
 // a graph's colouring, no two neighbours alike (eachNeighbour(a, put): each of node a's), DSatur's (Brélaz 1979): the node
 // most bound first (the most colours among its neighbours), its first colour free (1, 2…); its order and its colours. As
@@ -24402,8 +24419,23 @@ function renderGrids() {
     gridsLook.texture = e.target.value;
     pick('rule', 'stereogram')();
   };
-  greyInput($('gridsTexture'), $('gridsTexture').parentElement, ({ gridsRule }) =>
-    gridsRule === 'stereogram' ? '' : 'Only for Stereogram.',
+  $('gridsBackdrop').replaceChildren(...GRIDS_BACKDROPS.map(([word, name]) => new Option(name, word)));
+  $('gridsBackdrop').value = gridsLook.backdrop;
+  $('gridsBackdrop').onchange = (e) => pick('backdrop', e.target.value)();
+  const stereogramOnly = ({ gridsRule }) => (gridsRule === 'stereogram' ? '' : 'Only for Stereogram.');
+  for (const id of ['gridsTexture', 'gridsBackdrop']) greyInput($(id), $(id).parentElement, stereogramOnly);
+  pillRow(
+    $('gridsMoving'),
+    'Moving',
+    'The shape while it is dragged or zoomed',
+    [
+      ['Hidden', 'In the texture still, its relief seen as it moves'],
+      ['Grey', 'Shown plain, in grey, before the texture; hidden again once still'],
+    ],
+    gridsLook.moving,
+    0,
+    (k) => pick('moving', k)(),
+    stereogramOnly,
   );
   // (its colours under its cards, Max: a notched slider always there, 1 to its rule's most on the grid shown, its last all of
   // them (0), fewer taken in turn, see gridsLevels; Hemispheres' 2 by its rule, greyed)
@@ -34618,6 +34650,8 @@ function getSetup() {
   if (variant.grids) s.gridsFrom = gridsLook.from;
   if (variant.grids && gridsLook.rule === 'stereogram') s.gridsTexture = gridsLook.texture;
   if (variant.grids && gridsLook.rule === 'stereogram' && gridsLook.texture !== 'tvSnow') s.gridsSeed = gridsLook.seed;
+  if (variant.grids && gridsLook.rule === 'stereogram') s.gridsBackdrop = gridsLook.backdrop;
+  if (variant.grids && gridsLook.rule === 'stereogram') s.gridsMoving = gridsLook.moving;
   if (variant.grids) s.gridsLines = gridsLook.lines; // (its lines' opacity, in %) // (Distance's From: 0 its faces' centres, 1 its corners)
   s.displayTheme = themeName();
   for (const [field, key] of LINK_DISPLAY) {
@@ -34679,6 +34713,8 @@ function applySetup(s) {
   gridsLook.from = Number(readSetting(s, 'gridsFrom', (f) => ['0', '1'].includes(String(f))));
   gridsLook.lines = Number(readSetting(s, 'gridsLines', (g) => GRIDS_OPACITIES.includes(Number(g))));
   gridsLook.texture = readSetting(s, 'gridsTexture', (t) => GRIDS_TEXTURES.some(([word]) => word === t));
+  gridsLook.backdrop = readSetting(s, 'gridsBackdrop', (b) => GRIDS_BACKDROPS.some(([word]) => word === b));
+  gridsLook.moving = Number(readSetting(s, 'gridsMoving', (t) => ['0', '1'].includes(String(t))));
   gridsLook.seed = Number(readSetting(s, 'gridsSeed', (n) => Number(n) > 0 && Number.isInteger(Number(n))));
   gridsLook.palette = Math.max(
     0,
@@ -38870,23 +38906,39 @@ struct Rib { @builtin(position) pos: vec4f, @location(0) col: vec3f, @location(1
   return vec4f(a.rgb / max(a.a, 1e-5) * (1.0 - r), 1.0 - r);
 }
 // Stereogram (see gpuStereogram): acc how near each pixel is (nearF, −9 nothing there), rev the texture's tile; u.bright its
-// width on the screen (the repeat), in pixels, u.width how much less apart the copies of the nearest point are, a share
-fn copiesApart(x: f32, y: i32) -> f32 {  // (the copies of what is drawn at x: the whole repeat, far; less, nearer)
-  if (x < 0.0 || i32(x) >= i32(textureDimensions(acc).x)) { return u.bright; }
-  let near = textureLoad(acc, vec2i(i32(x), y), 0).r; if (near < -2.0) { return u.bright; }
+// width on the screen (the repeat), in pixels, u.width how much less apart the copies of the nearest point are, a share;
+// u.glass its backdrop (GRIDS_BACKDROPS), u.both 1 its figure shown in grey, u.extent the figure's radius, in pixels
+fn backdropAt(p: vec2f) -> f32 {
+  switch (u.glass) {
+${GRIDS_BACKDROPS.map(([, , back], k) => `    case ${k}: { return ${back}; }`).join('\n')}
+    default: { return 0.0; }
+  }
+}
+fn figureAt(p: vec2i) -> f32 { return select(-9.0, textureLoad(acc, p, 0).r, all(p >= vec2i(0)) && all(p < vec2i(textureDimensions(acc)))); }
+fn copiesApart(x: f32, y: i32) -> f32 {  // (the copies of what is drawn at x: the whole repeat, far, or more, its backdrop's; less, nearer)
+  let size = vec2f(textureDimensions(acc)); let near = figureAt(vec2i(vec2f(floor(x), f32(y))));
+  if (near < -2.0 || u.both == 1) { return u.bright * (1.0 + 0.5 * u.width * backdropAt((vec2f(x, f32(y)) - u.view.yz * size.x / u.screen.x) * 2.0 / min(size.x, size.y))); }
   return u.bright * (1.0 - u.width * clamp(near * 0.5 + 0.58, 0.0, 1.1));
 }
 // from the pixel x one eye sees to the other eye's, on its left (way −1) or its right (1): the nearest thing met between them
 fn copyFrom(x: f32, y: i32, way: f32) -> f32 {
   let fine = 2.0 * f32(textureDimensions(acc).x) / u.screen.x; var stride = 4.0 * fine; var s = u.bright * (1.0 - 1.1 * u.width);
   var before = copiesApart(x + way * s * 0.5, y) - s; if (before <= 0.0) { return s; }
-  while (s < u.bright) {
+  let most = u.bright * select(1.0, 1.0 + 0.5 * u.width, u.glass > 0);
+  while (s < most) {
     let apart = copiesApart(x + way * (s + stride) * 0.5, y); let now = apart - s - stride;
     if (now > 0.0) { s += stride; before = now; continue; }
     if (stride > fine) { stride = fine; continue; }  // (met: the last long step again, by short ones)
     return select(apart, s + stride * before / (before - now), before - now < 3.0 * stride);  // (between the two, but over an edge)
   }
-  return u.bright;
+  return most;
+}
+fn slopeAt(p: vec2i, way: vec2i) -> f32 {  // (the figure's, along one way: its gentler side, never over its edge)
+  let near = figureAt(p); let a = figureAt(p + way) - near; let b = near - figureAt(p - way); return select(b, a, abs(a) < abs(b)) * u.extent;
+}
+fn greyAt(p: vec2i) -> vec4f {  // (the figure in grey, lit from the top left)
+  let up = normalize(vec3f(-slopeAt(p, vec2i(1, 0)), -slopeAt(p, vec2i(0, 1)), 1.0));
+  return vec4f(vec3f(0.25 + 0.6 * max(0.0, dot(up, normalize(vec3f(-0.5, -0.6, 0.9))))), 1.0);
 }
 ${DRAWN_FROM}
 fn textureTile(q: vec2f) -> vec3f {  // (its colour at q, in its pixels, smooth between them, round both ways)
@@ -38900,6 +38952,7 @@ fn textureTile(q: vec2f) -> vec3f {  // (its colour at q, in its pixels, smooth 
   let pixels = f32(textureDimensions(acc).x) / u.screen.x; let middle = u.view.yz * pixels; let y = i32(at.y);
   let dot = length(vec2f(abs(at.x - middle.x) - u.bright * 0.5, at.y - 96.0 * pixels)) / pixels;
   if (dot < 8.0) { return vec4f(vec3f(select(0.0, 1.0, dot < 6.0)), 1.0); }  // (two dots, a repeat apart: three once the eyes are right)
+  if (u.both == 1 && figureAt(vec2i(at.xy)) > -2.0) { return greyAt(vec2i(at.xy)); }
   // from copy to copy to the repeat in the figure's middle, all of them its colour there: the least slip as the figure turns
   let first = middle.x - u.bright * 0.5; var x = at.x;
   for (var k = 0; k < 80 && x < first; k++) { x += copyFrom(x, y, 1.0); }
@@ -40114,13 +40167,14 @@ function gpuPick(D, enc, slot, tileBufs, cull, middle, at) {
 // (see stereogramF): as fast as any picture, turned or unfolded. Its texture painted by the card too (see inkAt), once, a repeat
 // wide and 4 high: under the eyes' distance on the screen, for them to part so little
 const STEREOGRAM_REPEAT = 140, // (CSS pixels)
-  STEREOGRAM_RELIEF = 0.3, // (the nearest point's copies, so much of a repeat less apart)
+  STEREOGRAM_RELIEF = 0.3, // (the nearest point's copies, so much of a repeat less apart; its backdrop's farthest, half that more)
   stereogramShown = () => !!VARIANTS[walk.variant]?.grids && walk.gridsLook.rule === 'stereogram',
   stereogramSnows = () => stereogramShown() && walk.gridsLook.texture === 'tvSnow'; // (drawn again at each frame, see tick)
+let movingTill = 0; // (the view moved by hand: till when, a drag as long as it lasts, a zoom a moment after its last notch; 0 still)
 function gpuStereogram(enc, extent, drawNear, slotOf) {
   const D = GPU.draw,
     { width, height } = gpuCanvas,
-    { texture, seed, palette } = walk.gridsLook,
+    { texture, seed, palette, backdrop, moving } = walk.gridsLook,
     make = (size, format, usage = 0) =>
       D.device.createTexture({ size, format, usage: GPUTextureUsage.RENDER_ATTACHMENT | usage });
   if (D.near?.width !== width || D.near.height !== height) {
@@ -40186,6 +40240,9 @@ function gpuStereogram(enc, extent, drawNear, slotOf) {
         width: STEREOGRAM_RELIEF,
         colour: stereogramSnows() ? 1 : 0,
         alpha: Math.floor(performance.now() / 16) % 997,
+        glass: GRIDS_BACKDROPS.findIndex(([word]) => word === backdrop),
+        both: moving && movingTill ? 1 : 0,
+        extent: extent * view.scale * pixels,
       }),
     ]);
     p.setBindGroup(1, read(D.mixed, D.near, D.ink));
@@ -42156,6 +42213,10 @@ function tick(now = performance.now()) {
     morphStep(dt); // flat ↔ round, while it is changing
     // the camera turned to keep the walker followed in front (see followed; on a torus, its tile facing it)
     if (walk.n && !walk.life && followed >= 0 && !startsShown && !faced && !$('autoRotate').checked) followWalker();
+    if (movingTill && performance.now() >= movingTill) {
+      movingTill = 0;
+      statsDirty = true; // (still again: Stereogram's figure hidden, see stereogramF)
+    }
     if (gliding() || stereogramSnows()) statsDirty = true; // (its heads gliding, TV snow: drawn again each frame)
     // drawn each frame something changed, as the plane and the 2D walks (a brake to every 3× its cost till v0.5.905: a step
     // shown 1 or 3 frames at 144 Hz)
@@ -42422,6 +42483,7 @@ stage.addEventListener(
     view.ox = mx - (mx - view.ox) * f;
     view.oy = my - (my - view.oy) * f;
     view.scale = s;
+    movingTill = performance.now() + 300;
     userMovedView();
     showZoom();
   },
@@ -42483,6 +42545,7 @@ stage.addEventListener('pointermove', (e) => {
   if (!drag) return;
   const dx = e.clientX - drag.x,
     dy = e.clientY - drag.y;
+  movingTill = Infinity;
   drag.x = e.clientX;
   drag.y = e.clientY;
   if (drag.pan) {
@@ -42500,6 +42563,7 @@ stage.addEventListener('pointermove', (e) => {
   }
 });
 const endDrag = () => {
+  movingTill &&= performance.now();
   drag = null;
   if (stroke?.done.size) lifeReseed(); // (a stroke's menu and link, once)
   stroke = null;

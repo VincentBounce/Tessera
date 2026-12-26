@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1445">
+  <link rel="stylesheet" href="style.css?v=0.5.1446">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -107,6 +107,8 @@
         <div class="tool-block">  <!-- the rule's cards, From, Max and Isolate one block: the short gap between them -->
           <div id="gridsRules" class="mode-list rule-cards" role="listbox"></div>  <!-- its rules, as cards (see card) -->
           <div class="pill-row"><h3>Texture</h3><select id="gridsTexture" title="What Stereogram hides its relief in: each time one is picked, or Stereogram clicked, it is drawn anew"></select></div>  <!-- Stereogram's (see renderGrids) -->
+          <div class="pill-row"><h3>Behind</h3><select id="gridsBackdrop" title="What Stereogram's shape floats before: flat, or hollowed behind it"></select></div>  <!-- Stereogram's too -->
+          <div id="gridsMoving"></div>  <!-- Stereogram's too: its shape while it is moved (see renderGrids) -->
           <div id="gridsFrom"></div>  <!-- Distance's From: its faces' centres or the solid's corners (see renderGrids) -->
           <div class="pill-row"><h3>Max</h3><div id="gridsColoursGauge" class="size-gauge shape-slider" title="So many of its rule's colours at most, taken in turn: the first notch one, the last all of them"></div></div>  <!-- under its cards, for every rule (see renderGrids) -->
           <div id="gridsIsolate"></div>  <!-- a colour alone, the others white (see renderGrids) -->
@@ -377,11 +379,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1445"></script>
-  <script src="punkgen.js?v=0.5.1445"></script>
-  <script src="loops.js?v=0.5.1445"></script>
-  <script src="patterns.js?v=0.5.1445"></script>  <!-- Life's patterns, data only (see PATTERN_ROWS) -->
-  <script src="debug.js?v=0.5.1445"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1445"></script>
+  <script src="pixelarticons.js?v=0.5.1446"></script>
+  <script src="punkgen.js?v=0.5.1446"></script>
+  <script src="loops.js?v=0.5.1446"></script>
+  <script src="patterns.js?v=0.5.1446"></script>  <!-- Life's patterns, data only (see PATTERN_ROWS) -->
+  <script src="debug.js?v=0.5.1446"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1446"></script>
 </body>
 </html>

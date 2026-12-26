@@ -20,9 +20,15 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const BROWSER = path.join(
-    os.homedir(),
-    'Library/Caches/ms-playwright/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+const BROWSERS = path.join(os.homedir(), 'Library/Caches/ms-playwright'), // (Playwright's: its updates put a new number in the old one's place)
+  BROWSER = path.join(
+    BROWSERS,
+    fs
+      .readdirSync(BROWSERS)
+      .filter((folder) => /^chromium-\d+$/.test(folder))
+      .sort()
+      .at(-1),
+    'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
   ),
   PORT = Number(process.env.BROWSER_PORT ?? 9444), // (another, BROWSER_PORT=9445: a browser of its own, its own profile, beside a session's)
   PROFILE = path.join(os.homedir(), `Library/Caches/tessera-browser${PORT === 9444 ? '' : `-${PORT}`}`),
@@ -39,6 +45,7 @@ const FLAGS = [
   '--disable-background-timer-throttling',
   '--disable-backgrounding-occluded-windows',
   '--disable-renderer-backgrounding',
+  '--use-mock-keychain', // (never macOS's: a window asking for its password at each start once an update made it a new app)
   '--no-first-run',
   '--no-default-browser-check',
 ];

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1435';
+const VERSION = '0.5.1436';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -38537,9 +38537,55 @@ const flatLampHalo = () => {
   return LAMPS[name]?.flat && !$('shineRow').hidden ? haloOf(name) : null;
 };
 const ceilingNow = () => (shineLampsOn() ? LAMPS[SHINES[shineNow()][0]]?.ceiling?.(shineLightNow()) : null) ?? 1;
+const STEREOGRAM_REPEAT = 140, // (CSS pixels: under the eyes' distance on the screen, for them to part so little)
+  STEREOGRAM_FLOAT = 22, // (CSS pixels: the figure's copies so much less apart than the ground's: it floats before it)
+  STEREOGRAM_RELIEF = 16, // (and its points a radius nearer than its middle, so much less again)
+  STEREOGRAM_STEEPEST = 0.7, // (their fall a pixel at most: under 1, no copy ever hides another, the texture never cut)
+  STEREOGRAM_STEP = 2; // (the figure seen from a point every so many CSS pixels)
 // Stereogram's texture painted by the card: its program, made for the texture asked (see GRIDS_TEXTURES): its colours, its seed, where
 // the figure is on the screen, all written in it
 const STEREOGRAM_INK = 280; // (a repeat of it, so many pixels wide)
+// Stereogram's own program (see gpuStereogram). First how high each point stands before the ground, every STEREOGRAM_STEP
+// pixels: the figure cut out of it, its edges (before the ground or before itself) falling as steeply as the texture bears,
+// along the rows then down the columns. Then each pixel's colour, from copy to copy
+const stereogramCode = () => `
+@group(0) @binding(0) var heights: texture_2d<f32>;  // (along the rows, how near the figure is, −1 to 1, −9 none; then their fall)
+fn fall(p: vec4f, way: vec2i) -> vec4f {
+  var o = 0.0; let size = vec2i(textureDimensions(heights));
+  for (var k = -REACH; k <= REACH; k++) {
+    let at = vec2i(p.xy) + k * way; if (any(at < vec2i(0)) || any(at >= size)) { continue; }
+    let h = textureLoad(heights, at, 0).r; o = max(o, select(h, ${STEREOGRAM_FLOAT}.0 + ${STEREOGRAM_RELIEF}.0 * h, way.x > 0) - f32(abs(k)) * ${STEREOGRAM_STEEPEST * STEREOGRAM_STEP});
+  }
+  return vec4f(o);
+}
+const REACH = ${Math.ceil((STEREOGRAM_FLOAT + STEREOGRAM_RELIEF) / STEREOGRAM_STEEPEST / STEREOGRAM_STEP)};
+@fragment fn acrossF(@builtin(position) p: vec4f) -> @location(0) vec4f { return fall(p, vec2i(1, 0)); }
+@fragment fn downF(@builtin(position) p: vec4f) -> @location(0) vec4f { return fall(p, vec2i(0, 1)); }
+struct Look { screen: vec2f, middle: vec2f, pixels: f32, snow: f32 }  // (in CSS pixels, pixels: the screen's for one; snow: the picture's number, 0 none)
+@group(0) @binding(0) var<uniform> look: Look;
+@group(0) @binding(1) var fallen: texture_2d<f32>;
+@group(0) @binding(2) var ink: texture_2d<f32>;
+@group(0) @binding(3) var smoothly: sampler;
+const REPEAT = ${STEREOGRAM_REPEAT}.0;
+${DRAWN_FROM}
+@vertex fn quadV(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f { return vec4f(f32(v & 1u) * 4.0 - 1.0, f32(v >> 1u) * 4.0 - 1.0, 0.0, 1.0); }
+// from the place one eye sees to the other eye's, on its left (way −1) or its right (1): the point between them, whose height
+// says how far apart they are (its slopes under 1: each try nearer)
+fn copyFrom(x: f32, y: f32, way: f32) -> f32 {
+  var apart = REPEAT; for (var k = 0; k < 6; k++) { apart = REPEAT - textureSampleLevel(fallen, smoothly, vec2f(clamp(x + way * apart * 0.5, 1.0, look.screen.x - 1.0), y) / look.screen, 0.0).r; } return apart;
+}
+@fragment fn stereogramF(@builtin(position) p: vec4f) -> @location(0) vec4f {
+  let at = p.xy / look.pixels; let y = at.y; let dot = length(vec2f(abs(at.x - look.middle.x) - REPEAT * 0.5, y - 96.0));
+  if (dot < 8.0) { return vec4f(vec3f(step(dot, 6.0)), 1.0); }  // (two dots, a repeat apart: three once the eyes are right)
+  // from copy to copy to the repeat in the figure's middle, all of them its colour there: the least slip as the figure turns
+  let first = look.middle.x - REPEAT * 0.5; var x = at.x;
+  for (var k = 0; k < 80 && x < first; k++) { x += copyFrom(x, y, 1.0); }
+  for (var k = 0; k < 80; k++) { let left = x - copyFrom(x, y, -1.0); if (left < first) { break; } x = left; }
+  let q = (vec2f(x, y) - vec2f(first, look.middle.y)) / vec2f(copyFrom(first, y, 1.0), REPEAT);  // (as wide as its copies are apart there: its end on its start)
+  if (look.snow > 0.0) { return vec4f(textureSampleLevel(ink, smoothly, drawnFrom(floor(q * 70.0) + 200.0 + 500.0 * drawnFrom(vec2f(look.snow, 7.0)).xy).xy, 0.0).rgb, 1.0); }  // (Snow: a colour drawn anew)
+  return vec4f(textureSampleLevel(ink, smoothly, q / vec2f(1.0, 4.0), 0.0).rgb, 1.0);
+}
+`;
 const DRAWN_FROM = `fn drawnFrom(p: vec2f) -> vec3f { let q = fract(vec3f(p.xyx) * vec3f(0.1031, 0.1030, 0.0973)); let r = q + dot(q, q.yxz + 33.33); return fract((r.xxy + r.yzz) * r.zyx); }`; // (three numbers drawn from a place, 0 to 1)
 const stereogramInk = (
   { ink = '', field = 'return 0.0;', thing = 'return NONE;', size = 1, upright },
@@ -38887,45 +38933,6 @@ struct Rib { @builtin(position) pos: vec4f, @location(0) col: vec3f, @location(1
 @fragment fn glassMixF(@builtin(position) q: vec4f) -> @location(0) vec4f {
   let p = vec2i(q.xy); let a = textureLoad(acc, p, 0); let r = textureLoad(rev, p, 0).r;
   return vec4f(a.rgb / max(a.a, 1e-5) * (1.0 - r), 1.0 - r);
-}
-// Stereogram (see gpuStereogram): acc how near each pixel is (nearF, −9 nothing there), rev the texture's tile; u.bright its
-// width on the screen (the repeat), in pixels, u.width how much less apart the copies of the nearest point are, a share
-fn copiesApart(x: f32, y: i32) -> f32 {  // (the copies of what is drawn at x: the whole repeat, far; less, nearer)
-  if (x < 0.0 || i32(x) >= i32(textureDimensions(acc).x)) { return u.bright; }
-  let near = textureLoad(acc, vec2i(i32(x), y), 0).r; if (near < -2.0) { return u.bright; }
-  return u.bright * (1.0 - u.width * clamp(near * 0.5 + 0.58, 0.0, 1.1));
-}
-// from the pixel x one eye sees to the other eye's, on its left (way −1) or its right (1): the nearest thing met between them
-fn copyFrom(x: f32, y: i32, way: f32) -> f32 {
-  let fine = 2.0 * f32(textureDimensions(acc).x) / u.screen.x; var stride = 4.0 * fine; var s = u.bright * (1.0 - 1.1 * u.width);
-  var before = copiesApart(x + way * s * 0.5, y) - s; if (before <= 0.0) { return s; }
-  while (s < u.bright) {
-    let apart = copiesApart(x + way * (s + stride) * 0.5, y); let now = apart - s - stride;
-    if (now > 0.0) { s += stride; before = now; continue; }
-    if (stride > fine) { stride = fine; continue; }  // (met: the last long step again, by short ones)
-    return select(apart, s + stride * before / (before - now), before - now < 3.0 * stride);  // (between the two, but over an edge)
-  }
-  return u.bright;
-}
-${DRAWN_FROM}
-fn textureTile(q: vec2f) -> vec3f {  // (its colour at q, in its pixels, smooth between them, round both ways)
-  let size = vec2i(textureDimensions(rev)); let p = q - 0.5; let c = vec2i(floor(p)); let t = fract(p); var o = vec3f(0.0);
-  for (var j = 0; j < 2; j++) { for (var i = 0; i < 2; i++) {
-    o += textureLoad(rev, ((c + vec2i(i, j)) % size + size) % size, 0).rgb * abs(f32(1 - i) - t.x) * abs(f32(1 - j) - t.y);
-  } }
-  return o;
-}
-@fragment fn stereogramF(@builtin(position) at: vec4f) -> @location(0) vec4f {
-  let pixels = f32(textureDimensions(acc).x) / u.screen.x; let middle = u.view.yz * pixels; let y = i32(at.y);
-  let dot = length(vec2f(abs(at.x - middle.x) - u.bright * 0.5, at.y - 96.0 * pixels)) / pixels;
-  if (dot < 8.0) { return vec4f(vec3f(select(0.0, 1.0, dot < 6.0)), 1.0); }  // (two dots, a repeat apart: three once the eyes are right)
-  // from copy to copy to the repeat in the figure's middle, all of them its colour there: the least slip as the figure turns
-  let first = middle.x - u.bright * 0.5; var x = at.x;
-  for (var k = 0; k < 80 && x < first; k++) { x += copyFrom(x, y, 1.0); }
-  for (var k = 0; k < 80; k++) { let left = x - copyFrom(x, y, -1.0); if (left < first) { break; } x = left; }
-  let q = (vec2f(x, at.y) - vec2f(first, middle.y)) / vec2f(copyFrom(first, y, 1.0), u.bright);  // (as wide as its copies are apart there: its end on its start)
-  if (u.colour == 1) { return vec4f(textureLoad(rev, vec2i(drawnFrom(floor(q * 70.0) + 200.0 + 500.0 * drawnFrom(vec2f(u.alpha, 7.0)).xy).xy * vec2f(textureDimensions(rev))), 0).rgb, 1.0); }  // (Snow: a colour drawn anew)
-  return vec4f(textureTile(q * f32(textureDimensions(rev).x)), 1.0);
 }
 // LED's halo (see gpuHalo): the painted tiles' own light alone (lampsF), at half the frame's size, blurred across then
 // down (HALO_WEIGHTS, every other pixel: wider), then added on the canvas
@@ -39879,22 +39886,18 @@ function gpuSurface(paint, path) {
   };
   const stereogram = stereogramShown();
   if (stereogram)
-    gpuStereogram(
-      enc,
-      R * sh.extent,
-      (rp) =>
-        drawTiles(
-          rp,
-          gpuDrawPipe('near', {
-            vertex: 'pickV',
-            fragment: 'nearF',
-            buffers: tileBufs,
-            cull: bothSides(g) ? 'none' : facesHidden(g),
-            format: 'r32float',
-          }),
-          { cut: cutOn() ? 1 : 0, extent: R * sh.extent },
-        ),
-      slotOf,
+    gpuStereogram(enc, R * sh.extent, (rp) =>
+      drawTiles(
+        rp,
+        gpuDrawPipe('near', {
+          vertex: 'pickV',
+          fragment: 'nearF',
+          buffers: tileBufs,
+          cull: bothSides(g) ? 'none' : facesHidden(g),
+          format: 'r32float',
+        }),
+        { cut: cutOn() ? 1 : 0, extent: R * sh.extent },
+      ),
     );
   else gpuFrame(enc, drawAll);
   if (!stereogram && lineGlowOn() && ranges.some(([a, b]) => b > a))
@@ -40129,86 +40132,122 @@ function gpuPick(D, enc, slot, tileBufs, cull, middle, at) {
     ]).then(() => (D.picking = false));
 }
 // Grids' Stereogram: the figure's relief hidden in a texture repeating across the view, its copies nearer each other where the
-// figure is nearer. The figure drawn as how near it is (drawNear), then each pixel finds its colour by itself, from copy to copy
-// (see stereogramF): as fast as any picture, turned or unfolded. Its texture painted by the card too (see inkAt), once, a repeat
-// wide and 4 high: under the eyes' distance on the screen, for them to part so little
-const STEREOGRAM_REPEAT = 140, // (CSS pixels)
-  STEREOGRAM_RELIEF = 0.3, // (the nearest point's copies, so much of a repeat less apart)
-  stereogramShown = () => !!VARIANTS[walk.variant]?.grids && walk.gridsLook.rule === 'stereogram',
+// figure is nearer. The figure drawn as how near it is (drawNear), cut out of its ground, then each pixel finds its colour by
+// itself (see stereogramCode): as fast as any picture, turned or unfolded. Its texture painted by the card too (see inkAt),
+// once, a repeat wide and 4 high
+const stereogramShown = () => !!VARIANTS[walk.variant]?.grids && walk.gridsLook.rule === 'stereogram',
   stereogramSnows = () => stereogramShown() && walk.gridsLook.texture === 'snow'; // (drawn again at each frame, see tick)
-function gpuStereogram(enc, extent, drawNear, slotOf) {
+// its program and pictures, made for the canvas's size
+function stereogramSetup() {
   const D = GPU.draw,
-    { width, height } = gpuCanvas,
-    { texture, seed, palette } = walk.gridsLook,
-    make = (size, format, usage = 0) =>
-      D.device.createTexture({ size, format, usage: GPUTextureUsage.RENDER_ATTACHMENT | usage });
-  if (D.near?.width !== width || D.near.height !== height) {
-    D.near?.destroy();
-    D.nearDepth?.destroy();
-    D.near = make([width, height], 'r32float', GPUTextureUsage.TEXTURE_BINDING);
-    D.nearDepth = make([width, height], 'depth24plus');
-  }
-  D.ink ??= make([STEREOGRAM_INK, 4 * STEREOGRAM_INK], D.format, GPUTextureUsage.TEXTURE_BINDING);
-  const near = enc.beginRenderPass({
-    colorAttachments: [{ view: D.near.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [-9, 0, 0, 0] }],
-    depthStencilAttachment: {
-      view: D.nearDepth.createView(),
-      depthLoadOp: 'clear',
-      depthClearValue: 1,
-      depthStoreOp: 'discard',
+    { device } = D,
+    across = [canvasWidth, canvasHeight].map((side) => Math.ceil(side / STEREOGRAM_STEP));
+  if (D.stereogram?.size === String(across)) return D.stereogram;
+  D.stereogram?.made.forEach((one) => one.destroy());
+  const module = device.createShaderModule({ code: stereogramCode() }),
+    { RENDER_ATTACHMENT: drawn, TEXTURE_BINDING: read } = GPUTextureUsage,
+    picture = (size, format) => device.createTexture({ size, format, usage: drawn | read }),
+    near = picture(across, 'r32float'),
+    rows = picture(across, 'r16float'),
+    fallen = picture(across, 'r16float'),
+    ink = picture([STEREOGRAM_INK, 4 * STEREOGRAM_INK], D.format),
+    depth = picture(across, 'depth24plus'),
+    look = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
+    // a pass into a picture: its pipe, and what it reads
+    pass = (entryPoint, format, ...resources) => {
+      const pipe = device.createRenderPipeline({
+        layout: 'auto',
+        vertex: { module, entryPoint: 'quadV' },
+        fragment: { module, entryPoint, targets: [{ format }] },
+        primitive: { topology: 'triangle-strip' },
+      });
+      return [
+        pipe,
+        device.createBindGroup({
+          layout: pipe.getBindGroupLayout(0),
+          entries: resources.map((resource, binding) => ({ binding, resource })),
+        }),
+      ];
     },
+    smoothly = device.createSampler({
+      magFilter: 'linear',
+      minFilter: 'linear',
+      addressModeU: 'repeat',
+      addressModeV: 'repeat',
+    });
+  return (D.stereogram = {
+    size: String(across),
+    made: [near, rows, fallen, ink, depth, look], // (let go with the canvas's size)
+    near,
+    rows,
+    fallen,
+    ink,
+    depth,
+    look,
+    across: pass('acrossF', 'r16float', near.createView()),
+    down: pass('downF', 'r16float', rows.createView()),
+    weave: pass('stereogramF', D.format, { buffer: look }, fallen.createView(), ink.createView(), smoothly),
   });
+}
+function gpuStereogram(enc, extent, drawNear) {
+  const D = GPU.draw,
+    { device } = D,
+    T = stereogramSetup(),
+    { texture, seed, palette } = walk.gridsLook,
+    near = enc.beginRenderPass({
+      colorAttachments: [{ view: T.near.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [-9, 0, 0, 0] }],
+      depthStencilAttachment: {
+        view: T.depth.createView(),
+        depthLoadOp: 'clear',
+        depthClearValue: 1,
+        depthStoreOp: 'discard',
+      },
+    });
   drawNear(near);
   near.end();
-  // a picture into target, by a pipe, from what it reads (the groups set by it)
-  const paint = (target, pipe, groups) => {
+  // a picture into target, by a pipe, from what it reads
+  const paint = (target, pipe, group) => {
     const p = enc.beginRenderPass({
       colorAttachments: [{ view: target.createView(), loadOp: 'clear', storeOp: 'store' }],
     });
     p.setPipeline(pipe);
-    groups(p);
+    if (group) p.setBindGroup(0, group);
     p.draw(4);
     p.end();
   };
-  const read = (layout, ...pictures) =>
-    D.device.createBindGroup({
-      layout,
-      entries: pictures.map((t, binding) => ({ binding, resource: t.createView() })),
-    });
-  const pixels = width / canvasWidth,
-    key = [texture, seed, palette, walk.variant].join('|');
-  if (D.inkKey !== key) {
+  paint(T.rows, ...T.across);
+  paint(T.fallen, ...T.down);
+  const key = [texture, seed, palette, walk.variant].join('|');
+  if (T.inkKey !== key) {
     // (its texture painted anew: another, another seed or palette, another figure; its colours from dark to light)
     const colours = GRIDS_PALETTES[palette][1].map(rgbOf).sort(([a, b, c], [d, e, f]) => a + b + c - d - e - f),
-      figure = [view.ox, view.oy, extent * view.scale].map((v) => (v * pixels).toFixed(2)),
+      figure = [view.ox, view.oy, extent * view.scale].map((v) => (v / STEREOGRAM_STEP).toFixed(2)),
       code = stereogramInk(GRIDS_TEXTURES.find(([word]) => word === texture)[2], colours, seed, figure),
-      module = D.device.createShaderModule({ code }),
-      pipe = D.device.createRenderPipeline({
+      module = device.createShaderModule({ code }),
+      pipe = device.createRenderPipeline({
         layout: 'auto',
         vertex: { module },
         fragment: { module, targets: [{ format: D.format }] },
         primitive: { topology: 'triangle-strip' },
       });
-    paint(D.ink, pipe, (p) => texture === 'subject' && p.setBindGroup(0, read(pipe.getBindGroupLayout(0), D.near)));
-    D.inkKey = key;
+    paint(
+      T.ink,
+      pipe,
+      texture === 'subject' &&
+        device.createBindGroup({
+          layout: pipe.getBindGroupLayout(0),
+          entries: [{ binding: 0, resource: T.near.createView() }],
+        }),
+    );
+    T.inkKey = key;
   }
-  const pipe = gpuPipe('stereogram', (D2) => ({
-    layout: D2.device.createPipelineLayout({ bindGroupLayouts: [D2.g0, D2.mixed] }),
-    vertex: { module: D2.module, entryPoint: 'quadV' },
-    fragment: { module: D2.module, entryPoint: 'stereogramF', targets: [{ format: D2.format }] },
-    primitive: { topology: 'triangle-strip' },
-  }));
-  paint(D.ctx.getCurrentTexture(), pipe, (p) => {
-    p.setBindGroup(0, gpuGroup(), [
-      slotOf({
-        bright: STEREOGRAM_REPEAT * pixels,
-        width: STEREOGRAM_RELIEF,
-        colour: stereogramSnows() ? 1 : 0,
-        alpha: Math.floor(performance.now() / 16) % 997,
-      }),
-    ]);
-    p.setBindGroup(1, read(D.mixed, D.near, D.ink));
-  });
+  const snow = stereogramSnows() ? 1 + (Math.floor(performance.now() / 16) % 997) : 0;
+  device.queue.writeBuffer(
+    T.look,
+    0,
+    Float32Array.of(canvasWidth, canvasHeight, view.ox, view.oy, gpuCanvas.width / canvasWidth, snow),
+  );
+  paint(D.ctx.getCurrentTexture(), ...T.weave);
 }
 // the frame's passes: as it is, or Glass's two pictures then mixed on the canvas
 function gpuFrame(enc, drawAll) {

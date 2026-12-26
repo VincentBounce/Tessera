@@ -685,7 +685,7 @@ MIT License
 ================================================================================================
 
 Source: https://github.com/KilledByAPixel/stereogram
-In Tessera: stereogram.js, the textures of Grids' Stereogram, his patterns painted on a tile repeating both ways.
+In Tessera: main.js, GRIDS_TEXTURES and stereogramInk, the textures of Grids' Stereogram, after his patterns, painted by the card.
 
 MIT License
 

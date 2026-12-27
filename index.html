@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1448">
+  <link rel="stylesheet" href="style.css?v=0.5.1449">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -59,8 +59,10 @@
             <div class="shape-slider" title="A solid cut open and laid in a plane, its faces turning about their edges; a sheet rolled up, unrolled: drag" data-default="Folded"><span>Folded</span><span>Unfolded</span><input id="unfoldM" type="range" min="0" max="1" step="0.01" aria-label="From folded to unfolded"></div>
           </div>
         </div>
+        <div id="torusTilesBlock">
         <h3 id="tilesLabel" hidden></h3>
         <div id="torusTiles" class="nav-shapes" hidden role="tablist"></div>
+        </div>
         <div id="sizeRow" hidden>  <!-- a surface's size, under its tiles -->
           <h3>Size</h3>
           <div id="sizeBox">  <!-- − + its label and its sliders, one block: hovered, its tooltip (see sizeTips); − and +, its motif too -->
@@ -103,20 +105,46 @@
 
       <section id="gridsSection" hidden>  <!-- Grids: its cells' colours, by a rule and a palette (see gridsLevels) -->
         <h2 data-icon="eye">Colours</h2>
+        <div id="stereogramFirst" hidden>
+          <h3>Texture</h3>
+          <div class="tool-block">
+            <div class="pill-row"><h3>Texture</h3><select id="gridsTexture" title="What the shape is hidden in: each time one is picked, it is drawn anew"></select></div>
+            <div id="stereogramTexture" class="tool-block"></div>
+          </div>
+        </div>
+        <div id="gridsColouring">
         <h3>Colouring</h3>
         <div class="tool-block">  <!-- the rule's cards, From, Max and Isolate one block: the short gap between them -->
           <div id="gridsRules" class="mode-list rule-cards" role="listbox"></div>  <!-- its rules, as cards (see card) -->
-          <div class="pill-row"><h3>Texture</h3><select id="gridsTexture" title="What Stereogram hides its relief in: each time one is picked, or Stereogram clicked, it is drawn anew"></select></div>  <!-- Stereogram's (see renderGrids) -->
-          <div class="pill-row"><h3>Behind</h3><select id="gridsBackdrop" title="What Stereogram's shape floats before: flat, or hollowed behind it"></select></div>  <!-- Stereogram's too -->
-          <div id="gridsMoving"></div>  <!-- Stereogram's too: its shape while it is moved (see renderGrids) -->
           <div id="gridsFrom"></div>  <!-- Distance's From: its faces' centres or the solid's corners (see renderGrids) -->
           <div class="pill-row"><h3>Max</h3><div id="gridsColoursGauge" class="size-gauge shape-slider" title="So many of its rule's colours at most, taken in turn: the first notch one, the last all of them"></div></div>  <!-- under its cards, for every rule (see renderGrids) -->
           <div id="gridsIsolate"></div>  <!-- a colour alone, the others white (see renderGrids) -->
+        </div>
         </div>
         <h3>Palette</h3>
         <div class="tool-block">  <!-- the palettes and Grid one block: the short gap between them -->
           <div id="gridsPalettes" class="nav-shapes"></div>
           <div class="pill-row"><h3>Grid</h3><div id="gridsLinesGauge" class="size-gauge shape-slider" title="The tiles' outlines in black: their opacity, none to whole"></div></div>  <!-- its lines over its colours (see gridsLook.lines) -->
+        </div>
+        <div id="stereogramRest" hidden>
+          <h3>Relief</h3>
+          <div class="tool-block">
+            <div id="stereogramRelief" class="tool-block"></div>
+            <div class="pill-row"><h3>Behind</h3><select id="gridsBackdrop" title="What the shape floats before: flat, or hollowed behind it"></select></div>
+            <div id="stereogramInvert"></div>
+          </div>
+          <h3>Shape in the texture</h3>
+          <div class="tool-block">
+            <div id="stereogramShape" class="tool-block"></div>
+            <div id="stereogramLines" class="tool-block"><div class="nav-shapes"></div><div class="nav-shapes"></div></div>
+            <div class="pill-row"><h3>Line</h3><input id="stereogramInk" type="color" title="The outline's colour"></div>
+          </div>
+          <h3>View</h3>
+          <div class="tool-block">
+            <div id="stereogramPlain"></div>
+            <div id="gridsMoving"></div>
+            <div id="stereogramDots"></div>
+          </div>
         </div>
       </section>
 
@@ -379,11 +407,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1448"></script>
-  <script src="punkgen.js?v=0.5.1448"></script>
-  <script src="loops.js?v=0.5.1448"></script>
-  <script src="patterns.js?v=0.5.1448"></script>  <!-- Life's patterns, data only (see PATTERN_ROWS) -->
-  <script src="debug.js?v=0.5.1448"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1448"></script>
+  <script src="pixelarticons.js?v=0.5.1449"></script>
+  <script src="punkgen.js?v=0.5.1449"></script>
+  <script src="loops.js?v=0.5.1449"></script>
+  <script src="patterns.js?v=0.5.1449"></script>  <!-- Life's patterns, data only (see PATTERN_ROWS) -->
+  <script src="debug.js?v=0.5.1449"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1449"></script>
 </body>
 </html>

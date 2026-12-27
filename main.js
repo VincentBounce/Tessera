@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1448';
+const VERSION = '0.5.1449';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -6252,6 +6252,7 @@ const DISPLAY_BY_TAB = {
   '2D spirals': ['heatmap', 'area', 'translucent', 'cells', 'visits', 'digit', 'gridFinish', 'tiles', 'ocean'], // the 2D walks' menu, some of it greyed out
   Elementary: ['colours', 'mono', 'domain', 'entropy', 'gridFinish'], // (its cells never change once made: no Heatmap, no Trail; Domains its own)
   'Grids on the plane': [],
+  Stereogram: ['shape', 'unfold', 'autoRotate', 'upright', 'perspective', 'cut'], // (its shape's place only: no light, Shine nor Masts in its texture)
   'Grids on surfaces': ['shape', 'unfold', ...VIEW_3D, 'shine', 'cut'], // (its view's only: its colours and its lines its own, see renderGrids; no Glass: its tiles all painted, none seen through, see seen)
 };
 // The Display settings' defaults, one table: each its control (a box's id, or a function setting it; none: read where it is
@@ -6416,15 +6417,17 @@ const variantGroup = (w) => {
     ? 'Elementary'
     : VARIANTS[w].bases
       ? 'Bases'
-      : life || grids
-        ? `${playsLife(w) ? 'Automata' : 'Grids'} ${surface ? 'on surfaces' : 'on the plane'}`
-        : rule === 'Spiral'
-          ? '2D spirals'
-          : space === '2D'
-            ? '2D walks'
-            : space === '3D'
-              ? '3D walks'
-              : 'Walks on surfaces';
+      : VARIANTS[w].stereogram
+        ? 'Stereogram'
+        : life || grids
+          ? `${playsLife(w) ? 'Automata' : 'Grids'} ${surface ? 'on surfaces' : 'on the plane'}`
+          : rule === 'Spiral'
+            ? '2D spirals'
+            : space === '2D'
+              ? '2D walks'
+              : space === '3D'
+                ? '3D walks'
+                : 'Walks on surfaces';
 };
 const DISPLAY_GREYED = { '2D spirals': ['area', 'visits', 'line'] };
 const greyed = (item, w) => !!DISPLAY_GREYED[variantGroup(w)]?.includes(item);
@@ -10248,6 +10251,11 @@ const MODE_TABS = [
   ['Grids', 'grid', 'The grids to look at, each cell coloured by its neighbours, its sides or its distance'],
   ['Life', 'glider', 'Cells born and dying by their neighbours, generation after generation'],
   ['Walk', 'compass', "A path, each step the number's next digit"],
+  [
+    'Stereogram',
+    'grids-stereogram',
+    'A shape hidden in a texture: look far behind the screen, till the two dots are three',
+  ],
   ['Ant', 'ant', "A creature on the cells, turned by each cell's colour, by its rule or by the digits"],
   ['Rewind', 'reversible', 'Rules on blocks of cells that play backwards as well: nothing is ever lost'],
   ['Replicators', 'replicator', "Langton's loops: a pattern that makes copies of itself, by a table of transitions"],
@@ -10400,6 +10408,8 @@ const rideOf = (w) => {
 };
 const variantWhere = (w) => capitalised(VARIANTS[w].where ?? VARIANTS[rideOf(w)]?.where ?? VARIANTS[w].label);
 // the section's title
+// the shapes whose size changes what they look like, their tiles unseen (Stereogram's): how thick, how carved
+const SIZED_SHAPES = ['Torus', 'Möbius strip', 'Klein bottle', 'Sponge', 'Pits', 'Bumps', 'Frame'];
 const WALK_HEADINGS = {
   Walk: 'Walk',
   Ant: 'Grid',
@@ -10408,6 +10418,7 @@ const WALK_HEADINGS = {
   Elementary: 'Grid',
   Rewind: 'Grid',
   Grids: 'Grid',
+  Stereogram: 'Shape',
 };
 // the values at a level under the choices above it (pre), in the menu's order; once each (the menu's tables fixed once the
 // page has loaded: the graph's search asks them at each setup, 0.32 s of a greyed Mixed's first hover till v0.5.884)
@@ -11424,6 +11435,7 @@ function renderModePicker() {
   if (!space) return renderAntRow(); // (no space, no grid to pick: Bases, see sectionsOf; its number placed all the same)
   $('walkHeading').innerHTML = icon(kind === 'Walk' ? 'compass' : 'grid') + WALK_HEADINGS[kind];
   // its spaces (see SPACES), one choice among them: only those it has (no ant nor automaton in Lattice)
+  $('navSpace').hidden = !!VARIANTS[w].stereogram; // (one space: nothing to choose)
   $('navSpace').replaceChildren(
     tileGroup(
       Object.keys(SPACES)
@@ -11743,6 +11755,10 @@ const sectionsOf = (w) => {
     startSection: plays && !m.loops, // (loops: their start their loops, one a lineage, see layLoops)
     colourSection: walkTeamsHere(w) || (plays && !m.margolus && !m.elementary), // (blocks, Elementary: one colour; a walk's on a surface)
     gridsSection: !!m.grids, // (its colours, see renderGrids)
+    gridsColouring: !!m.grids && !m.stereogram,
+    stereogramFirst: !!m.stereogram, // (its texture, over the palettes; the rest under them)
+    stereogramRest: !!m.stereogram,
+    torusTilesBlock: !m.stereogram, // (its tiles unseen)
     animBar: !m.grids && !m.bases, // (the player: Grids and Bases play nothing)
   };
 };
@@ -11805,7 +11821,8 @@ function compute() {
   } // (no hunt: a walk, or Elementary's rows, built by buildWalk)
   renderPlaneRow();
   // a new number, surface, size or rule ends any hunt: its champion would not fit any more
-  $('surfaceRow').hidden = $('sizeRow').hidden = !variant.surface; // the size under the tiles; a walk's starts and loops further down
+  $('surfaceRow').hidden = $('sizeRow').hidden =
+    !variant.surface || (!!variant.stereogram && !SIZED_SHAPES.includes(NAV[tabVariant()][2])); // the size under the tiles; a walk's starts and loops further down
   syncSizeStepper();
   updateRuleText();
   if (numberWorker) {
@@ -15345,6 +15362,12 @@ const BLOCKS_OF = {
 };
 const NOT_YET = ['rewindMobiusStripHex', 'rewindMobiusStripCairo', 'rewindKleinBottleHex', 'rewindKleinBottleCairo'];
 const ON_LIFE_GRIDS = [
+  [
+    'Stereogram',
+    'Relief',
+    (life, n) => !!VARIANTS[life].surface && !variantsUnder('Stereogram', n[1], n[2]).length, // (one a shape: its tiles unseen)
+    () => ({ grids: true, stereogram: true }),
+  ],
   [
     'Rewind',
     'Blocks',
@@ -23928,11 +23951,6 @@ const GRIDS_RULES = [
     'Max lunes',
     "As many lunes, pole to pole, as it cuts alike, side by side never the same colour (a rosette sphere's, a globe's)",
   ],
-  [
-    'stereogram',
-    'Stereogram',
-    'Its relief hidden in a texture: look far behind the screen, till the two dots are three',
-  ],
 ];
 // Stereogram's textures: the link's words, their names, and how the card paints them (see stereogramInk), after Frank Force's
 // (https://github.com/KilledByAPixel/stereogram, MIT: see THIRD-PARTY-NOTICES.txt): ink, the colour at q, a repeat 1 wide; or
@@ -24029,11 +24047,11 @@ const GRIDS_TEXTURES = [
     'pixels',
     'Pixels',
     {
-      ink: 'let c = floor(q * 10.0); cells = vec2f(4.0, 16.0); return inkMix(0.5 + noise(c * 0.4, 1.0) + 0.6 * (drawnFrom(c + SEED).x - 0.5));',
+      ink: 'let c = floor(q * 10.0); cells = round(4.0 * FINER) * vec2f(1.0, 4.0); return inkMix(0.5 + noise(c * cells.x / (10.0 * FINER), 1.0) + 0.6 * (drawnFrom(c + SEED).x - 0.5));',
     },
   ],
   ['dots', 'Random dots', { ink: 'return vec3f(step(0.5, drawnFrom(floor(q * 30.0) + SEED).x));' }],
-  ['tvSnow', 'TV snow', { ink: 'return inkMix(drawnFrom(floor(q * 280.0)).x);' }], // (redrawn at each picture, see stereogramF)
+  ['tvSnow', 'TV snow', { ink: 'return inkMix(drawnFrom(floor(q * 280.0)).x);' }], // (redrawn at each picture, see threadsF)
 ];
 const GRIDS_PALETTES = [
   ['Clay', ['#C8553D', '#F28F3B', '#FFD5C2', '#588B8B'], 'Baked earth, apricot and a sea green'],
@@ -24070,6 +24088,72 @@ const GRIDS_BACKDROPS = [
     '1.0 - smoothstep(-0.1, 1.0, p.y) * (0.84 + 0.1 * sin(4.0 * p.x + 2.0 * sin(3.0 * p.y)) + 0.06 * sin(15.0 * p.y + 2.0 * sin(2.3 * p.x)))',
   ],
 ];
+// Stereogram's sliders, by their block in the menu: the link's words, their names, what they do, their values, the default; those
+// painted into the texture marked (see stereogramInk): seen once let go; after Frank Force's
+const upTo = (most, by = 5) => Array.from({ length: most / by + 1 }, (_, k) => k * by);
+const STEREOGRAM_SLIDERS = {
+  stereogramTexture: [
+    [
+      'stereogramScale',
+      'Scale',
+      'How fine its texture is: large on the left, small on the right',
+      upTo(160, 10).slice(6),
+      70,
+      true,
+    ],
+    ['stereogramGrain', 'Grain', 'A fine grain on its texture, for the eyes to hold everywhere', upTo(60), 20, true],
+  ],
+  stereogramRelief: [
+    ['stereogramDepth', 'Depth', 'How far its shape comes out: more, harder to see', upTo(60), 30],
+    [
+      'stereogramRepeat',
+      'Repeat',
+      'How wide its texture is before it repeats, in pixels: narrow, easier to see',
+      upTo(220, 10).slice(8),
+      140,
+    ],
+  ],
+  stereogramShape: [
+    ['stereogramLight', 'Light', 'Lights the hidden shape, with a soft shadow behind it', upTo(100), 40],
+    ['stereogramWarmth', 'Warmth', 'Warms what is near and cools what is far', upTo(100), 25],
+    ['stereogramBend', 'Bend', 'Bends the texture up over the shape', upTo(100), 0],
+    ['stereogramOutline', 'Outline', 'Outlines the shape: how dark', upTo(100), 0, true],
+  ],
+};
+const STEREOGRAM_SWITCHES = [
+  [
+    'stereogramInvert',
+    'Shape',
+    'Which way its relief goes',
+    ['Out', 'The shape in front'],
+    ['In', 'The shape hollowed behind, as a mould'],
+  ],
+  [
+    'stereogramPlain',
+    'Show',
+    'What is drawn',
+    ['Texture', 'The shape hidden in its texture'],
+    ['Depth', 'How near each point is: white near, black far'],
+  ],
+  ['stereogramDots', 'Dots', 'The two dots to look through: three once the eyes are right', ['On', ''], ['Off', '']],
+];
+for (const [key, , , , first] of Object.values(STEREOGRAM_SLIDERS).flat()) LINK_DEFAULTS[key] = first;
+for (const [key] of STEREOGRAM_SWITCHES) LINK_DEFAULTS[key] = 0;
+LINK_DEFAULTS.stereogramInk = '140c28';
+// its outline's own switches, on or off: the link's word, its name, what it does, on or off by default
+const STEREOGRAM_OUTLINE = [
+  [
+    'stereogramFading',
+    'Fading',
+    "The shape's own line dark, its copies paler and paler; off, the same line on every copy",
+    1,
+  ],
+  ['stereogramRidges', 'Ridges', 'Its ridges and hollows drawn too, finer', 0],
+  ['stereogramBeyond', 'Beyond', 'Its lines carried on above and below it', 0],
+  ['stereogramThings', 'Things', "The texture's things outlined too", 0],
+];
+for (const [key, , , first] of STEREOGRAM_OUTLINE) LINK_DEFAULTS[key] = first;
+const STEREOGRAM_KEYS = Object.keys(LINK_DEFAULTS).filter((key) => key.startsWith('stereogram'));
 const GRIDS_OPACITIES = Array.from({ length: 11 }, (_, k) => 10 * k);
 const gridsLinesOf = (rule) => (['kind', 'distance', 'hemispheres', 'lunes'].includes(rule) ? 20 : 0);
 const gridsLook = {
@@ -24083,6 +24167,7 @@ const gridsLook = {
     seed: 1,
     backdrop: GRIDS_BACKDROPS[0][0],
     moving: 0,
+    ...Object.fromEntries(STEREOGRAM_KEYS.map((key) => [key, LINK_DEFAULTS[key]])),
   }, // (colours: so many of its rule's, 0 all of them, see gridsLevels; isolated: the one shown alone, 1 its first, 0 all, a look kept from no link; moving: Stereogram's figure while a hand moves it: 0 in grey, 1 hidden still; grid: its lines' opacity in %, black)
   gridsPalette = () => GRIDS_PALETTES[gridsLook.palette][1];
 // a graph's colouring, no two neighbours alike (eachNeighbour(a, put): each of node a's), DSatur's (Brélaz 1979): the node
@@ -24310,7 +24395,7 @@ const pieceByPiece = (n, bySide, apart) => dsatur(n, (t, put) => bySide(t, (u) =
 function gridsLevels(nbr, n, { faces, kinds, apart, alternated, halves, lunes }, palette, look) {
   const side = sideOf(nbr),
     P = palette.length,
-    own = { sides: faces, hemispheres: halves, lunes, stereogram: null }, // (the rules a grid needs its own cuts for: none, Tiles; Stereogram's cells unseen)
+    own = { sides: faces, hemispheres: halves, lunes }, // (the rules a grid needs its own cuts for: none, Tiles)
     rule = look.rule in own && !own[look.rule] ? 'tiles' : look.rule;
   let level = new Uint8Array(n);
   const bySide = (t, put) => {
@@ -24390,22 +24475,17 @@ const tileKinds = (corners, protos = null) =>
 // its section: the rules as cards, then the palettes, each a tile with its colours
 // a Grids colouring's why not at variant w ('' allowed): the cuts of its own it needs (a solid's faces, a sphere's lunes)
 const gridsRuleWhyNot = (key, w) =>
-  key === 'stereogram'
-    ? surfaceOf(VARIANTS[w])
-      ? ''
-      : 'On a solid or a surface in 3D only: its relief.'
-    : key !== 'tiles' && !VARIANTS[w].life
-      ? 'Not on the infinite plane: no middle, one kind of tile.'
-      : key === 'sides' && !onSolid(surfaceOf(VARIANTS[w]))
-        ? 'On a solid only: its sides.'
-        : ['hemispheres', 'lunes'].includes(key) && !inLunes(surfaceOf(VARIANTS[w]))
-          ? 'On a rosette sphere or a globe only.'
-          : '';
-// a colouring picked: its lines at its default (see gridsLinesOf), a Stereogram's texture drawn anew
+  key !== 'tiles' && !VARIANTS[w].life
+    ? 'Not on the infinite plane: no middle, one kind of tile.'
+    : key === 'sides' && !onSolid(surfaceOf(VARIANTS[w]))
+      ? 'On a solid only: its sides.'
+      : ['hemispheres', 'lunes'].includes(key) && !inLunes(surfaceOf(VARIANTS[w]))
+        ? 'On a rosette sphere or a globe only.'
+        : '';
+// a colouring picked: its lines at its default (see gridsLinesOf)
 function setGridsRule(rule) {
   gridsLook.rule = rule;
   gridsLook.lines = gridsLinesOf(rule);
-  gridsLook.seed = 1 + Math.floor(9999 * Math.random());
 }
 function renderGrids() {
   const pick = (key, value) => () => {
@@ -24413,33 +24493,7 @@ function renderGrids() {
     else gridsLook[key] = value;
     compute();
   };
-  // (Stereogram's textures, each picked with a seed of its own; what colours cells, greyed there)
-  const plainOnly = ({ gridsRule }) =>
-    gridsRule === 'stereogram' ? 'A stereogram shows its texture, not its cells.' : '';
-  $('gridsTexture').replaceChildren(...GRIDS_TEXTURES.map(([word, name]) => new Option(name, word)));
-  $('gridsTexture').value = gridsLook.texture;
-  $('gridsTexture').onchange = (e) => {
-    gridsLook.texture = e.target.value;
-    pick('rule', 'stereogram')();
-  };
-  $('gridsBackdrop').replaceChildren(...GRIDS_BACKDROPS.map(([word, name]) => new Option(name, word)));
-  $('gridsBackdrop').value = gridsLook.backdrop;
-  $('gridsBackdrop').onchange = (e) => pick('backdrop', e.target.value)();
-  const stereogramOnly = ({ gridsRule }) => (gridsRule === 'stereogram' ? '' : 'Only for Stereogram.');
-  for (const id of ['gridsTexture', 'gridsBackdrop']) greyInput($(id), $(id).parentElement, stereogramOnly);
-  pillRow(
-    $('gridsMoving'),
-    'Moving',
-    'The shape while it is dragged or zoomed',
-    [
-      ['Grey', 'Shown plain, in grey, before the texture; hidden again once still'],
-      ['Hidden', 'In the texture still, its relief seen as it moves'],
-    ],
-    gridsLook.moving,
-    0,
-    (k) => pick('moving', k)(),
-    stereogramOnly,
-  );
+  if (VARIANTS[tabVariant()].stereogram) renderStereogram();
   // (its colours under its cards, Max: a notched slider always there, 1 to its rule's most on the grid shown, its last all of
   // them (0), fewer taken in turn, see gridsLevels; Hemispheres' 2 by its rule, greyed)
   const most = groundColours() ? groundMemo.most : walk.lattice ? motifLevels(gridsLook).most : gridsPalette().length, // (the grid shown's, once built; before, its palette's)
@@ -24457,7 +24511,7 @@ function renderGrids() {
     true,
   );
   greyInput($('gridsColoursGauge').firstChild, $('gridsColoursGauge').closest('.pill-row'), (setup) =>
-    setup.gridsRule === 'hemispheres' ? 'Its 2 colours: its north and its south.' : plainOnly(setup),
+    setup.gridsRule === 'hemispheres' ? 'Its 2 colours: its north and its south.' : '',
   );
   // (Distance's first cells: its faces' centres or its corners, on a solid only)
   pillRow(
@@ -24489,7 +24543,7 @@ function renderGrids() {
       ...[...'abcde'].map((name, k) => [
         name,
         `Its colour ${k + 1}`,
-        (setup) => plainOnly(setup) || (k < asked ? '' : 'Not used here.'),
+        () => (k < asked ? '' : 'Not used here.'),
         colourDot(gridsPalette()[k]),
       ]),
     ],
@@ -24499,7 +24553,6 @@ function renderGrids() {
       gridsLook.isolated = k;
       compute();
     },
-    plainOnly,
   );
   const ruleByDefault = linkDefault(getSetup(), 'gridsRule'); // (the shape's: Distance on those ringed round, else Tiles)
   $('gridsRules').replaceChildren(
@@ -24549,8 +24602,76 @@ function renderGrids() {
       syncLink();
     },
     GRIDS_OPACITIES.indexOf(gridsLinesOf(gridsLook.rule)),
+    !VARIANTS[tabVariant()].stereogram, // (its tiles unseen)
   ); // (its lines' opacity, seen as it is dragged)
-  greyInput($('gridsLinesGauge').firstChild, $('gridsLinesGauge').closest('.pill-row'), plainOnly);
+}
+const textureSeed = () => 1 + Math.floor(9999 * Math.random()); // (a Stereogram's texture drawn anew: its tab opened, a texture picked)
+// Stereogram's menu: its texture (each time one is picked, drawn anew), its relief, how its shape shows in the texture, the view
+function renderStereogram() {
+  const look = (key, value) => {
+      gridsLook[key] = walk.gridsLook[key] = value;
+      statsDirty = true;
+    },
+    done = (key, value) => {
+      look(key, value);
+      syncLink();
+    };
+  for (const [id, key, choices] of [
+    ['gridsTexture', 'texture', GRIDS_TEXTURES],
+    ['gridsBackdrop', 'backdrop', GRIDS_BACKDROPS],
+  ]) {
+    $(id).replaceChildren(...choices.map(([word, name]) => new Option(name, word)));
+    $(id).value = gridsLook[key];
+    $(id).onchange = (e) => {
+      if (key === 'texture') look('seed', textureSeed());
+      done(key, e.target.value);
+    };
+  }
+  for (const [block, sliders] of Object.entries(STEREOGRAM_SLIDERS))
+    $(block).replaceChildren(
+      ...sliders.map(([key, name, about, values, first, painted]) => {
+        const row = Object.assign(document.createElement('div'), { className: 'pill-row' }),
+          gauge = Object.assign(document.createElement('div'), { className: 'size-gauge shape-slider', title: about });
+        row.append(Object.assign(document.createElement('h3'), { textContent: name }), gauge);
+        sizeGauge(
+          gauge,
+          values,
+          gridsLook[key],
+          (k) => !painted && look(key, values[k]),
+          (k) => done(key, values[k]),
+          values.indexOf(first),
+        );
+        return row;
+      }),
+    );
+  for (const [key, name, about, ...choices] of STEREOGRAM_SWITCHES)
+    pillRow($(key), name, about, choices, gridsLook[key], 0, (k) => done(key, k));
+  const switches = STEREOGRAM_OUTLINE.map(([key, text, title, first]) => {
+    const marks = () => ({ on: !!gridsLook[key], byDefault: first ? 'on' : 'off' }),
+      button = tile({
+        ...{ text, title, row: true, toggle: true, ...marks() },
+        click: () => {
+          done(key, 1 - gridsLook[key]);
+          setTile(button, marks());
+        },
+      });
+    return button;
+  });
+  [...$('stereogramLines').children].forEach((row, k) => row.replaceChildren(...switches.slice(2 * k, 2 * k + 2)));
+  $('stereogramInk').value = `#${gridsLook.stereogramInk}`;
+  $('stereogramInk').onchange = (e) => done('stereogramInk', e.target.value.slice(1));
+  pillRow(
+    $('gridsMoving'),
+    'Moving',
+    'The shape while it is dragged or zoomed',
+    [
+      ['Grey', 'Shown plain, in grey, before the texture; hidden again once still'],
+      ['Hidden', 'In the texture still, its relief seen as it moves'],
+    ],
+    gridsLook.moving,
+    0,
+    (k) => done('moving', k),
+  );
 }
 // A Life's game (walk.life) by its rule, on its grid's cells (grid: its neighbours, rings, seed, blocks…), n of them: its
 // cells' arrays made (the graphics card's copies too), its seed counted; and the walk's fields every Life has, the others
@@ -34647,15 +34768,16 @@ function getSetup() {
   if (variant.net) s.playRule = walkRuleOf(variant); // (a walk's rule, its first too)
   if (variant.antOf) s.playRule = `${antByDigits ? 'digits ' : ''}${antRuleOf(w)}`; // ("digits 1R0 0L0": by the digits)
   if (variant.worm) s.playRule = worm.byDigits ? 'digits' : worm.rule;
-  if (variant.grids) s.gridsRule = gridsLook.rule;
+  if (variant.grids && !variant.stereogram) s.gridsRule = gridsLook.rule;
   if (variant.grids) s.gridsPalette = linkWord(GRIDS_PALETTES[gridsLook.palette][0]); // (by its name: abyss)
-  if (variant.grids) s.gridsColours = gridsLook.colours;
-  if (variant.grids) s.gridsFrom = gridsLook.from;
-  if (variant.grids && gridsLook.rule === 'stereogram') s.gridsTexture = gridsLook.texture;
-  if (variant.grids && gridsLook.rule === 'stereogram' && gridsLook.texture !== 'tvSnow') s.gridsSeed = gridsLook.seed;
-  if (variant.grids && gridsLook.rule === 'stereogram') s.gridsBackdrop = gridsLook.backdrop;
-  if (variant.grids && gridsLook.rule === 'stereogram') s.gridsMoving = gridsLook.moving;
-  if (variant.grids) s.gridsLines = gridsLook.lines; // (its lines' opacity, in %) // (Distance's From: 0 its faces' centres, 1 its corners)
+  if (variant.grids && !variant.stereogram) s.gridsColours = gridsLook.colours;
+  if (variant.grids && !variant.stereogram) s.gridsFrom = gridsLook.from;
+  if (variant.stereogram) s.gridsTexture = gridsLook.texture;
+  if (variant.stereogram && gridsLook.texture !== 'tvSnow') s.gridsSeed = gridsLook.seed;
+  if (variant.stereogram) s.gridsBackdrop = gridsLook.backdrop;
+  if (variant.stereogram) s.gridsMoving = gridsLook.moving;
+  if (variant.stereogram) for (const key of STEREOGRAM_KEYS) s[key] = gridsLook[key];
+  if (variant.grids && !variant.stereogram) s.gridsLines = gridsLook.lines; // (its lines' opacity, in %) // (Distance's From: 0 its faces' centres, 1 its corners)
   s.displayTheme = themeName();
   for (const [field, key] of LINK_DISPLAY) {
     const box = $(DISPLAY_DEFAULTS[key][0]);
@@ -34717,6 +34839,11 @@ function applySetup(s) {
   gridsLook.lines = Number(readSetting(s, 'gridsLines', (g) => GRIDS_OPACITIES.includes(Number(g))));
   gridsLook.texture = readSetting(s, 'gridsTexture', (t) => GRIDS_TEXTURES.some(([word]) => word === t));
   gridsLook.backdrop = readSetting(s, 'gridsBackdrop', (b) => GRIDS_BACKDROPS.some(([word]) => word === b));
+  for (const key of STEREOGRAM_KEYS)
+    gridsLook[key] =
+      key === 'stereogramInk'
+        ? readSetting(s, key, (c) => /^[0-9a-f]{6}$/.test(c))
+        : Number(readSetting(s, key, (v) => Number(v) >= 0 && Number(v) <= 220));
   gridsLook.moving = Number(readSetting(s, 'gridsMoving', (t) => ['0', '1'].includes(String(t))));
   gridsLook.seed = Number(readSetting(s, 'gridsSeed', (n) => Number(n) > 0 && Number.isInteger(Number(n))));
   gridsLook.palette = Math.max(
@@ -38567,6 +38694,13 @@ const stereogramInk = (
   seed,
   figure,
   backdrop,
+  {
+    stereogramScale: scale,
+    stereogramGrain: grain,
+    stereogramOutline: outline,
+    stereogramInk: line,
+    stereogramThings: things,
+  },
 ) => `
 @group(0) @binding(0) var nearness: texture_2d<f32>;
 const COUNT = ${colours.length}.0; const SEED = ${seed}.0; const SIZE = ${size.toFixed(2)}; const FIGURE = vec3f(${figure}); const SPIN = ${upright ? '1.0' : 'TAU'}; const PLAIN = ${backdrop === GRIDS_BACKDROPS[0]};
@@ -38574,7 +38708,8 @@ fn backdropAt(p: vec2f) -> f32 { return ${backdrop[2]}; }
 var<private> INKS: array<vec3f, ${colours.length}> = array<vec3f, ${colours.length}>(${colours.map((c) => `vec3f(${c.map((v) => (v / 255).toFixed(4))})`)});
 ${DRAWN_FROM}
 @vertex fn quadV(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f { return vec4f(f32(v & 1u) * 4.0 - 1.0, f32(v >> 1u) * 4.0 - 1.0, 0.0, 1.0); }
-const PI = 3.14159265; const TAU = 6.2831853; const NONE = vec2f(-0.25, 0.0); const ROUND = vec2f(1.0, 4.0);  // (the texture: a repeat wide, 4 high, round both ways)
+const PI = 3.14159265; const TAU = 6.2831853; const NONE = vec2f(-0.25, 0.0); const FINER = ${(scale / 100).toFixed(2)}; const ROUND = FINER * vec2f(1.0, 4.0);  // (the texture: a repeat wide, 4 high, round both ways, so many times finer)
+const OUTLINE = ${((outline / 100) * things).toFixed(2)}; const LINE = vec3f(${rgbOf(`#${line}`).map((v) => (v / 255).toFixed(4))});
 fn roundBy(p: vec2f, by: vec2f) -> vec2f { return p - floor(p / by) * by; }
 fn inkMix(t: f32) -> vec3f {  // (the palette's colours, one into the next)
   let at = clamp(t, 0.0, 1.0) * (COUNT - 1.0); let k = u32(min(at, COUNT - 1.001)); return mix(INKS[k], INKS[k + 1u], at - f32(k));
@@ -38595,8 +38730,8 @@ fn fieldAt(p: vec2f) -> f32 {
   ${field}
 }
 // a field: its value evened out (even: its colours as large), so many times back and forth through the colours, lit by its slope
-fn field(q: vec2f, across: f32, even: f32, cycles: f32, emboss: f32) -> vec3f {
-  cells = across * ROUND; let p = q * across; let e = 0.004 * across; let v = 0.5 + 0.5 * tanh(even * fieldAt(p));
+fn field(q: vec2f, asked: f32, even: f32, cycles: f32, emboss: f32) -> vec3f {
+  let across = round(asked * FINER) / FINER; cells = across * ROUND; let p = q * across; let e = 0.004 * across; let v = 0.5 + 0.5 * tanh(even * fieldAt(p));
   let slope = 0.5 * tanh(even * vec2f(fieldAt(p + vec2f(e, 0.0)), fieldAt(p + vec2f(0.0, e)))) + 0.5 - v;
   return inkMix(1.0 - abs(fract(v * cycles * 0.5) * 2.0 - 1.0)) * (1.0 + clamp(dot(slope, vec2f(0.6, 0.8)) * emboss * 25.0, -0.5, 0.6));
 }
@@ -38609,13 +38744,13 @@ fn placed(n: i32, q: vec2f) -> vec2f {
 }
 fn mosaic(q: vec2f) -> vec3f {  // (cells round the places, shaded, dark lead between them)
   var near = vec2f(9.0); var own = 0; var side = 9.0; var over = vec2f(0.0);
-  for (var n = 0; n < 420; n++) { let d = placed(n, q); if (dot(d, d) < dot(near, near)) { near = d; own = n; } }
-  for (var n = 0; n < 420; n++) {
+  for (var n = 0; n < i32(420.0 * FINER * FINER); n++) { let d = placed(n, q); if (dot(d, d) < dot(near, near)) { near = d; own = n; } }
+  for (var n = 0; n < i32(420.0 * FINER * FINER); n++) {
     let d = placed(n, q); if (n == own || dot(d, d) > 0.09) { continue; }
     let to = normalize(near - d); let far = 0.5 * dot(near + d, -to); if (far < side) { side = far; over = to; }
   }
   let lit = 1.0 - (1.0 - smoothstep(0.004, 0.03, side)) * 0.55 * dot(over, vec2f(0.6, 0.8));
-  return INKS[u32(drawnFrom(vec2f(f32(own), SEED)).x * COUNT)] * lit * mix(0.12, 1.0, smoothstep(0.002, 0.009, side));
+  return mix(INKS[u32(drawnFrom(vec2f(f32(own), SEED)).x * COUNT)] * lit * mix(0.12, 1.0, smoothstep(0.002, 0.009, side)), LINE, OUTLINE * (1.0 - smoothstep(0.003, 0.0085, side)));
 }
 fn thing(p: vec2f) -> vec2f {
   ${thing}
@@ -38624,7 +38759,7 @@ fn inkAt(q: vec2f) -> vec3f {
   ${ink}
   // its things laid over one another, from the front to the back: the first met at q, lit, those in front of it casting their shadow
   var shadow = 1.0;
-  for (var n = 0; n < 600; n++) {
+  for (var n = 0; n < i32(600.0 * FINER * FINER); n++) {
     let drawn = drawnFrom(vec2f(f32(n), SEED + 7.0)); let radius = 0.17 * SIZE * (0.65 + 0.5 * drawn.x);
     let d = placed(n, q) / radius; if (dot(d, d) > 1.6) { continue; }
     let angle = SPIN * (drawn.y - 0.5); let turn = mat2x2f(cos(angle), -sin(angle), sin(angle), cos(angle));
@@ -38633,14 +38768,15 @@ fn inkAt(q: vec2f) -> vec3f {
     let e = 0.0025 / radius; let slope = (vec2f(thing(turn * (d + vec2f(e, 0.0))).x, thing(turn * (d + vec2f(0.0, e))).x) - here.x) / e;
     let up = 1.0 / sqrt(1.0 + dot(slope, slope)); let ink = INKS[u32(drawn.z * COUNT)];
     let lit = 0.42 + 0.85 * max(0.0, (dot(slope, vec2f(0.5, 0.62)) + 0.6) * up); let gloss = 0.4 * pow(max(0.0, (dot(slope, vec2f(0.32, 0.4)) + 0.86) * up), 24.0);
-    return (mix(ink * min(1.0, 1.0 + here.y), vec3f(1.0), max(0.0, here.y)) * lit + gloss) * max(0.35, shadow);
+    var line = 0.0; if (OUTLINE > 0.0) { for (var k = 0; k < 8; k++) { let a = TAU * f32(k) / 8.0; if (thing(turn * (d + 0.012 / radius * vec2f(cos(a), sin(a)))).x < 0.0) { line = OUTLINE; } } }
+    return mix((mix(ink * min(1.0, 1.0 + here.y), vec3f(1.0), max(0.0, here.y)) * lit + gloss) * max(0.35, shadow), LINE, line);
   }
   return INKS[0] * 0.2;
 }
 @fragment fn inkF(@builtin(position) at: vec4f) -> @location(0) vec4f {  // (4 samples a pixel; a grain, for the eyes to hold everywhere)
-  let pixel = 1.0 / f32(${STEREOGRAM_INK}); var o = vec3f(0.0);
+  let pixel = FINER / f32(${STEREOGRAM_INK}); var o = vec3f(0.0);
   for (var k = 0; k < 4; k++) { o += 0.25 * inkAt((at.xy + 0.5 * vec2f(f32(k & 1), f32(k >> 1)) - 0.25) * pixel); }
-  return vec4f(o * (1.0 + 0.2 * (drawnFrom(floor(at.xy / 1.6) + 50.0).x - 0.5)), 1.0);
+  return vec4f(o * (1.0 + ${(grain / 100).toFixed(2)} * (drawnFrom(floor(at.xy / 1.6) + 50.0).x - 0.5)), 1.0);
 }
 `;
 // a draw's numbers, in this order (vec3s padded to 4 words; see struct U)
@@ -38909,62 +39045,6 @@ struct Rib { @builtin(position) pos: vec4f, @location(0) col: vec3f, @location(1
 @fragment fn glassMixF(@builtin(position) q: vec4f) -> @location(0) vec4f {
   let p = vec2i(q.xy); let a = textureLoad(acc, p, 0); let r = textureLoad(rev, p, 0).r;
   return vec4f(a.rgb / max(a.a, 1e-5) * (1.0 - r), 1.0 - r);
-}
-// Stereogram (see gpuStereogram): acc how near each pixel is (nearF, −9 nothing there), rev the texture's tile; u.bright its
-// width on the screen (the repeat), in pixels, u.width how much less apart the copies of the nearest point are, a share;
-// u.glass its backdrop (GRIDS_BACKDROPS), u.both 1 its figure shown in grey, u.extent the figure's radius, in pixels
-fn backdropAt(p: vec2f) -> f32 {
-  switch (u.glass) {
-${GRIDS_BACKDROPS.map(([, , back], k) => `    case ${k}: { return ${back}; }`).join('\n')}
-    default: { return 0.0; }
-  }
-}
-fn figureAt(p: vec2i) -> f32 { return select(-9.0, textureLoad(acc, p, 0).r, all(p >= vec2i(0)) && all(p < vec2i(textureDimensions(acc)))); }
-fn copiesApart(x: f32, y: i32) -> f32 {  // (the copies of what is drawn at x: the whole repeat, far, or more, its backdrop's; less, nearer)
-  let size = vec2f(textureDimensions(acc)); let near = figureAt(vec2i(vec2f(floor(x), f32(y))));
-  if (near < -2.0 || u.both == 1) { return u.bright * (1.0 + 0.5 * u.width * backdropAt((vec2f(x, f32(y)) - u.view.yz * size.x / u.screen.x) * 2.0 / min(size.x, size.y))); }
-  return u.bright * (1.0 - u.width * clamp(near * 0.5 + 0.58, 0.0, 1.1));
-}
-// from the pixel x one eye sees to the other eye's, on its left (way −1) or its right (1): the nearest thing met between them
-fn copyFrom(x: f32, y: i32, way: f32) -> f32 {
-  let fine = 2.0 * f32(textureDimensions(acc).x) / u.screen.x; var stride = 4.0 * fine; var s = u.bright * (1.0 - 1.1 * u.width);
-  var before = copiesApart(x + way * s * 0.5, y) - s; if (before <= 0.0) { return s; }
-  let most = u.bright * select(1.0, 1.0 + 0.5 * u.width, u.glass > 0);
-  while (s < most) {
-    let apart = copiesApart(x + way * (s + stride) * 0.5, y); let now = apart - s - stride;
-    if (now > 0.0) { s += stride; before = now; continue; }
-    if (stride > fine) { stride = fine; continue; }  // (met: the last long step again, by short ones)
-    return select(apart, s + stride * before / (before - now), before - now < 3.0 * stride);  // (between the two, but over an edge)
-  }
-  return most;
-}
-fn slopeAt(p: vec2i, way: vec2i) -> f32 {  // (the figure's, along one way: its gentler side, never over its edge)
-  let near = figureAt(p); let a = figureAt(p + way) - near; let b = near - figureAt(p - way); return select(b, a, abs(a) < abs(b)) * u.extent;
-}
-fn greyAt(p: vec2i) -> vec4f {  // (the figure in grey, lit from the top left)
-  let up = normalize(vec3f(-slopeAt(p, vec2i(1, 0)), -slopeAt(p, vec2i(0, 1)), 1.0));
-  return vec4f(vec3f(0.25 + 0.6 * max(0.0, dot(up, normalize(vec3f(-0.5, -0.6, 0.9))))), 1.0);
-}
-${DRAWN_FROM}
-fn textureTile(q: vec2f) -> vec3f {  // (its colour at q, in its pixels, smooth between them, round both ways)
-  let size = vec2i(textureDimensions(rev)); let p = q - 0.5; let c = vec2i(floor(p)); let t = fract(p); var o = vec3f(0.0);
-  for (var j = 0; j < 2; j++) { for (var i = 0; i < 2; i++) {
-    o += textureLoad(rev, ((c + vec2i(i, j)) % size + size) % size, 0).rgb * abs(f32(1 - i) - t.x) * abs(f32(1 - j) - t.y);
-  } }
-  return o;
-}
-@fragment fn stereogramF(@builtin(position) at: vec4f) -> @location(0) vec4f {
-  let pixels = f32(textureDimensions(acc).x) / u.screen.x; let middle = u.view.yz * pixels; let y = i32(at.y);
-  let dot = length(vec2f(abs(at.x - middle.x) - u.bright * 0.5, at.y - 96.0 * pixels)) / pixels;
-  if (dot < 8.0) { return vec4f(vec3f(select(0.0, 1.0, dot < 6.0)), 1.0); }  // (two dots, a repeat apart: three once the eyes are right)
-  if (u.both == 1 && figureAt(vec2i(at.xy)) > -2.0) { return greyAt(vec2i(at.xy)); }
-  // from copy to copy to the repeat in the figure's middle, all of them its colour there: the least slip as the figure turns
-  let first = middle.x - u.bright * 0.5; var x = at.x;
-  for (var k = 0; k < 80 && x < first; k++) { x += copyFrom(x, y, 1.0); }
-  for (var k = 0; k < 80; k++) { let left = x - copyFrom(x, y, -1.0); if (left < first) { break; } x = left; }
-  let q = (vec2f(x, at.y) - vec2f(first, middle.y)) / vec2f(copyFrom(first, y, 1.0), u.bright);  // (as wide as its copies are apart there: its end on its start)
-  if (u.colour == 1) { return vec4f(textureLoad(rev, vec2i(drawnFrom(floor(q * 70.0) + 200.0 + 500.0 * drawnFrom(vec2f(u.alpha, 7.0)).xy).xy * vec2f(textureDimensions(rev))), 0).rgb, 1.0); }  // (TV snow: a colour drawn anew)
-  return vec4f(textureTile(q * f32(textureDimensions(rev).x)), 1.0);
 }
 // LED's halo (see gpuHalo): the painted tiles' own light alone (lampsF), at half the frame's size, blurred across then
 // down (HALO_WEIGHTS, every other pixel: wider), then added on the canvas
@@ -39918,22 +39998,18 @@ function gpuSurface(paint, path) {
   };
   const stereogram = stereogramShown();
   if (stereogram)
-    gpuStereogram(
-      enc,
-      R * sh.extent,
-      (rp) =>
-        drawTiles(
-          rp,
-          gpuDrawPipe('near', {
-            vertex: 'pickV',
-            fragment: 'nearF',
-            buffers: tileBufs,
-            cull: bothSides(g) ? 'none' : facesHidden(g),
-            format: 'r32float',
-          }),
-          { cut: cutOn() ? 1 : 0, extent: R * sh.extent },
-        ),
-      slotOf,
+    gpuStereogram(enc, R * sh.extent, (rp) =>
+      drawTiles(
+        rp,
+        gpuDrawPipe('near', {
+          vertex: 'pickV',
+          fragment: 'nearF',
+          buffers: tileBufs,
+          cull: bothSides(g) ? 'none' : facesHidden(g),
+          format: 'r32float',
+        }),
+        { cut: cutOn() ? 1 : 0, extent: R * sh.extent },
+      ),
     );
   else gpuFrame(enc, drawAll);
   if (!stereogram && lineGlowOn() && ranges.some(([a, b]) => b > a))
@@ -40167,26 +40243,246 @@ function gpuPick(D, enc, slot, tileBufs, cull, middle, at) {
         }),
     ]).then(() => (D.picking = false));
 }
-// Grids' Stereogram: the figure's relief hidden in a texture repeating across the view, its copies nearer each other where the
+const stereogramCode = () => `
+// Stereogram's picture (see gpuStereogram), after Frank Force's threads (see GRIDS_TEXTURES): each pixel of the screen is
+// seen by both eyes, each at another place of the relief; the pixels the two eyes see the same place at are linked, and each
+// row falls into threads, from copy to copy: one colour a thread, a new one where an eye alone sees
+struct Look {
+  middle: vec2f, pixels: f32, repeat: f32, depth: f32, extent: f32, light: f32, warmth: f32, bend: f32, outline: f32, echo: f32, crease: f32,
+  ink: vec3f, time: f32, backdrop: i32, inverted: i32, grey: i32, plain: i32, noDots: i32, snow: i32, thick: f32, beyond: f32,
+}
+@group(0) @binding(0) var<uniform> s: Look;
+@group(0) @binding(1) var nearness: texture_2d<f32>;  // (how near the figure is at each pixel, −1 to 1; −9 none: nearF)
+@group(0) @binding(8) var aparts: texture_2d<f32>;    // (apartF's)
+@group(0) @binding(2) var links: texture_2d<f32>;     // (linksF's)
+@group(0) @binding(3) var marks: texture_2d<f32>;     // (marksF's)
+@group(0) @binding(5) var span: texture_2d<f32>;      // (spanF's)
+@group(0) @binding(6) var pairs: texture_2d<f32>;     // (pairsF's)
+@group(0) @binding(7) var sight: texture_2d<f32>;     // (sightF's)
+@group(0) @binding(4) var tile: texture_2d<f32>;      // (the texture's, a repeat wide: see stereogramInk)
+@vertex fn quadV(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f { return vec4f(f32(v & 1u) * 4.0 - 1.0, f32(v >> 1u) * 4.0 - 1.0, 0.0, 1.0); }
+fn inside(p: vec2i) -> bool { return all(p >= vec2i(0)) && all(p < vec2i(textureDimensions(nearness))); }
+fn figureAt(p: vec2i) -> f32 { return select(-9.0, textureLoad(nearness, p, 0).r, inside(p)); }
+fn backdropAt(p: vec2f) -> f32 {
+  switch (s.backdrop) {
+${GRIDS_BACKDROPS.map(([, , back], k) => `    case ${k}: { return ${back}; }`).join('\n')}
+    default: { return 0.0; }
+  }
+}
+// how near the figure is at p: 0 its farthest, 1 its nearest, whole (its radius: extent); 0 none
+fn nearAt(p: vec2i) -> f32 { return max(0.0, figureAt(p) * 0.5 + 0.5); }
+// how near a pixel's place is: the figure 0 to 1, its ground 0, a backdrop's below; inverted, the figure behind it
+fn heightAt(p: vec2i) -> f32 {
+  let near = figureAt(p); let size = vec2f(textureDimensions(nearness));
+  if (near < -2.0 || s.grey == 1) { return select(-0.5, 0.25, s.inverted == 1) * backdropAt((vec2f(p) + 0.5 - s.middle) * 2.0 / min(size.x, size.y)); }
+  return nearAt(p) * select(1.0, -0.5, s.inverted == 1);
+}
+// how far apart a height's two copies are: the eyes' own geometry, 2.2 repeats between them, round things round
+fn copies(height: f32) -> f32 { let far = 1.0 / 1.2; let near = 1.0 / (1.2 + s.depth); return s.repeat * (2.2 - 1.0 / (far + (near - far) * height)); }
+@fragment fn apartF(@builtin(position) at: vec4f) -> @location(0) vec4f { return vec4f(copies(heightAt(vec2i(at.xy)))); }
+fn apartAt(x: f32, y: i32) -> f32 { return textureLoad(aparts, vec2i(clamp(i32(floor(x)), 0, i32(textureDimensions(aparts).x) - 1), y), 0).r; }
+const TEAR = 1.1;  // (a slope past so many pixels apart a pixel: no surface, an edge)
+fn apartBetween(x: f32, y: i32) -> f32 {
+  let a = apartAt(x - 0.5, y); let b = apartAt(x + 0.5, y); return select(select(b, a, fract(x - 0.5) < 0.5), mix(a, b, fract(x - 0.5)), abs(a - b) < TEAR);
+}
+// what one eye sees at pixel x: how far on its left (way −1) or its right (1) the other eye's copy is; none, −1
+fn seen(x: f32, y: i32, way: f32) -> f32 {
+  let step = 2.0 * max(1.0, floor(s.pixels));
+  let most = copies(-0.5) + step; var at = s.repeat * (1.0 - s.depth) - step; var before = apartAt(x + way * at * 0.5, y) - at;
+  while (at < most) {
+    at += step; let now = apartAt(x + way * at * 0.5, y) - at;
+    if (before > 0.0 && now <= 0.0 && before - now < 2.1 * step) {
+      var met = at + now * 0.5; for (var k = 0; k < 4; k++) { met = mix(met, apartBetween(x + way * met * 0.5, y), 0.8); } return met;
+    }
+    before = now;
+  }
+  return -1.0;
+}
+@fragment fn linksF(@builtin(position) at: vec4f) -> @location(0) vec4f { return vec4f(seen(at.x, i32(at.y), -1.0), seen(at.x, i32(at.y), 1.0), 0.0, 0.0); }
+// each place's marks: its light, its nearness, its outline's line, the way the figure turns
+fn slopeAt(p: vec2i, way: vec2i) -> f32 {  // (the figure's, along one way: its gentler side, never over its edge)
+  let near = figureAt(p); let a = figureAt(p + way) - near; let b = near - figureAt(p - way); return select(b, a, abs(a) < abs(b)) * s.extent;
+}
+fn around(k: i32, far: f32) -> vec2i { let a = 0.3926991 * f32(k); return vec2i(round(far * vec2f(cos(a), sin(a)))); }
+fn lightAt(p: vec2i) -> f32 {  // (lit from the top left; a soft shadow round what stands before it)
+  let near = nearAt(p); var round = 0.0; for (var k = 0; k < 16; k++) { round += 0.0625 * nearAt(p + around(k, (0.07 + 0.09 * f32(k & 1)) * s.repeat)); }
+  let slope = 0.6 * vec2f(slopeAt(p, vec2i(1, 0)), slopeAt(p, vec2i(0, 1)));
+  return 1.3 * ((dot(slope, vec2f(0.45, 0.65)) + 0.62) / sqrt(1.0 + dot(slope, slope)) - 0.62) + 0.75 * (near - 0.22) - 1.3 * max(0.0, round - near);
+}
+// the angle the figure turns by at p, from one side to the other, so far each way; none over an edge, nor seen nearly from its side
+fn breakAt(p: vec2i, to: vec2i) -> f32 {
+  let near = figureAt(p); let run = s.extent / length(vec2f(to)); let a = (figureAt(p + to) - near) * run; let b = (near - figureAt(p - to)) * run;
+  return select(0.0, abs(atan(a) - atan(b)), max(abs(a), abs(b)) < 2.5);
+}
+// the figure's line at p: just inside its edge, and where a part of it stands before another; so thick, smooth
+fn lineAt(p: vec2i) -> f32 {
+  let near = figureAt(p); if (near < -2.0) { return 0.0; }
+  let thick = s.thick * s.repeat; let reach = i32(ceil(thick + 0.5)); var off = 0;
+  for (var k = 0; k < 16; k++) { if (near - figureAt(p + around(k, f32(reach) * (0.5 + 0.5 * f32(k & 1)))) > 0.3) { off++; } }
+  var line = 0.0;
+  if (off > 0) {
+    var least = 99.0;
+    for (var j = -reach; j <= reach; j++) { for (var i = -reach; i <= reach; i++) { if (near - figureAt(p + vec2i(i, j)) > 0.4) { least = min(least, length(vec2f(f32(i), f32(j)))); } } }
+    line = clamp(thick + 1.0 - least, 0.0, 1.0);
+  }
+  if (s.crease > 0.0 && line < 1.0) {  // (its ridges and its hollows: a break as sharp near as twice as far, where a round place turns twice as much)
+    var most = 0.0; let w = max(2, i32(round(0.45 * thick)));
+    for (var k = 0; k < 4; k++) { let way = vec2i(array(1, 0, 1, 1)[k], array(0, 1, 1, -1)[k]); most = max(most, select(0.0, 2.0 * breakAt(p, way * w) - breakAt(p, way * 2 * w), breakAt(p, way * 2 * w) > 0.0)); }
+    line = max(line, s.crease * smoothstep(0.36, 0.5, most));
+  }
+  return line;
+}
+@fragment fn marksF(@builtin(position) at: vec4f) -> @location(0) vec4f { let p = vec2i(at.xy); return vec4f(lightAt(p), nearAt(p), lineAt(p), 0.0); }
+// the figure's first and last rows: 1 for each row it is in, then their ends
+@fragment fn rowF(@builtin(position) at: vec4f) -> @location(0) vec4f {
+  let wide = i32(textureDimensions(nearness).x); for (var x = 0; x < wide; x += 2) { if (figureAt(vec2i(x, i32(at.y))) > -2.0) { return vec4f(1.0); } }
+  return vec4f(0.0);
+}
+@fragment fn spanF() -> @location(0) vec4f {
+  let tall = i32(textureDimensions(nearness).y); var ends = vec2f(-1.0);
+  for (var y = 0; y < tall; y++) { if (textureLoad(nearness, vec2i(0, y), 0).r > 0.5) { ends = vec2f(select(ends.x, f32(y), ends.x < 0.0), f32(y)); } }
+  return vec4f(ends, 0.0, 0.0);
+}
+// how far each pixel's next copies are, on its left and its right, where both eyes agree on them; else −1
+fn pairOf(p: vec2i, side: i32) -> f32 {
+  let apart = textureLoad(links, p, 0)[side]; if (apart < 0.0) { return -1.0; }
+  let k = i32(floor(f32(p.x) + select(-apart, apart, side == 1))); if (k < 0 || k + 1 >= i32(textureDimensions(links).x)) { return -1.0; }
+  let a = textureLoad(links, vec2i(k, p.y), 0)[1 - side]; let b = textureLoad(links, vec2i(k + 1, p.y), 0)[1 - side];
+  return select(-1.0, apart, abs(a - apart) < 1.6 || abs(b - apart) < 1.6);
+}
+@fragment fn pairsF(@builtin(position) at: vec4f) -> @location(0) vec4f { let p = vec2i(at.xy); return vec4f(pairOf(p, 0), pairOf(p, 1), 0.0, 0.0); }
+// the thread through x, between two pixels: its next copy that way; none, −1
+fn nextCopy(x: f32, y: i32, way: f32) -> f32 {
+  let k = i32(floor(x - 0.5)); let t = fract(x - 0.5); if (k < 0 || k + 1 >= i32(textureDimensions(pairs).x)) { return -1.0; }
+  let side = select(0, 1, way > 0.0); let a = textureLoad(pairs, vec2i(k, y), 0)[side]; let b = textureLoad(pairs, vec2i(k + 1, y), 0)[side];
+  return select(select(b, a, t < 0.5), mix(a, b, t), a > 0.0 && b > 0.0 && abs(a - b) < 1.6);
+}
+// where a thread's colour is in the texture, from x, copy to copy to the repeat in the figure's middle: its place there; where an
+// eye alone sees, a new thread, elsewhere in the texture (y: 1), but a gap too thin to show anything: the thread beside it, on
+fn rootOf(x0: f32, y: i32, first: f32) -> vec2f {
+  var x = x0; let way = select(-1.0, 1.0, x0 < first); let thin = 0.04 * s.repeat;
+  for (var k = 0; k < 90; k++) {
+    if (way < 0.0 && x < first) { break; }
+    var apart = nextCopy(x, y, way);
+    if (way > 0.0 && x >= first) { break; }
+    if (apart < 0.0) {
+      if (way < 0.0 && x < first + s.repeat * 0.6) { break; }
+      var wide = 0.0; var beside = -1.0;
+      for (var d = 1.0; d <= thin; d += 1.0) { let next = nextCopy(x + way * d, y, way); if (next > 0.0) { beside = next; wide += d; break; } wide += select(0.0, 99.0, d + 1.0 > thin); }
+      for (var d = 1.0; d <= thin; d += 1.0) { if (nextCopy(x - way * d, y, way) > 0.0) { wide += d; break; } wide += select(0.0, 99.0, d + 1.0 > thin); }
+      if (wide > thin + 1.0) {
+        beside = -1.0;
+        for (var d = 1; d <= 2; d++) { let up = nextCopy(x, y - d, way); if (up > 0.0 && max(nextCopy(x, y + 1, way), nextCopy(x, y + 2, way)) > 0.0) { beside = up; break; } }
+      }
+      if (beside < 0.0) { return vec2f(x, 1.0); }
+      apart = beside;
+    }
+    if (way < 0.0 && x - apart < first) { break; }
+    x += way * apart;
+  }
+  return vec2f(x, 0.0);
+}
+fn marksAt(x: f32, y: i32) -> vec3f {
+  let k = i32(floor(x - 0.5)); let wide = i32(textureDimensions(marks).x); if (k < 0 || k + 1 >= wide) { return vec3f(0.0); }
+  return mix(textureLoad(marks, vec2i(k, y), 0).xyz, textureLoad(marks, vec2i(k + 1, y), 0).xyz, fract(x - 0.5));
+}
+// above and below the figure, its lines carried on: those of its middle, back and forth, laid on the ground (x moved, a row, how much)
+fn lineBeyond(x: f32, y: i32) -> f32 {
+  let ends = textureLoad(span, vec2i(0), 0).xy; let far = max(ends.x - f32(y), f32(y) - ends.y); if (ends.x < 0.0 || far <= 0.0) { return 0.0; }
+  let tall = ends.y - ends.x; let long = 0.6 * tall; let back = (far - 1.0) % (2.0 * long);
+  let row = i32(ends.x + 0.2 * tall + select(2.0 * long - back, back, back < long));
+  return marksAt(x - s.repeat * select(0.4, 0.7, f32(y) > ends.y), row).z * clamp(far / (0.08 * s.repeat), 0.0, 1.0);
+}
+// what the two eyes see at each pixel: their mean light and nearness, the darkest line
+@fragment fn sightF(@builtin(position) at: vec4f) -> @location(0) vec4f {
+  let y = i32(at.y); let apart = textureLoad(links, vec2i(at.xy), 0).xy; let seen = apart > vec2f(0.0); let half = 0.5 * select(vec2f(s.repeat), apart, seen);
+  let a = marksAt(at.x - half.x, y); let b = marksAt(at.x + half.y, y);
+  let line = max(max(select(0.0, a.z, seen.x), select(0.0, b.z, seen.y)), s.beyond * lineBeyond(at.x - 0.5 * s.repeat, y));
+  return vec4f(0.5 * (a.xy + b.xy), line, 0.0);
+}
+fn sightAt(x: f32, y: i32) -> vec3f {
+  let k = i32(floor(x - 0.5)); if (k < 0 || k + 1 >= i32(textureDimensions(sight).x)) { return vec3f(0.0); }
+  return mix(textureLoad(sight, vec2i(k, y), 0).xyz, textureLoad(sight, vec2i(k + 1, y), 0).xyz, fract(x - 0.5));
+}
+// what the figure adds along x's thread: its light and its nearness, each copy's nearly as the next's; its line, on every copy
+// (echo: so much of it from one to the next); its mean nearness, the same for all of them
+struct Woven { light: f32, near: f32, line: f32, mean: f32 }
+fn woven(x0: f32, y: i32) -> Woven {
+  let here = sightAt(x0, y); var sum = vec3f(here.xy, 1.0); var line = here.z; var all = vec2f(here.y, 1.0);
+  for (var way = -1.0; way < 2.0; way += 2.0) {
+    var x = x0; var hold = 1.0; var echo = 1.0;
+    for (var k = 0; k < 30; k++) {
+      let apart = nextCopy(x, y, way); if (apart < 0.0) { break; }
+      x += way * apart; hold *= 0.8; echo *= s.echo; let there = sightAt(x, y);
+      sum += hold * vec3f(there.xy, 1.0); line = max(line, echo * there.z); all += vec2f(there.y, 1.0);
+    }
+  }
+  return Woven(sum.x / sum.z, sum.y / sum.z, line, all.x / all.y);
+}
+${DRAWN_FROM}
+fn tileAt(q: vec2f) -> vec3f {  // (the texture's colour at q, in its pixels, smooth between them, round both ways)
+  let size = vec2i(textureDimensions(tile)); let p = q - 0.5; let c = vec2i(floor(p)); let t = fract(p); var o = vec3f(0.0);
+  for (var j = 0; j < 2; j++) { for (var i = 0; i < 2; i++) {
+    o += textureLoad(tile, ((c + vec2i(i, j)) % size + size) % size, 0).rgb * abs(f32(1 - i) - t.x) * abs(f32(1 - j) - t.y);
+  } }
+  return o;
+}
+// the picture's colour at x: its thread's
+fn threadAt(x: f32, y: i32) -> vec3f {
+  let first = s.middle.x - s.repeat * 0.5; let root = rootOf(x, y, first); let across = nextCopy(first, y, 1.0);
+  var q = vec2f((root.x - first) / select(s.repeat, across, across > 0.0 && root.y == 0.0), (f32(y) + 0.5 - s.middle.y) / s.repeat + 2.0 * root.y);
+  var on: Woven; if (s.light + s.warmth + s.outline + s.bend > 0.0 && s.grey == 0) { on = woven(x, y); }
+  q.y += 1.5 * s.bend * on.mean;
+  var ink = vec3f(0.0);
+  if (s.snow == 1) { ink = textureLoad(tile, vec2i(drawnFrom(floor(q * 70.0) + 200.0 + 500.0 * drawnFrom(vec2f(s.time, 7.0)).xy).xy * vec2f(textureDimensions(tile))), 0).rgb; }  // (TV snow: a colour drawn anew)
+  else { ink = tileAt(q * f32(textureDimensions(tile).x)); }
+  if (s.grey == 1) { return ink; }
+  let grey = vec3f(ink.x * 0.3 + ink.y * 0.59 + ink.z * 0.11);
+  ink = mix(ink, grey * vec3f(1.5, 0.9, 0.45), 0.75 * s.warmth * clamp(1.5 * on.near, 0.0, 1.0));
+  ink = mix(ink, grey * vec3f(0.55, 1.0, 1.9), 0.38 * s.warmth * (1.0 - clamp(2.5 * on.near, 0.0, 1.0)));
+  return mix(ink * exp(0.85 * s.light * on.light), s.ink, s.outline * on.line);
+}
+@fragment fn threadsF(@builtin(position) at: vec4f) -> @location(0) vec4f {
+  let y = i32(at.y); let dots = length(vec2f(abs(at.x - s.middle.x) - s.repeat * 0.5, at.y - 96.0 * s.pixels)) / s.pixels;
+  if (dots < 8.0 && s.noDots == 0) { return vec4f(vec3f(select(0.0, 1.0, dots < 6.0)), 1.0); }  // (two dots, a repeat apart: three once the eyes are right)
+  if (s.grey == 1 && figureAt(vec2i(at.xy)) > -2.0) {  // (the figure in grey, lit from the top left)
+    let up = normalize(vec3f(-slopeAt(vec2i(at.xy), vec2i(1, 0)), -slopeAt(vec2i(at.xy), vec2i(0, 1)), 1.0));
+    return vec4f(vec3f(0.25 + 0.6 * max(0.0, dot(up, normalize(vec3f(-0.5, -0.6, 0.9))))), 1.0);
+  }
+  if (s.plain == 1) { return vec4f(vec3f(0.35 + 0.6 * heightAt(vec2i(at.xy))), 1.0); }
+  if (s.pixels >= 2.0) { return vec4f(threadAt(at.x, y), 1.0); }
+  return vec4f(0.5 * (threadAt(at.x - 0.25, y) + threadAt(at.x + 0.25, y)), 1.0);  // (seen twice a pixel, but on a screen of small ones: smooth edges)
+}
+`;
+// Stereogram: the figure's relief hidden in a texture repeating across the view, its copies nearer each other where the
 // figure is nearer. The figure drawn as how near it is (drawNear), then each pixel finds its colour by itself, from copy to copy
-// (see stereogramF): as fast as any picture, turned or unfolded. Its texture painted by the card too (see inkAt), once, a repeat
+// (see threadsF): as fast as any picture, turned or unfolded. Its texture painted by the card too (see inkAt), once, a repeat
 // wide and 4 high: under the eyes' distance on the screen, for them to part so little
-const STEREOGRAM_REPEAT = 140, // (CSS pixels)
-  STEREOGRAM_RELIEF = 0.3, // (the nearest point's copies, so much of a repeat less apart; its backdrop's farthest, half that more)
-  stereogramShown = () => !!VARIANTS[walk.variant]?.grids && walk.gridsLook.rule === 'stereogram',
+const stereogramShown = () => !!VARIANTS[walk.variant]?.stereogram,
   stereogramSnows = () => stereogramShown() && walk.gridsLook.texture === 'tvSnow'; // (drawn again at each frame, see tick)
 let movingTill = 0; // (the view moved by hand: till when, a drag as long as it lasts, a zoom a moment after its last notch; 0 still)
-function gpuStereogram(enc, extent, drawNear, slotOf) {
+function gpuStereogram(enc, extent, drawNear) {
   const D = GPU.draw,
     { width, height } = gpuCanvas,
-    { texture, seed, palette, backdrop, moving } = walk.gridsLook,
+    look = walk.gridsLook,
+    { texture, seed, palette, backdrop, moving } = look,
     make = (size, format, usage = 0) =>
       D.device.createTexture({ size, format, usage: GPUTextureUsage.RENDER_ATTACHMENT | usage });
   if (D.near?.width !== width || D.near.height !== height) {
-    D.near?.destroy();
-    D.nearDepth?.destroy();
+    for (const name of ['near', 'nearDepth', 'aparts', 'links', 'pairs', 'marks', 'sight', 'row', 'span'])
+      D[name]?.destroy();
     D.near = make([width, height], 'r32float', GPUTextureUsage.TEXTURE_BINDING);
     D.nearDepth = make([width, height], 'depth24plus');
+    for (const [name, format, size = [width, height]] of [
+      ['aparts', 'r32float'],
+      ['links', 'rg32float'],
+      ['pairs', 'rg32float'],
+      ['marks', 'rgba16float'],
+      ['sight', 'rgba16float'],
+      ['row', 'r32float', [1, height]],
+      ['span', 'rg32float', [1, 1]],
+    ])
+      D[name] = make(size, format, GPUTextureUsage.TEXTURE_BINDING);
   }
   D.ink ??= make([STEREOGRAM_INK, 4 * STEREOGRAM_INK], D.format, GPUTextureUsage.TEXTURE_BINDING);
   const near = enc.beginRenderPass({
@@ -40216,7 +40512,10 @@ function gpuStereogram(enc, extent, drawNear, slotOf) {
       entries: pictures.map((t, binding) => ({ binding, resource: t.createView() })),
     });
   const pixels = width / canvasWidth,
-    key = [texture, seed, palette, backdrop, walk.variant].join('|');
+    key = [
+      ...[texture, seed, palette, backdrop, walk.variant],
+      ...['Scale', 'Grain', 'Outline', 'Ink', 'Things'].map((name) => look[`stereogram${name}`]),
+    ].join('|');
   if (D.inkKey !== key) {
     // (its texture painted anew: another, another seed, palette or backdrop, another figure; its colours from dark to light)
     const colours = GRIDS_PALETTES[palette][1].map(rgbOf).sort(([a, b, c], [d, e, f]) => a + b + c - d - e - f),
@@ -40227,6 +40526,7 @@ function gpuStereogram(enc, extent, drawNear, slotOf) {
         seed,
         figure,
         GRIDS_BACKDROPS.find(([word]) => word === backdrop),
+        walk.gridsLook,
       ),
       module = D.device.createShaderModule({ code }),
       pipe = D.device.createRenderPipeline({
@@ -40238,26 +40538,75 @@ function gpuStereogram(enc, extent, drawNear, slotOf) {
     paint(D.ink, pipe, (p) => texture === 'miniShapes' && p.setBindGroup(0, read(pipe.getBindGroupLayout(0), D.near)));
     D.inkKey = key;
   }
-  const pipe = gpuPipe('stereogram', (D2) => ({
-    layout: D2.device.createPipelineLayout({ bindGroupLayouts: [D2.g0, D2.mixed] }),
-    vertex: { module: D2.module, entryPoint: 'quadV' },
-    fragment: { module: D2.module, entryPoint: 'stereogramF', targets: [{ format: D2.format }] },
-    primitive: { topology: 'triangle-strip' },
-  }));
-  paint(D.ctx.getCurrentTexture(), pipe, (p) => {
-    p.setBindGroup(0, gpuGroup(), [
-      slotOf({
-        bright: STEREOGRAM_REPEAT * pixels,
-        width: STEREOGRAM_RELIEF,
-        colour: stereogramSnows() ? 1 : 0,
-        alpha: Math.floor(performance.now() / 16) % 997,
-        glass: GRIDS_BACKDROPS.findIndex(([word]) => word === backdrop),
-        both: movingTill && !moving ? 1 : 0,
-        extent: extent * view.scale * pixels,
-      }),
+  // what each eye sees at each pixel, the figure's marks, then the picture, from thread to thread (see stereogramCode)
+  D.threads ??= (() => {
+    const module = D.device.createShaderModule({ code: stereogramCode() }),
+      pipe = (entryPoint, format) =>
+        D.device.createRenderPipeline({
+          layout: 'auto',
+          vertex: { module },
+          fragment: { module, entryPoint, targets: [{ format }] },
+          primitive: { topology: 'triangle-strip' },
+        });
+    return {
+      aparts: pipe('apartF', 'r32float'),
+      links: pipe('linksF', 'rg32float'),
+      marks: pipe('marksF', 'rgba16float'),
+      row: pipe('rowF', 'r32float'),
+      pairs: pipe('pairsF', 'rg32float'),
+      sight: pipe('sightF', 'rgba16float'),
+      span: pipe('spanF', 'rg32float'),
+      picture: pipe('threadsF', D.format),
+      look: D.device.createBuffer({ size: 128, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
+    };
+  })();
+  const T = D.threads,
+    beyond = look.stereogramBeyond,
+    words = new Float32Array([
+      ...[view.ox * pixels, view.oy * pixels, pixels, look.stereogramRepeat * pixels],
+      ...[look.stereogramDepth / 100, extent * view.scale * pixels],
+      ...['Light', 'Warmth', 'Bend', 'Outline'].map((name) => look[`stereogram${name}`] / 100),
+      ...[look.stereogramFading ? 0.72 : 1, 0.9 * look.stereogramRidges], // (so much of its line from a copy to the next)
+      ...rgbOf(`#${look.stereogramInk}`).map((v) => v / 255),
+      ...[Math.floor(performance.now() / 16) % 997, 0, 0, 0, 0, 0, 0, 0.028, beyond],
     ]);
-    p.setBindGroup(1, read(D.mixed, D.near, D.ink));
-  });
+  new Int32Array(words.buffer).set(
+    [
+      GRIDS_BACKDROPS.findIndex(([word]) => word === backdrop),
+      look.stereogramInvert,
+      movingTill && !moving ? 1 : 0,
+      look.stereogramPlain,
+      look.stereogramDots,
+      stereogramSnows() ? 1 : 0,
+    ],
+    16,
+  );
+  D.device.queue.writeBuffer(T.look, 0, words);
+  const use = (pipe, pictures) => (p) =>
+    p.setBindGroup(
+      0,
+      D.device.createBindGroup({
+        layout: pipe.getBindGroupLayout(0),
+        entries: Object.entries(pictures).map(([binding, t]) => ({
+          binding: Number(binding),
+          resource: t === T.look ? { buffer: t } : t.createView(),
+        })),
+      }),
+    );
+  paint(D.aparts, T.aparts, use(T.aparts, { 0: T.look, 1: D.near }));
+  paint(D.links, T.links, use(T.links, { 0: T.look, 8: D.aparts }));
+  paint(D.marks, T.marks, use(T.marks, { 0: T.look, 1: D.near }));
+  if (beyond) {
+    paint(D.row, T.row, use(T.row, { 1: D.near }));
+    paint(D.span, T.span, use(T.span, { 1: D.row }));
+  }
+  paint(D.pairs, T.pairs, use(T.pairs, { 2: D.links }));
+  paint(D.sight, T.sight, use(T.sight, { 0: T.look, 2: D.links, 3: D.marks, 5: D.span }));
+  paint(
+    D.ctx.getCurrentTexture(),
+    T.picture,
+    use(T.picture, { 0: T.look, 1: D.near, 4: D.ink, 6: D.pairs, 7: D.sight }),
+  );
 }
 // the frame's passes: as it is, or Glass's two pictures then mixed on the canvas
 function gpuFrame(enc, drawAll) {
@@ -42226,7 +42575,7 @@ function tick(now = performance.now()) {
     if (walk.n && !walk.life && followed >= 0 && !startsShown && !faced && !$('autoRotate').checked) followWalker();
     if (movingTill && performance.now() >= movingTill) {
       movingTill = 0;
-      statsDirty = true; // (still again: Stereogram's figure hidden, see stereogramF)
+      statsDirty = true; // (still again: Stereogram's figure hidden, see threadsF)
     }
     if (gliding() || stereogramSnows()) statsDirty = true; // (its heads gliding, TV snow: drawn again each frame)
     // drawn each frame something changed, as the plane and the 2D walks (a brake to every 3× its cost till v0.5.905: a step
@@ -44166,8 +44515,8 @@ $('variant').addEventListener('change', () => {
   $('startNo').value = 1;
   if (population.size) rememberDrawing(); // (a drawing its grid's: another one, a blank page; Undo brings it back)
   population = new Map();
-  if (VARIANTS[tabVariant()].grids && gridsLook.rule !== 'stereogram')
-    setGridsRule(linkDefault(getSetup(), 'gridsRule')); // (a grid picked: the shape's colouring, as its link's default; Stereogram kept, its texture too: gone only where greyed, see compute)
+  if (VARIANTS[tabVariant()].stereogram && !stereogramShown()) gridsLook.seed = textureSeed();
+  if (VARIANTS[tabVariant()].grids) setGridsRule(linkDefault(getSetup(), 'gridsRule')); // (a grid picked: the shape's colouring, as its link's default)
   compute();
 });
 // a pane's scroll thumb, drawn in the view's gap beside it (Chrome's own takes its width from the pane, its cards then
@@ -44627,7 +44976,7 @@ const CREDITS = [
   ],
   [
     'Stereogram',
-    `${externalLink('https://github.com/KilledByAPixel/stereogram', "Frank Force's stereogram maker")}: its textures`,
+    `${externalLink('https://github.com/KilledByAPixel/stereogram', "Frank Force's stereogram maker")}: its textures, its threads, its outlines`,
   ],
 ];
 // The memories' rows (Stats/debug): each its name, how many it keeps and its first keys as the code writes them, the empty

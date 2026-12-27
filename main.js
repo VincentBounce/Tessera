@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1450';
+const VERSION = '0.5.1451';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -40358,9 +40358,8 @@ fn lineAt(p: vec2i) -> f32 {
 // how far each pixel's next copies are, on its left and its right, where both eyes agree on them; else −1
 fn pairOf(p: vec2i, side: i32) -> f32 {
   let apart = textureLoad(links, p, 0)[side]; if (apart < 0.0) { return -1.0; }
-  let k = i32(floor(f32(p.x) + select(-apart, apart, side == 1))); if (k < 0 || k + 1 >= i32(textureDimensions(links).x)) { return -1.0; }
-  let a = textureLoad(links, vec2i(k, p.y), 0)[1 - side]; let b = textureLoad(links, vec2i(k + 1, p.y), 0)[1 - side];
-  return select(-1.0, apart, abs(a - apart) < 1.6 || abs(b - apart) < 1.6);
+  let k = i32(round(f32(p.x) + select(-apart, apart, side == 1))); if (k < 0 || k >= i32(textureDimensions(links).x)) { return -1.0; }
+  return select(-1.0, apart, abs(textureLoad(links, vec2i(k, p.y), 0)[1 - side] - apart) < 1.6);
 }
 @fragment fn pairsF(@builtin(position) at: vec4f) -> @location(0) vec4f { let p = vec2i(at.xy); return vec4f(pairOf(p, 0), pairOf(p, 1), 0.0, 0.0); }
 // the thread through x, between two pixels: its next copy that way; none, −1
@@ -40412,9 +40411,8 @@ fn lineBeyond(x: f32, y: i32) -> f32 {
   let line = max(max(select(0.0, a.z, seen.x), select(0.0, b.z, seen.y)), s.beyond * lineBeyond(at.x - 0.5 * s.repeat, y));
   return vec4f(0.5 * (a.xy + b.xy), line, 0.0);
 }
-fn sightAt(x: f32, y: i32) -> vec3f {
-  let k = i32(floor(x - 0.5)); if (k < 0 || k + 1 >= i32(textureDimensions(sight).x)) { return vec3f(0.0); }
-  return mix(textureLoad(sight, vec2i(k, y), 0).xyz, textureLoad(sight, vec2i(k + 1, y), 0).xyz, fract(x - 0.5));
+fn sightAt(x: f32, y: i32) -> vec3f {  // (its own pixel's: the next one's may be another place, past an edge)
+  let k = i32(floor(x)); if (k < 0 || k >= i32(textureDimensions(sight).x)) { return vec3f(0.0); } return textureLoad(sight, vec2i(k, y), 0).xyz;
 }
 // what the figure adds along x's thread: its light and its nearness, each copy's nearly as the next's; its line, on every copy
 // (echo: so much of it from one to the next); its mean nearness, the same for all of them

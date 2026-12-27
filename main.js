@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1447';
+const VERSION = '0.5.1448';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24396,7 +24396,7 @@ const gridsRuleWhyNot = (key, w) =>
       : 'On a solid or a surface in 3D only: its relief.'
     : key !== 'tiles' && !VARIANTS[w].life
       ? 'Not on the infinite plane: no middle, one kind of tile.'
-      : key === 'sides' && !facesCount(surfaceOf(VARIANTS[w]))
+      : key === 'sides' && !onSolid(surfaceOf(VARIANTS[w]))
         ? 'On a solid only: its sides.'
         : ['hemispheres', 'lunes'].includes(key) && !inLunes(surfaceOf(VARIANTS[w]))
           ? 'On a rosette sphere or a globe only.'

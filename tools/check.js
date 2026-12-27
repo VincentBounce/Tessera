@@ -2,7 +2,7 @@
 //   await import(`/tools/check.js?${Date.now()}`); await tesseraCheck();   // the meshes, the sheets' rules (see checkSheets), a few links cold (see checkColdLinks), 35 to 50 s
 //   await tesseraCheck({ crawl: true });                                   // and every tab, shape and tiling, a few minutes
 //   await tesseraCheck({ clickAll: true, clickFrom: 0 });                  // and on each, every control clicked (a night's, ~25 minutes; from a look's number, localStorage.tesseraCrawlAt, after a crash)
-//   await tesseraCheck({ hovers: true });                                  // and on each, every control hovered (no error), a greyed one's first hover under 100 ms, there and at its surface's largest size (a night's)
+//   await tesseraCheck({ hovers: true });                                  // and on each, every control hovered (no error), a greyed one's first hover under 100 ms, there and at its surface's largest size (a night's; in parts side by side by clickFrom, clickTo)
 //   await tesseraCheck({ fuzz: 400, seed: 7 });                            // 400 actions at random, menu to menu (transitions, smallest sizes)
 //   await tesseraCheck({ fuzz: 400, seed: 7, hovers: true });              // and after each, every greyed control hovered: its search builds nothing (see watchSearches)
 //   await tesseraCheck({ fuzz: 100, cold: true });                          // and after each, its link loaded cold beside: the same menus offered
@@ -428,16 +428,19 @@
     return c;
   }
   // (each: on each variant reached, after its look: clickAll's; from: the look it starts at, each look's number kept in
-  // localStorage.tesseraCrawlAt: a pass that took the tab down, run again from there)
-  async function crawl(fail, each = null, from = 0) {
+  // localStorage.tesseraCrawlAt: a pass that took the tab down, run again from there; to: the look it stops before, a pass cut
+  // in parts, run side by side)
+  async function crawl(fail, each = null, from = 0, to = Infinity) {
     let at = 0;
     const C = checker(fail),
-      look = (what) =>
-        C.look(what).then(async (r) => {
-          localStorage.tesseraCrawlAt = at;
-          if (each && at++ >= from) await each(what);
-          return r;
-        });
+      look = async (what) => {
+        const its = at >= from && at < to;
+        localStorage.tesseraCrawlAt = at++;
+        if (!its) return true; // (another part's: only clicked through)
+        const r = await C.look(what);
+        if (each) await each(what);
+        return r;
+      };
     const tabs = () =>
       [...document.querySelectorAll('#modeTabs [role=tab]')].filter((b) => !/Gallery/.test(b.textContent)); // (Life, Rewind, Ant, Walk)
     for (let ti = 0; ti < tabs().length; ti++) {
@@ -2162,6 +2165,7 @@
     crawl: andCrawl = false,
     clickAll = false,
     clickFrom = 0,
+    clickTo = Infinity,
     hovers = false,
     hunts = false,
     deep: andDeep = false,
@@ -2198,8 +2202,8 @@
       (await checkColdLinks(fail));
     if (known) checked += await checkKnown(fail);
     if (andCrawl) checked += await crawl(fail);
-    if (clickAll) checked += await crawl(fail, clickEverything(fail), clickFrom);
-    if (hovers && !actions) checked += await crawl(fail, hoverGreyed(fail));
+    if (clickAll) checked += await crawl(fail, clickEverything(fail), clickFrom, clickTo);
+    if (hovers && !actions) checked += await crawl(fail, hoverGreyed(fail), clickFrom, clickTo);
     if (actions) checked += await fuzz(fail, actions, seed, cold, hovers ? hoverGreyed(fail, false) : null);
     if (hunts) checked += await huntResultsKept(fail);
     if (colours) checked += await coloursOffered(fail);

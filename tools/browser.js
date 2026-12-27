@@ -33,6 +33,8 @@ const BROWSERS = path.join(os.homedir(), 'Library/Caches/ms-playwright'), // (Pl
   PORT = Number(process.env.BROWSER_PORT ?? 9444), // (another, BROWSER_PORT=9445: a browser of its own, its own profile, beside a session's)
   PROFILE = path.join(os.homedir(), `Library/Caches/tessera-browser${PORT === 9444 ? '' : `-${PORT}`}`),
   HTTP = `http://127.0.0.1:${PORT}`;
+// (a port that cannot be: Chrome starts all the same, listens nowhere, and no stop reaches it, its icon left in the menu bar)
+if (!(PORT > 0 && PORT < 65536)) throw new Error(`BROWSER_PORT=${process.env.BROWSER_PORT}: no such port`);
 // (hidden: a window, WebGPU's, never drawn on the screen; its timers and drawing at full speed while hidden)
 const FLAGS = [
   `--remote-debugging-port=${PORT}`,

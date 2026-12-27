@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1449';
+const VERSION = '0.5.1450';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24135,6 +24135,13 @@ const STEREOGRAM_SWITCHES = [
     ['Texture', 'The shape hidden in its texture'],
     ['Depth', 'How near each point is: white near, black far'],
   ],
+  [
+    'stereogramEyes',
+    'Eyes',
+    'Which way your eyes go to see it',
+    ['Divergent', 'Look far behind the screen'],
+    ['Convergent', 'Cross your eyes, as at a finger before the screen'],
+  ],
   ['stereogramDots', 'Dots', 'The two dots to look through: three once the eyes are right', ['On', ''], ['Off', '']],
 ];
 for (const [key, , , , first] of Object.values(STEREOGRAM_SLIDERS).flat()) LINK_DEFAULTS[key] = first;
@@ -40249,7 +40256,7 @@ const stereogramCode = () => `
 // row falls into threads, from copy to copy: one colour a thread, a new one where an eye alone sees
 struct Look {
   middle: vec2f, pixels: f32, repeat: f32, depth: f32, extent: f32, light: f32, warmth: f32, bend: f32, outline: f32, echo: f32, crease: f32,
-  ink: vec3f, time: f32, backdrop: i32, inverted: i32, grey: i32, plain: i32, noDots: i32, snow: i32, thick: f32, beyond: f32,
+  ink: vec3f, time: f32, backdrop: i32, inverted: i32, grey: i32, plain: i32, noDots: i32, snow: i32, crossed: i32, thick: f32, beyond: f32,
 }
 @group(0) @binding(0) var<uniform> s: Look;
 @group(0) @binding(1) var nearness: texture_2d<f32>;  // (how near the figure is at each pixel, −1 to 1; −9 none: nearF)
@@ -40277,22 +40284,27 @@ fn heightAt(p: vec2i) -> f32 {
   if (near < -2.0 || s.grey == 1) { return select(-0.5, 0.25, s.inverted == 1) * backdropAt((vec2f(p) + 0.5 - s.middle) * 2.0 / min(size.x, size.y)); }
   return nearAt(p) * select(1.0, -0.5, s.inverted == 1);
 }
-// how far apart a height's two copies are: the eyes' own geometry, 2.2 repeats between them, round things round
-fn copies(height: f32) -> f32 { let far = 1.0 / 1.2; let near = 1.0 / (1.2 + s.depth); return s.repeat * (2.2 - 1.0 / (far + (near - far) * height)); }
+// how far apart a height's two copies are: the eyes' own geometry, 2.2 repeats between them, round things round; the nearer,
+// the closer together, or the farther apart for eyes crossed before the screen
+fn copies(height: f32) -> f32 {
+  let ground = select(1.2, 3.2, s.crossed == 1); let far = 1.0 / ground; let near = 1.0 / (ground + s.depth);
+  return s.repeat * abs(2.2 - 1.0 / (far + (near - far) * height));
+}
 @fragment fn apartF(@builtin(position) at: vec4f) -> @location(0) vec4f { return vec4f(copies(heightAt(vec2i(at.xy)))); }
 fn apartAt(x: f32, y: i32) -> f32 { return textureLoad(aparts, vec2i(clamp(i32(floor(x)), 0, i32(textureDimensions(aparts).x) - 1), y), 0).r; }
 const TEAR = 1.1;  // (a slope past so many pixels apart a pixel: no surface, an edge)
 fn apartBetween(x: f32, y: i32) -> f32 {
   let a = apartAt(x - 0.5, y); let b = apartAt(x + 0.5, y); return select(select(b, a, fract(x - 0.5) < 0.5), mix(a, b, fract(x - 0.5)), abs(a - b) < TEAR);
 }
-// what one eye sees at pixel x: how far on its left (way −1) or its right (1) the other eye's copy is; none, −1
+// what one eye sees at pixel x, looked for from the nearest place to the farthest: how far on its left (way −1) or its right (1)
+// the other eye's copy is; none, −1
 fn seen(x: f32, y: i32, way: f32) -> f32 {
-  let step = 2.0 * max(1.0, floor(s.pixels));
-  let most = copies(-0.5) + step; var at = s.repeat * (1.0 - s.depth) - step; var before = apartAt(x + way * at * 0.5, y) - at;
-  while (at < most) {
-    at += step; let now = apartAt(x + way * at * 0.5, y) - at;
+  let away = select(1.0, -1.0, s.crossed == 1); let step = 2.0 * max(1.0, floor(s.pixels));
+  let tries = i32(abs(copies(-0.5) - copies(1.0)) / step) + 2; var at = copies(1.0) - away * step; var before = away * (apartAt(x + way * at * 0.5, y) - at);
+  for (var j = 0; j < tries; j++) {
+    at += away * step; let now = away * (apartAt(x + way * at * 0.5, y) - at);
     if (before > 0.0 && now <= 0.0 && before - now < 2.1 * step) {
-      var met = at + now * 0.5; for (var k = 0; k < 4; k++) { met = mix(met, apartBetween(x + way * met * 0.5, y), 0.8); } return met;
+      var met = at + away * now * 0.5; for (var k = 0; k < 4; k++) { met = mix(met, apartBetween(x + way * met * 0.5, y), 0.8); } return met;
     }
     before = now;
   }
@@ -40568,7 +40580,7 @@ function gpuStereogram(enc, extent, drawNear) {
       ...['Light', 'Warmth', 'Bend', 'Outline'].map((name) => look[`stereogram${name}`] / 100),
       ...[look.stereogramFading ? 0.72 : 1, 0.9 * look.stereogramRidges], // (so much of its line from a copy to the next)
       ...rgbOf(`#${look.stereogramInk}`).map((v) => v / 255),
-      ...[Math.floor(performance.now() / 16) % 997, 0, 0, 0, 0, 0, 0, 0.028, beyond],
+      ...[Math.floor(performance.now() / 16) % 997, 0, 0, 0, 0, 0, 0, 0, 0.028, beyond],
     ]);
   new Int32Array(words.buffer).set(
     [
@@ -40578,6 +40590,7 @@ function gpuStereogram(enc, extent, drawNear) {
       look.stereogramPlain,
       look.stereogramDots,
       stereogramSnows() ? 1 : 0,
+      look.stereogramEyes,
     ],
     16,
   );

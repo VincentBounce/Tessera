@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1451';
+const VERSION = '0.5.1452';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24097,7 +24097,7 @@ const STEREOGRAM_SLIDERS = {
       'stereogramScale',
       'Scale',
       'How fine its texture is: large on the left, small on the right',
-      upTo(160, 10).slice(6),
+      upTo(160, 10).slice(4), // (coarser, its largest things wider than a repeat, cut at its ends)
       70,
       true,
     ],
@@ -24121,13 +24121,6 @@ const STEREOGRAM_SLIDERS = {
   ],
 };
 const STEREOGRAM_SWITCHES = [
-  [
-    'stereogramInvert',
-    'Shape',
-    'Which way its relief goes',
-    ['Out', 'The shape in front'],
-    ['In', 'The shape hollowed behind, as a mould'],
-  ],
   [
     'stereogramPlain',
     'Show',
@@ -40256,7 +40249,7 @@ const stereogramCode = () => `
 // row falls into threads, from copy to copy: one colour a thread, a new one where an eye alone sees
 struct Look {
   middle: vec2f, pixels: f32, repeat: f32, depth: f32, extent: f32, light: f32, warmth: f32, bend: f32, outline: f32, echo: f32, crease: f32,
-  ink: vec3f, time: f32, backdrop: i32, inverted: i32, grey: i32, plain: i32, noDots: i32, snow: i32, crossed: i32, thick: f32, beyond: f32,
+  ink: vec3f, time: f32, backdrop: i32, grey: i32, plain: i32, noDots: i32, snow: i32, crossed: i32, thick: f32, beyond: f32,
 }
 @group(0) @binding(0) var<uniform> s: Look;
 @group(0) @binding(1) var nearness: texture_2d<f32>;  // (how near the figure is at each pixel, −1 to 1; −9 none: nearF)
@@ -40278,11 +40271,11 @@ ${GRIDS_BACKDROPS.map(([, , back], k) => `    case ${k}: { return ${back}; }`).j
 }
 // how near the figure is at p: 0 its farthest, 1 its nearest, whole (its radius: extent); 0 none
 fn nearAt(p: vec2i) -> f32 { return max(0.0, figureAt(p) * 0.5 + 0.5); }
-// how near a pixel's place is: the figure 0 to 1, its ground 0, a backdrop's below; inverted, the figure behind it
+// how near a pixel's place is: the figure 0 to 1, its ground 0, a backdrop's below
 fn heightAt(p: vec2i) -> f32 {
   let near = figureAt(p); let size = vec2f(textureDimensions(nearness));
-  if (near < -2.0 || s.grey == 1) { return select(-0.5, 0.25, s.inverted == 1) * backdropAt((vec2f(p) + 0.5 - s.middle) * 2.0 / min(size.x, size.y)); }
-  return nearAt(p) * select(1.0, -0.5, s.inverted == 1);
+  if (near < -2.0 || s.grey == 1) { return -0.5 * backdropAt((vec2f(p) + 0.5 - s.middle) * 2.0 / min(size.x, size.y)); }
+  return nearAt(p);
 }
 // how far apart a height's two copies are: the eyes' own geometry, 2.2 repeats between them, round things round; the nearer,
 // the closer together, or the farther apart for eyes crossed before the screen
@@ -40578,12 +40571,11 @@ function gpuStereogram(enc, extent, drawNear) {
       ...['Light', 'Warmth', 'Bend', 'Outline'].map((name) => look[`stereogram${name}`] / 100),
       ...[look.stereogramFading ? 0.72 : 1, 0.9 * look.stereogramRidges], // (so much of its line from a copy to the next)
       ...rgbOf(`#${look.stereogramInk}`).map((v) => v / 255),
-      ...[Math.floor(performance.now() / 16) % 997, 0, 0, 0, 0, 0, 0, 0, 0.028, beyond],
+      ...[Math.floor(performance.now() / 16) % 997, 0, 0, 0, 0, 0, 0, 0.028, beyond],
     ]);
   new Int32Array(words.buffer).set(
     [
       GRIDS_BACKDROPS.findIndex(([word]) => word === backdrop),
-      look.stereogramInvert,
       movingTill && !moving ? 1 : 0,
       look.stereogramPlain,
       look.stereogramDots,

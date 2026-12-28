@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1453';
+const VERSION = '0.5.1454';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10254,7 +10254,7 @@ const MODE_TABS = [
   [
     'Stereogram',
     'grids-stereogram',
-    'A shape hidden in a texture: look far behind the screen, till the two dots are three',
+    'A shape hidden in a texture: look far behind the screen, and it comes out in relief',
   ],
   ['Ant', 'ant', "A creature on the cells, turned by each cell's colour, by its rule or by the digits"],
   ['Rewind', 'reversible', 'Rules on blocks of cells that play backwards as well: nothing is ever lost'],
@@ -24135,7 +24135,6 @@ const STEREOGRAM_SWITCHES = [
     ['Divergent', 'Look far behind the screen'],
     ['Convergent', 'Cross your eyes, as at a finger before the screen'],
   ],
-  ['stereogramDots', 'Dots', 'The two dots to look through: three once the eyes are right', ['On', ''], ['Off', '']],
 ];
 for (const [key, , , , first] of Object.values(STEREOGRAM_SLIDERS).flat()) LINK_DEFAULTS[key] = first;
 for (const [key] of STEREOGRAM_SWITCHES) LINK_DEFAULTS[key] = 0;
@@ -40249,7 +40248,7 @@ const stereogramCode = () => `
 // row falls into threads, from copy to copy: one colour a thread, a new one where an eye alone sees
 struct Look {
   middle: vec2f, pixels: f32, repeat: f32, depth: f32, extent: f32, light: f32, warmth: f32, bend: f32, outline: f32, echo: f32, crease: f32,
-  ink: vec3f, time: f32, backdrop: i32, grey: i32, plain: i32, noDots: i32, snow: i32, crossed: i32, thick: f32, beyond: f32,
+  ink: vec3f, time: f32, backdrop: i32, grey: i32, plain: i32, snow: i32, crossed: i32, thick: f32, beyond: f32,
 }
 @group(0) @binding(0) var<uniform> s: Look;
 @group(0) @binding(1) var nearness: texture_2d<f32>;  // (how near the figure is at each pixel, −1 to 1; −9 none: nearF)
@@ -40446,8 +40445,7 @@ fn threadAt(x: f32, y: i32) -> vec3f {
   return mix(ink * exp(0.85 * s.light * on.light), s.ink, s.outline * on.line);
 }
 @fragment fn threadsF(@builtin(position) at: vec4f) -> @location(0) vec4f {
-  let y = i32(at.y); let dots = length(vec2f(abs(at.x - s.middle.x) - s.repeat * 0.5, at.y - 96.0 * s.pixels)) / s.pixels;
-  if (dots < 8.0 && s.noDots == 0) { return vec4f(vec3f(select(0.0, 1.0, dots < 6.0)), 1.0); }  // (two dots, a repeat apart: three once the eyes are right)
+  let y = i32(at.y);
   if (s.grey == 1 && figureAt(vec2i(at.xy)) > -2.0) {  // (the figure in grey, lit from the top left)
     let up = normalize(vec3f(-slopeAt(vec2i(at.xy), vec2i(1, 0)), -slopeAt(vec2i(at.xy), vec2i(0, 1)), 1.0));
     return vec4f(vec3f(0.25 + 0.6 * max(0.0, dot(up, normalize(vec3f(-0.5, -0.6, 0.9))))), 1.0);
@@ -40571,14 +40569,13 @@ function gpuStereogram(enc, extent, drawNear) {
       ...['Light', 'Warmth', 'Bend', 'Outline'].map((name) => look[`stereogram${name}`] / 100),
       ...[look.stereogramFading ? 0.72 : 1, 0.9 * look.stereogramRidges], // (so much of its line from a copy to the next)
       ...rgbOf(`#${look.stereogramInk}`).map((v) => v / 255),
-      ...[Math.floor(performance.now() / 16) % 997, 0, 0, 0, 0, 0, 0, 0.028, beyond],
+      ...[Math.floor(performance.now() / 16) % 997, 0, 0, 0, 0, 0, 0.028, beyond],
     ]);
   new Int32Array(words.buffer).set(
     [
       GRIDS_BACKDROPS.findIndex(([word]) => word === backdrop),
       movingTill && !moving ? 1 : 0,
       look.stereogramPlain,
-      look.stereogramDots,
       stereogramSnows() ? 1 : 0,
       look.stereogramEyes,
     ],

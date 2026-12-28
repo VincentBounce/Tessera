@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1456';
+const VERSION = '0.5.1457';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -18853,27 +18853,27 @@ function sizeGauge(el, values, now, preview, pick, byDefault = -1, shown = (valu
   (el.closest('.pill-row') ?? el).hidden = !shown; // (a titled one, Width's, Twist's: its row; shown with one notch: greyed, see greyInput)
   if (!shown) return;
   const at = typeof values === 'number' ? Array.from({ length: values }, (_, k) => k) : values,
-    [lo, hi] = [at[0], at.at(-1)],
-    nearest = (v) => at.reduce((b, x, k) => (Math.abs(x - v) < Math.abs(at[b] - v) ? k : b), 0);
+    place = (v) => (v - at[0]) / (at.at(-1) - at[0] || 1), // (from the left, 0, to the right, 1: values rising or falling)
+    places = at.map(place),
+    nearest = (p) => places.reduce((b, x, k) => (Math.abs(x - p) < Math.abs(places[b] - p) ? k : b), 0);
   const range = Object.assign(document.createElement('input'), {
     type: 'range',
-    min: lo,
-    max: hi,
+    max: 1,
     step: 'any',
-    value: now,
+    value: place(now),
   }); // (its tooltip the size's, on the gauge: see sizeTips)
   range.addEventListener('input', () => {
     const k = nearest(Number(range.value));
-    range.value = at[k];
+    range.value = places[k];
     preview(k);
   });
   range.addEventListener('change', () => pick(nearest(Number(range.value))));
   const notches = Object.assign(document.createElement('div'), { className: 'notches' });
   notches.append(
-    ...at.map((v, k) =>
+    ...places.map((p, k) =>
       Object.assign(document.createElement('span'), {
         className: k === byDefault ? 'default' : '',
-        style: `left: ${((v - lo) / (hi - lo || 1)) * 100}%`,
+        style: `left: ${p * 100}%`,
       }),
     ),
   );
@@ -24101,18 +24101,16 @@ const STEREOGRAM_SLIDERS = {
       70,
       true,
     ],
-    ['stereogramGrain', 'Grain', 'A fine grain on its texture, for the eyes to hold everywhere', upTo(60), 20, true],
-  ],
-  stereogramRelief: [
-    ['stereogramDepth', 'Depth', 'How far its shape comes out: more, harder to see', upTo(60), 30],
     [
       'stereogramRepeat',
       'Repeat',
-      'How wide its texture is before it repeats, in pixels: narrow, easier to see',
-      upTo(220, 10).slice(8),
+      'How wide its texture is before it repeats, in pixels: wide on the left; narrow on the right, easier to see',
+      upTo(220, 10).slice(8).reverse(),
       140,
     ],
+    ['stereogramGrain', 'Grain', 'A fine grain on its texture, for the eyes to hold everywhere', upTo(60), 20, true],
   ],
+  stereogramRelief: [['stereogramDepth', 'Depth', 'How far its shape comes out: more, harder to see', upTo(60), 30]],
   stereogramShape: [
     ['stereogramLight', 'Light', 'Lights the hidden shape, with a soft shadow behind it', upTo(100), 40],
     ['stereogramWarmth', 'Warmth', 'Warms what is near and cools what is far', upTo(100), 25],

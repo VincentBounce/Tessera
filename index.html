@@ -10,7 +10,7 @@
   <meta property="og:url" content="https://vincentbounce.github.io/Tessera/">
   <meta property="og:type" content="website">
   <link id="favicon" rel="icon">  <!-- the app's logo, set at start-up (see LOGO_PATH) -->
-  <link rel="stylesheet" href="style.css?v=0.5.1456">
+  <link rel="stylesheet" href="style.css?v=0.5.1457">
   <script>  // the theme before the first paint (see applyTheme)
     try { const t = localStorage.getItem('tesseraTheme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
@@ -110,6 +110,8 @@
           <div class="tool-block">
             <div class="pill-row"><h3>Texture</h3><select id="gridsTexture" title="What the shape is hidden in: each time one is picked, it is drawn anew"></select></div>
             <div id="stereogramTexture" class="tool-block"></div>
+            <div id="stereogramEyes"></div>
+            <div id="gridsMoving"></div>
           </div>
         </div>
         <div id="gridsColouring">
@@ -137,11 +139,6 @@
             <div id="stereogramShape" class="tool-block"></div>
             <div id="stereogramLines" class="tool-block"><div class="nav-shapes"></div><div class="nav-shapes"></div></div>
             <div class="pill-row"><h3>Line</h3><input id="stereogramInk" type="color" title="The outline's colour"></div>
-          </div>
-          <h3>View</h3>
-          <div class="tool-block">
-            <div id="stereogramEyes"></div>
-            <div id="gridsMoving"></div>
           </div>
         </div>
       </section>
@@ -405,11 +402,11 @@
     </div>
   </main>
 
-  <script src="pixelarticons.js?v=0.5.1456"></script>
-  <script src="punkgen.js?v=0.5.1456"></script>
-  <script src="loops.js?v=0.5.1456"></script>
-  <script src="patterns.js?v=0.5.1456"></script>  <!-- Life's patterns, data only (see PATTERN_ROWS) -->
-  <script src="debug.js?v=0.5.1456"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
-  <script src="main.js?v=0.5.1456"></script>
+  <script src="pixelarticons.js?v=0.5.1457"></script>
+  <script src="punkgen.js?v=0.5.1457"></script>
+  <script src="loops.js?v=0.5.1457"></script>
+  <script src="patterns.js?v=0.5.1457"></script>  <!-- Life's patterns, data only (see PATTERN_ROWS) -->
+  <script src="debug.js?v=0.5.1457"></script>  <!-- a panel to try settings by eye (see debugPanel) -->
+  <script src="main.js?v=0.5.1457"></script>
 </body>
 </html>

@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1454';
+const VERSION = '0.5.1455';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24122,13 +24122,6 @@ const STEREOGRAM_SLIDERS = {
 };
 const STEREOGRAM_SWITCHES = [
   [
-    'stereogramPlain',
-    'Show',
-    'What is drawn',
-    ['Texture', 'The shape hidden in its texture'],
-    ['Depth', 'How near each point is: white near, black far'],
-  ],
-  [
     'stereogramEyes',
     'Eyes',
     'Which way your eyes go to see it',
@@ -24662,9 +24655,9 @@ function renderStereogram() {
   pillRow(
     $('gridsMoving'),
     'Moving',
-    'The shape while it is dragged or zoomed',
+    'The shape while it is held, dragged or zoomed',
     [
-      ['Grey', 'Shown plain, in grey, before the texture; hidden again once still'],
+      ['Grey', 'Shown by its depth, light near, dark far, on the texture; hidden again once let go'],
       ['Hidden', 'In the texture still, its relief seen as it moves'],
     ],
     gridsLook.moving,
@@ -40248,7 +40241,7 @@ const stereogramCode = () => `
 // row falls into threads, from copy to copy: one colour a thread, a new one where an eye alone sees
 struct Look {
   middle: vec2f, pixels: f32, repeat: f32, depth: f32, extent: f32, light: f32, warmth: f32, bend: f32, outline: f32, echo: f32, crease: f32,
-  ink: vec3f, time: f32, backdrop: i32, grey: i32, plain: i32, snow: i32, crossed: i32, thick: f32, beyond: f32,
+  ink: vec3f, time: f32, backdrop: i32, grey: i32, snow: i32, crossed: i32, thick: f32, beyond: f32,
 }
 @group(0) @binding(0) var<uniform> s: Look;
 @group(0) @binding(1) var nearness: texture_2d<f32>;  // (how near the figure is at each pixel, −1 to 1; −9 none: nearF)
@@ -40446,11 +40439,7 @@ fn threadAt(x: f32, y: i32) -> vec3f {
 }
 @fragment fn threadsF(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let y = i32(at.y);
-  if (s.grey == 1 && figureAt(vec2i(at.xy)) > -2.0) {  // (the figure in grey, lit from the top left)
-    let up = normalize(vec3f(-slopeAt(vec2i(at.xy), vec2i(1, 0)), -slopeAt(vec2i(at.xy), vec2i(0, 1)), 1.0));
-    return vec4f(vec3f(0.25 + 0.6 * max(0.0, dot(up, normalize(vec3f(-0.5, -0.6, 0.9))))), 1.0);
-  }
-  if (s.plain == 1) { return vec4f(vec3f(0.35 + 0.6 * heightAt(vec2i(at.xy))), 1.0); }
+  if (s.grey == 1 && figureAt(vec2i(at.xy)) > -2.0) { return vec4f(vec3f(0.35 + 0.6 * nearAt(vec2i(at.xy))), 1.0); }  // (the figure in grey, by how near it is)
   if (s.pixels >= 2.0) { return vec4f(threadAt(at.x, y), 1.0); }
   return vec4f(0.5 * (threadAt(at.x - 0.25, y) + threadAt(at.x + 0.25, y)), 1.0);  // (seen twice a pixel, but on a screen of small ones: smooth edges)
 }
@@ -40461,7 +40450,7 @@ fn threadAt(x: f32, y: i32) -> vec3f {
 // wide and 4 high: under the eyes' distance on the screen, for them to part so little
 const stereogramShown = () => !!VARIANTS[walk.variant]?.stereogram,
   stereogramSnows = () => stereogramShown() && walk.gridsLook.texture === 'tvSnow'; // (drawn again at each frame, see tick)
-let movingTill = 0; // (the view moved by hand: till when, a drag as long as it lasts, a zoom a moment after its last notch; 0 still)
+let movingTill = 0; // (the view held or moved by hand: till when, a press as long as it lasts, a zoom a moment after its last notch; 0 still)
 function gpuStereogram(enc, extent, drawNear) {
   const D = GPU.draw,
     { width, height } = gpuCanvas,
@@ -40569,13 +40558,12 @@ function gpuStereogram(enc, extent, drawNear) {
       ...['Light', 'Warmth', 'Bend', 'Outline'].map((name) => look[`stereogram${name}`] / 100),
       ...[look.stereogramFading ? 0.72 : 1, 0.9 * look.stereogramRidges], // (so much of its line from a copy to the next)
       ...rgbOf(`#${look.stereogramInk}`).map((v) => v / 255),
-      ...[Math.floor(performance.now() / 16) % 997, 0, 0, 0, 0, 0, 0.028, beyond],
+      ...[Math.floor(performance.now() / 16) % 997, 0, 0, 0, 0, 0.028, beyond],
     ]);
   new Int32Array(words.buffer).set(
     [
       GRIDS_BACKDROPS.findIndex(([word]) => word === backdrop),
       movingTill && !moving ? 1 : 0,
-      look.stereogramPlain,
       stereogramSnows() ? 1 : 0,
       look.stereogramEyes,
     ],
@@ -42843,7 +42831,7 @@ stage.addEventListener(
     view.ox = mx - (mx - view.ox) * f;
     view.oy = my - (my - view.oy) * f;
     view.scale = s;
-    movingTill = performance.now() + 300;
+    movingTill = Math.max(movingTill, performance.now() + 300);
     userMovedView();
     showZoom();
   },
@@ -42871,6 +42859,8 @@ stage.addEventListener('pointerdown', (e) => {
     }); // (Draw's Paint held: it paints, see strokeTo, strokeToTiles)
   if (drawsHere() && !e.shiftKey) return; // (Draw: the view moved with Shift only, a click or a drag lays, see the click below)
   drag = { x: e.clientX, y: e.clientY, pan: !walk.is3d || e.button === 2 }; // in 3D, the right button pans (Shift and the left one turn, as the left alone)
+  movingTill = Infinity;
+  statsDirty = true; // (Stereogram's figure shown as soon as it is held, see threadsF)
   stage.classList.add('dragging');
 });
 stage.addEventListener('pointermove', (e) => {
@@ -42905,7 +42895,6 @@ stage.addEventListener('pointermove', (e) => {
   if (!drag) return;
   const dx = e.clientX - drag.x,
     dy = e.clientY - drag.y;
-  movingTill = Infinity;
   drag.x = e.clientX;
   drag.y = e.clientY;
   if (drag.pan) {

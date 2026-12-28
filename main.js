@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1455';
+const VERSION = '0.5.1456';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -10254,7 +10254,7 @@ const MODE_TABS = [
   [
     'Stereogram',
     'grids-stereogram',
-    'A shape hidden in a texture: look far behind the screen, and it comes out in relief',
+    'A shape hidden in a texture: look far behind the screen, till the two dots are three',
   ],
   ['Ant', 'ant', "A creature on the cells, turned by each cell's colour, by its rule or by the digits"],
   ['Rewind', 'reversible', 'Rules on blocks of cells that play backwards as well: nothing is ever lost'],
@@ -40438,7 +40438,8 @@ fn threadAt(x: f32, y: i32) -> vec3f {
   return mix(ink * exp(0.85 * s.light * on.light), s.ink, s.outline * on.line);
 }
 @fragment fn threadsF(@builtin(position) at: vec4f) -> @location(0) vec4f {
-  let y = i32(at.y);
+  let y = i32(at.y); let dots = length(vec2f(abs(at.x - s.middle.x) - s.repeat * 0.5, at.y - 96.0 * s.pixels)) / s.pixels;
+  if (dots < 8.0) { return vec4f(vec3f(select(0.0, 1.0, dots < 6.0)), 1.0); }  // (two dots, a repeat apart: three once the eyes are right)
   if (s.grey == 1 && figureAt(vec2i(at.xy)) > -2.0) { return vec4f(vec3f(0.35 + 0.6 * nearAt(vec2i(at.xy))), 1.0); }  // (the figure in grey, by how near it is)
   if (s.pixels >= 2.0) { return vec4f(threadAt(at.x, y), 1.0); }
   return vec4f(0.5 * (threadAt(at.x - 0.25, y) + threadAt(at.x + 0.25, y)), 1.0);  // (seen twice a pixel, but on a screen of small ones: smooth edges)

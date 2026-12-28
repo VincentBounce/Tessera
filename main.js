@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1457';
+const VERSION = '0.5.1458';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -24098,7 +24098,7 @@ const STEREOGRAM_SLIDERS = {
       'Scale',
       'How fine its texture is: large on the left, small on the right',
       upTo(160, 10).slice(4), // (coarser, its largest things wider than a repeat, cut at its ends)
-      70,
+      60,
       true,
     ],
     [
@@ -24106,7 +24106,7 @@ const STEREOGRAM_SLIDERS = {
       'Repeat',
       'How wide its texture is before it repeats, in pixels: wide on the left; narrow on the right, easier to see',
       upTo(220, 10).slice(8).reverse(),
-      140,
+      180,
     ],
     ['stereogramGrain', 'Grain', 'A fine grain on its texture, for the eyes to hold everywhere', upTo(60), 20, true],
   ],

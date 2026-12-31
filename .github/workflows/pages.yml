@@ -32,6 +32,9 @@ jobs:
       - run: |
           rsync -a --exclude=.git --exclude=.github --exclude=debug.js --exclude=server --exclude=tools --exclude='*.md' ./ _site/
           sed -i '/debug\.js/d' _site/index.html
+          # the app's scripts and style minified as the bundles' (tools/bundle.py: a script's top-level names kept), half to
+          # download; the repo's own, comments and all, on GitHub; an error stops here, the site as it was
+          npx --yes esbuild@0.28.2 --minify --charset=utf8 --log-level=warning --allow-overwrite --outdir=_site _site/*.js _site/style.css
           # its visits counted by Cloudflare Web Analytics (no cookie; the page alone, never what its link opens; spa: a visit
           # once, not again at each setup put in its history, see syncLink): here only, so never a local page nor a bundle
           sed -i "s#</body>#<script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon.min.js\" data-cf-beacon='{\"token\": \"0c421671adc34e9fa73b0337e8bf90f4\", \"spa\": false}'></script>\n</body>#" _site/index.html

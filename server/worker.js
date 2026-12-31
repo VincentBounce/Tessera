@@ -8,7 +8,9 @@
 // tombstone deleted after the card was saved; a tombstone kept so a deletion reaches the other browsers.
 //
 // KV: user:<id> its name and passkeys; cred:<credential id> its user; gallery:<user id> its cards and tombstones;
-// session:<token> its user (30 days); flow:<id> a ceremony's challenge (5 minutes).
+// session:<token> its user (30 days); used:<challenge> a ceremony done (5 minutes); flowKey the key that signs the ceremonies.
+//
+// Its writes are few a day (KV's free plan: 1,000): none before a passkey is verified, none for a sync that changes nothing.
 //
 // Routes, all POST with JSON: /register/options, /register/verify, /login/options, /login/verify (a session's token),
 // then with `Authorization: Bearer <token>`: /sync (the browser's Gallery in, the merged one out), /logout, /delete.
@@ -30,7 +32,8 @@ const rpIdOf = (origin) =>
       ? 'localhost'
       : undefined;
 const SESSION_SECONDS = 30 * 24 * 3600,
-  FLOW_SECONDS = 300;
+  FLOW_SECONDS = 300,
+  BODY_MOST = 1e6; // (a request's characters: a Gallery of some 2,000 cards)
 
 // a Telegram message to the app's owner, an account made on the site (nothing of it told: neither its name nor its id); a
 // failure here never fails the sign-up. Its bot's token and its chat: two secrets (wrangler secret put)
@@ -42,6 +45,18 @@ const tellOwner = ({ TELEGRAM_TOKEN, TELEGRAM_CHAT }) =>
   }).catch(() => {});
 
 const randomId = () => isoBase64URL.fromBuffer(crypto.getRandomValues(new Uint8Array(24)));
+
+// a ceremony's challenge between its options and its verify: held by the page, signed, not kept here (anyone may ask for
+// options: a write each would spend the day's); the key made once, at the first ceremony ever
+const flowKey = async (kv) => {
+  let key = await kv.get('flowKey');
+  if (!key) await kv.put('flowKey', (key = randomId()));
+  return crypto.subtle.importKey('raw', isoBase64URL.toBuffer(key), { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+    'verify',
+  ]);
+};
+const bytesOf = (text) => new TextEncoder().encode(text);
 
 export default {
   async fetch(request, env, ctx) {
@@ -62,23 +77,35 @@ export default {
     if (request.method !== 'POST') return reply({ error: 'POST only.' }, 405);
     const kv = env.GALLERIES,
       route = new URL(request.url).pathname;
+    const sent = await request.text();
+    if (sent.length > BODY_MOST) return reply({ error: 'Too much at once.' }, 413);
     let body;
     try {
-      body = await request.json();
+      body = JSON.parse(sent) ?? {};
     } catch {
       body = {};
     }
-    // a ceremony's challenge, kept for its verify (once)
     const startFlow = async (challenge, extra = {}) => {
-      const flow = randomId();
-      await kv.put(`flow:${flow}`, JSON.stringify({ challenge, rpID, ...extra }), { expirationTtl: FLOW_SECONDS });
-      return flow;
+      const said = isoBase64URL.fromBuffer(
+        bytesOf(JSON.stringify({ challenge, rpID, until: Date.now() + 1000 * FLOW_SECONDS, ...extra })),
+      );
+      return `${said}.${isoBase64URL.fromBuffer(new Uint8Array(await crypto.subtle.sign('HMAC', await flowKey(kv), bytesOf(said))))}`;
     };
-    const takeFlow = async (flow) => {
-      const f = flow && (await kv.get(`flow:${flow}`, 'json'));
-      if (f) await kv.delete(`flow:${flow}`);
-      return f?.rpID === rpID ? f : null;
+    // (null: not signed here, too old, another page's, or done already)
+    const readFlow = async (flow) => {
+      const [said, signature] = String(flow ?? '').split('.');
+      if (!signature) return null;
+      const signed = await crypto.subtle.verify(
+        'HMAC',
+        await flowKey(kv),
+        isoBase64URL.toBuffer(signature),
+        bytesOf(said),
+      );
+      if (!signed) return null;
+      const f = JSON.parse(new TextDecoder().decode(isoBase64URL.toBuffer(said)));
+      return f.rpID === rpID && f.until > Date.now() && !(await kv.get(`used:${f.challenge}`)) ? f : null;
     };
+    const endFlow = ({ challenge }) => kv.put(`used:${challenge}`, '1', { expirationTtl: FLOW_SECONDS });
     const openSession = async (user) => {
       const token = randomId();
       await kv.put(`session:${token}`, user.id, { expirationTtl: SESSION_SECONDS });
@@ -103,7 +130,7 @@ export default {
         return reply({ options, flow });
       }
       if (route === '/register/verify') {
-        const f = await takeFlow(body.flow);
+        const f = await readFlow(body.flow);
         if (!f?.userId) return reply({ error: 'This sign-up expired: try again.' }, 400);
         const { verified, registrationInfo } = await verifyRegistrationResponse({
           response: body.response,
@@ -125,6 +152,7 @@ export default {
               },
             ],
           };
+        await endFlow(f);
         await kv.put(`user:${user.id}`, JSON.stringify(user));
         await kv.put(`cred:${credential.id}`, user.id);
         if (rpID !== 'localhost') ctx.waitUntil(tellOwner(env)); // (an account of this computer's: none)
@@ -135,7 +163,7 @@ export default {
         return reply({ options, flow: await startFlow(options.challenge) });
       }
       if (route === '/login/verify') {
-        const f = await takeFlow(body.flow),
+        const f = await readFlow(body.flow),
           userId = body.response?.id && (await kv.get(`cred:${body.response.id}`)),
           user = userId && (await kv.get(`user:${userId}`, 'json')),
           stored = user?.credentials.find((c) => c.id === body.response.id);
@@ -148,18 +176,23 @@ export default {
           credential: { ...stored, publicKey: isoBase64URL.toBuffer(stored.publicKey) },
         });
         if (!verified) return reply({ error: 'The passkey was not verified.' }, 400);
-        stored.counter = authenticationInfo.newCounter;
-        await kv.put(`user:${user.id}`, JSON.stringify(user));
+        await endFlow(f);
+        if (authenticationInfo.newCounter !== stored.counter) {
+          stored.counter = authenticationInfo.newCounter;
+          await kv.put(`user:${user.id}`, JSON.stringify(user));
+        } // (a synced passkey's stays 0)
         return openSession(user);
       }
       // the routes of a session
       const token = (request.headers.get('Authorization') ?? '').replace(/^Bearer /, ''),
         userId = token && (await kv.get(`session:${token}`));
-      if (!userId) return reply({ error: 'Signed out: sign in again.' }, 401);
+      if (!userId || !(await kv.get(`user:${userId}`))) return reply({ error: 'Signed out: sign in again.' }, 401); // (a session left of an account deleted: none)
       if (route === '/sync') {
-        const mine = (await kv.get(`gallery:${userId}`, 'json')) ?? { cards: {}, gone: {} },
-          merged = mergeGalleries(mine, { cards: body.cards ?? {}, gone: body.gone ?? {} });
-        await kv.put(`gallery:${userId}`, JSON.stringify(merged));
+        const kept = await kv.get(`gallery:${userId}`),
+          mine = kept ? JSON.parse(kept) : { cards: {}, gone: {} },
+          merged = mergeGalleries(mine, { cards: body.cards ?? {}, gone: body.gone ?? {} }),
+          written = JSON.stringify(merged);
+        if (written !== kept) await kv.put(`gallery:${userId}`, written);
         return reply(merged);
       }
       if (route === '/logout') {
@@ -171,7 +204,7 @@ export default {
         for (const c of user?.credentials ?? []) await kv.delete(`cred:${c.id}`);
         await kv.delete(`user:${userId}`);
         await kv.delete(`gallery:${userId}`);
-        await kv.delete(`session:${token}`); // (its other sessions: unread once their user is gone, then expired)
+        await kv.delete(`session:${token}`); // (its other sessions: refused once their user is gone, then expired)
         return reply({});
       }
       return reply({ error: 'No such route.' }, 404);

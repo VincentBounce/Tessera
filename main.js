@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1461';
+const VERSION = '0.5.1462';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -39154,9 +39154,29 @@ ${lampBranches(L, 'mosaic', () => 'return vec4f(lit, 1.0);')}
   if (i.col.a < 0.75) { return vec4f(0.0); }
   return vec4f(lampLight(i.col, inPiece(i.p, i.first).w, u.V) * lifeLeft(i.col) * haloShare(), select(0.0, 1.0, pieces.y == ${SHINE.Halo}u));
 }`;
-// the 3D view's drawing made again from its code (its lamps' numbers tuned, or others now: see shineLightNow): its pipelines, buffers and textures anew
+// the view's shader, made with the lamps' numbers (see shineLightNow), and its pipelines: once each case, picked as a draw
+// begins; its buffers and textures the same whatever the case (till v0.5.1461 all made anew between Walk and Life, the old
+// ones left on the card)
+function gpuShader(D) {
+  const lights = shineLightNow();
+  if (D.lights === lights) return D;
+  if (!D.shaders.has(lights)) {
+    const module = D.device.createShaderModule({ code: gpuViewCode(lights) });
+    module
+      .getCompilationInfo()
+      .then((info) =>
+        info.messages
+          .filter((m) => m.type === 'error')
+          .forEach((m) => console.error(`gpuViewCode ${m.lineNum}:${m.linePos} ${m.message}`)),
+      );
+    D.shaders.set(lights, { lights, module, pipes: new Map() });
+  }
+  return Object.assign(D, D.shaders.get(lights));
+}
+// the shaders made again from their code (their lamps' numbers tuned, see debugTuning)
 function rebuildGpuView() {
-  GPU.draw = null;
+  GPU.draw.shaders.clear();
+  GPU.draw.lights = null;
   needsFull = true;
 }
 // a draw's numbers into slot k of the frame's: the camera, the light and its view for the shadows (across it, over the ball that holds what is drawn)
@@ -39232,24 +39252,14 @@ const GPU_SLOTS = 32;
 // set up once (after gpuSetup): the canvas, the programs, the textures that last (the rainbow, the digits' colours)
 function gpuDrawSetup() {
   if (!GPU) return null;
-  if (GPU.draw && GPU.draw.lights !== shineLightNow()) rebuildGpuView(); // (its shader made with other lamps' numbers: Solo on a light page its own)
   if (GPU.draw) {
     if (GPU.draw.gradKey !== (rainbowNow(), gradientKey)) gpuPalette();
-    return GPU.draw;
+    return gpuShader(GPU.draw);
   } // (the rainbow made again: its texture too)
   const { device } = GPU,
     format = navigator.gpu.getPreferredCanvasFormat(),
     ctx = gpuCanvas.getContext('webgpu');
   ctx.configure({ device, format, alphaMode: 'premultiplied' });
-  const lights = shineLightNow(),
-    module = device.createShaderModule({ code: gpuViewCode(lights) });
-  module
-    .getCompilationInfo()
-    .then((info) =>
-      info.messages
-        .filter((m) => m.type === 'error')
-        .forEach((m) => console.error(`gpuViewCode ${m.lineNum}:${m.linePos} ${m.message}`)),
-    );
   const T = GPUShaderStage,
     B = (binding, visibility, x) => ({ binding, visibility, ...x });
   const g0 = device.createBindGroupLayout({
@@ -39288,16 +39298,14 @@ function gpuDrawSetup() {
     return t;
   };
   const D = (GPU.draw = {
-    lights, // (the lamps' numbers its shader was made with)
+    shaders: new Map(), // (each case's lights, module and pipes, see gpuShader)
     device,
     ctx,
     format,
-    module,
     g0,
     shadowed,
     corners,
     mixed,
-    pipes: new Map(),
     keys: {},
     uni: device.createBuffer({ size: 512 * GPU_SLOTS, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     words: new ArrayBuffer(512 * GPU_SLOTS),
@@ -39309,7 +39317,7 @@ function gpuDrawSetup() {
   gpuPalette();
   D.quad = device.createBuffer({ size: 32, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
   device.queue.writeBuffer(D.quad, 0, new Float32Array([0, -1, 0, 1, 1, -1, 1, 1]));
-  return D;
+  return gpuShader(D);
 }
 // the rainbow again (the theme or Ocean changed, see rainbowNow): the digits' colours made again too
 function gpuPalette() {

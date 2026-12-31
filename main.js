@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1460';
+const VERSION = '0.5.1461';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -32316,46 +32316,43 @@ function cellCosines(g) {
 // a solid's points P as its mesh tells them apart (Boy's surface: a point and its opposite one, one)
 const solidPointsOn = (g, P) =>
   g.projective ? P.filter((p, i) => !P.slice(0, i).some((q) => dot3(p, q) < -1 + 1e-9)) : P;
-// the solid shown's tiles whose every corner is as the plane's (Boy's surface's too, see onSolid): each tile with its plane
-// cell's heading, and a whole turn of its plane cells' angles round each of its corners (the cube's squares: 3 round a corner,
-// 270°; the dodecahedron's triangles: 5 round a face's middle, 300°; its hexagons': a pentagon there, no heading), 1 each; null
-// off a solid, or for a tiling that never repeats (no headings: see byHeading). Kept by its mesh
-function regularTiles() {
+// the solid shown's corners and its faces' middles (Boy's surface's: a point and its opposite one, one), each { at, ok }: its
+// direction, and whether its grid there is the plane's: every tile there (see centreCells) with its plane cell's heading, and
+// a whole turn of its plane cells' angles round each of its corners (the cube's squares: 3 round a corner, 270°; the
+// dodecahedron's triangles: 5 round a face's middle, 300°; its hexagons': a pentagon there, no heading); null off a solid
+// (Boy's surface too, see onSolid), or for a tiling that never repeats (no headings: see byHeading). Kept by its mesh; the
+// tiles round those points measured only, a few hundred whatever its size
+function regularSpots() {
   const g = walk.surface;
   if (!onSolid(VARIANTS[walk.variant].surface) || !byHeading(patternKind())) return null;
-  if (g.regularTiles) return g.regularTiles;
+  if (g.regularSpots) return g.regularSpots;
   const k = g.sides,
-    turn = new Float64Array(g.verts.length / 3),
-    headed = new Uint8Array(g.n);
+    solid = solidCorners(g),
+    points = [solid, solidFaceCentres(g, solid)].map((P) => solidPointsOn(g, P));
+  findCentres(points.flat());
+  const [corners, faces] = points.map((P) => P.map((at) => ({ at, cells: centreCells(at) }))),
+    cornersOf = (t) => g.poly.subarray(k * t, k * t + k),
+    turn = new Map(
+      [...corners, ...faces].flatMap(({ cells }) => cells.flatMap((t) => [...cornersOf(t)].map((v) => [v, 0]))),
+    ), // (the corners of the tiles there: the angle round each)
+    headed = new Set();
   for (let t = 0; t < g.n; t++) {
+    if (!cornersOf(t).some((v) => turn.has(v))) continue;
     const h = headingHere(t);
     if (!h) continue;
-    headed[t] = 1;
+    headed.add(t);
     const P = planeCorners(faceKind(g.cellFaces?.[t]), ...h.cell), // (its own face's grid: a square's or a triangle's)
       m = P.length;
     P.forEach((c, p) => {
       const u = unit(sub(P[mod(p - 1, m)], c)),
-        w = unit(sub(P[(p + 1) % m], c));
-      turn[g.poly[k * t + mod(h.hand === 1 ? h.e0 + p : h.e0 + 1 - p, k)]] += Math.acos(
-        Math.max(-1, Math.min(1, dot(u, w))),
-      );
+        w = unit(sub(P[(p + 1) % m], c)),
+        v = cornersOf(t)[mod(h.hand === 1 ? h.e0 + p : h.e0 + 1 - p, k)];
+      if (turn.has(v)) turn.set(v, turn.get(v) + Math.acos(Math.max(-1, Math.min(1, dot(u, w)))));
     });
   }
-  return (g.regularTiles = typedOf(
-    Uint8Array,
-    g.n,
-    (t) => headed[t] && g.poly.subarray(k * t, k * t + k).every((v) => Math.abs(turn[v] - 2 * Math.PI) < 1e-6),
-  ));
-}
-// the solid shown's corners and its faces' middles (Boy's surface's: a point and its opposite one, one), each { at, ok }: its
-// direction, and whether its grid there is the plane's, every tile there regular (see regularTiles, centreCells); null where
-// regularTiles is
-function regularSpots() {
-  const g = walk.surface,
-    regular = regularTiles();
-  if (!regular) return null;
-  const of = (P) => solidPointsOn(g, P).map((at) => ({ at, ok: centreCells(at).every((t) => regular[t]) }));
-  return (g.regularSpots ??= { corners: of(solidCorners(g)), faces: of(solidFaceCentres(g, solidCorners(g))) });
+  const regular = (t) => headed.has(t) && cornersOf(t).every((v) => Math.abs(turn.get(v) - 2 * Math.PI) < 1e-6),
+    judged = (spots) => spots.map(({ at, cells }) => ({ at, ok: cells.every(regular) }));
+  return (g.regularSpots = { corners: judged(corners), faces: judged(faces) });
 }
 function spotColours(col, g) {
   const { items, colour } = col,
@@ -34514,19 +34511,33 @@ const distanceFrom = (look) =>
 // The cells at the middle (one colour's: see middleCells); on a solid, the open cells nearest a direction d (a colour's spot)
 function centreCells(d) {
   if (!d) return middleCells();
-  const g = walk.surface;
-  // (each direction once a grid: a hunt asks for the same few, at every radius; plain numbers, as it runs over every cell)
-  const key = d.join(),
-    known = (g.centres ??= new Map()).get(key);
-  if (known) return known;
-  const near = new Float64Array(g.n).fill(-Infinity),
-    { start } = cornerNeighbours(g), // (its grid's, as its Life's are: an Ant's too, which has none, till v0.5.882)
+  findCentres([d]);
+  return walk.surface.centres.get(d.join());
+}
+// those of several directions, found in one go over its cells, each direction once a grid (a hunt asks for the same few, at
+// every radius)
+function findCentres(directions) {
+  const g = walk.surface,
+    centres = (g.centres ??= new Map()),
+    asked = directions.filter((d) => !centres.has(d.join())).map((d) => ({ d, best: -Infinity, nearest: [] })); // (nearest: each as near as the nearest before it)
+  if (!asked.length) return;
+  const { start } = cornerNeighbours(g), // (its grid's, as its Life's are: an Ant's too, which has none, till v0.5.882)
     cosines = cellCosines(g);
-  for (let t = 0; t < g.n; t++) if (start[t] !== start[t + 1]) near[t] = cosines(t)(d);
-  const best = near.reduce((m, v) => Math.max(m, v), -Infinity),
-    found = [...near.keys()].filter((t) => near[t] > best - 1e-9);
-  g.centres.set(key, found);
-  return found;
+  for (let t = 0; t < g.n; t++) {
+    if (start[t] === start[t + 1]) continue;
+    const nearTo = cosines(t);
+    for (const a of asked) {
+      const near = nearTo(a.d);
+      if (near <= a.best - 1e-9) continue;
+      a.nearest.push([t, near]);
+      a.best = Math.max(a.best, near);
+    }
+  }
+  for (const { d, best, nearest } of asked)
+    centres.set(
+      d.join(),
+      nearest.filter(([, near]) => near > best - 1e-9).map(([t]) => t),
+    );
 }
 // The cells at most r Life-neighbour steps from the centre cell (r = 1, 2, 3: a 3×3, 5×5 or 7×7
 // square on square grids, a small disc of triangles on the polyhedra), or r − 1 steps from the cells

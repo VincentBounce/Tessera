@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1458';
+const VERSION = '0.5.1459';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -38001,11 +38001,10 @@ async function lifeSettle() {
  * (a hunt's starts, each its n rounded up to 64: a workgroup's cells in one run); the sums, a generation's column of each
  * run's, added by atomics. A pass's numbers (its column, its side, its generation…) a slot of 256 bytes, by a dynamic
  * offset: a batch's passes written at once, then played in one submit. */
-let GPU = null; // { device, pipes, layout } once set up (see gpuSetup); false without WebGPU
+let GPU = false; // { device, pipes, layout } once set up (see gpuSetup); false till then, or without WebGPU
 async function gpuSetup() {
-  if (GPU !== null) return GPU;
   const adapter = await navigator.gpu?.requestAdapter();
-  if (!adapter) return (GPU = false);
+  if (!adapter) return;
   const { maxStorageBufferBindingSize, maxBufferSize } = adapter.limits;
   const device = await adapter.requestDevice({ requiredLimits: { maxStorageBufferBindingSize, maxBufferSize } });
   const entry = (binding, type, dynamic = false) => ({
@@ -38038,8 +38037,20 @@ async function gpuSetup() {
     layout: device.createPipelineLayout({ bindGroupLayouts: [layout, looks] }),
     compute: { module, entryPoint: 'lifeLook' },
   });
-  return GPU;
+  // (the card lost, its driver restarted, a phone's tab put aside: all it held gone, set up again, the view drawn anew)
+  device.lost.then(() => {
+    GPU = false;
+    startCard();
+  });
 }
+// the card set up, as the page opens or once lost; none: said over the view (see index.html's noCard)
+const startCard = () =>
+  gpuSetup()
+    .catch((e) => console.warn('WebGPU off:', e.message))
+    .then(() => {
+      $('noCard').hidden = !!GPU;
+      needsFull = true;
+    });
 // a pass's numbers (see P in GPU_LIFE), in this order, a word each
 const LOOK_TABLE = 4096 * 17; // a look's table, its words (see lifeLook): Tiles' ground after it, a word a cell (see gpuLook)
 const GPU_PARAMS = [
@@ -38556,7 +38567,7 @@ function gpuLook(L, out, look) {
  * same projection as projectPoint (orthographic, or perspective around walk.persp); the plane's walker's arrow and motif stay
  * on their 2D layers, the sky the view's background (see paintSky). Shadows: the light's depths and what is nearest it, compared 9 times a pixel; Glass:
  * weighted blended, two pictures then mixed; Cut; 4 samples a pixel. A draw's numbers a slot of 512 bytes (see gpuViewCode), by
- * a dynamic offset: a frame's draws written at once. Without WebGPU, nothing (every browser of the last years has it).
+ * a dynamic offset: a frame's draws written at once. Without WebGPU, nothing, said over the view (see startCard).
  * Judder in Chrome on an external screen on a Mac (an Asus, at 60, 120 and 144 Hz alike, v0.4.0): WebGL's smoother there in
  * 4 blind tests of 5, Safari's WebGPU smoother than WebGL on the same screen, Chrome's WebGPU smooth on the MacBook's own;
  * nothing in the page shows it (frames, input to picture, allocations, flicker the same), nor did presenting as an image,
@@ -42450,6 +42461,7 @@ const spinAt = (t) => {
 };
 let linkedAt = null; // the step shown as the link was last written, still (see tick)
 function tick(now = performance.now()) {
+  requestAnimationFrame(tick); // (the next one asked first: an error in this one never stops the others)
   if (thumbnailWanted) {
     const { ok, size } = thumbnailWanted;
     queueMicrotask(() => {
@@ -42480,7 +42492,6 @@ function tick(now = performance.now()) {
   if (waits.size && (!walk.variant || SCOPE_PARTS.tab(tabVariant()) !== SCOPE_PARTS.tab(walk.variant))) {
     gpuClear();
     for (const ctx of Object.values(layers)) ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-    requestAnimationFrame(tick);
     return;
   }
   if (walk.is3d && $('autoRotate').checked) {
@@ -42529,7 +42540,6 @@ function tick(now = performance.now()) {
   if (now / 1000 < fadingUntil) needsFull = true; // (cells still fading in: drawn again, still or not)
   const held = walk.lifeGoal !== null && !playing && !reversing && !walk.stacked;
   if (walk.plane && held) {
-    requestAnimationFrame(tick);
     return;
   }
   if (walk.plane) {
@@ -42552,7 +42562,6 @@ function tick(now = performance.now()) {
       }
     }
     needsFull = statsDirty = false;
-    requestAnimationFrame(tick);
     return;
   }
   if (walk.surface) {
@@ -42576,7 +42585,6 @@ function tick(now = performance.now()) {
       GPU.draw?.device.queue.onSubmittedWorkDone().then(() => setTiming('3D image', performance.now() - now)); // (its whole cost: the card's work done)
       needsFull = statsDirty = false;
     }
-    requestAnimationFrame(tick);
     return;
   }
   if (needsFull || (walk.is3d && statsDirty)) drawGrid(); // the 3D box grows with the walk
@@ -42602,7 +42610,6 @@ function tick(now = performance.now()) {
   } else if (gliding()) drawOverlay(); // (its head gliding, each frame)
   needsFull = false;
   statsDirty = false;
-  requestAnimationFrame(tick);
 }
 
 /* ==============================================================================================
@@ -45050,12 +45057,7 @@ const FIRST_SCREEN = {
 };
 const linked = parseHash() ?? (history.state?.link ? parseHash(`#${history.state.link}`) : null);
 history.replaceState(history.state, '', pageAddress()); // (the address bar the page's: see syncLink)
-gpuSetup()
-  .catch((e) => {
-    console.warn('WebGPU off:', e.message);
-    GPU = false;
-  })
-  .then(() => {
-    if (!linked || !applySetup(linked)) applySetup(FIRST_SCREEN);
-  });
+startCard().then(() => {
+  if (!linked || !applySetup(linked)) applySetup(FIRST_SCREEN);
+});
 showPane(false);

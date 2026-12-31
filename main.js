@@ -41,7 +41,7 @@
 
 // The version shown after the title, and the only place it is written: 0.1.0 was the first
 // commit, and every commit adds 1 to the last number (0.1.N, N = commits before this one)
-const VERSION = '0.5.1459';
+const VERSION = '0.5.1460';
 const APP_TITLE = 'Tessera'; // (its name, as its page's heading; Text's words at first)
 const SITE = 'https://vincentbounce.github.io/Tessera/'; // (the app published: a link that opens for anyone, see rleFile)
 // The dev's page: debug.js loaded (its debug panel, the version in the address bar); the site published has none (see
@@ -35593,19 +35593,22 @@ async function serverCall(route, body = {}) {
   if (!r.ok) throw new Error(answer.error ?? `The server answered ${r.status}.`);
   return answer;
 }
-// The Gallery and the account's merged, both kept so: the cards in this browser's order, the new ones after them
+// The Gallery and the account's merged, both kept so: the cards in this browser's order, the new ones after them; the Gallery
+// changed while the server answered: its answer, made without that change, left out (the change asked for its own sync, see writeGallery)
 let syncTimer = null;
 const syncSoon = () => {
   clearTimeout(syncTimer);
   if (session()) syncTimer = setTimeout(syncGallery, 1000);
 }; // (a burst of writes, one sync)
 async function syncGallery() {
-  const list = readGallery(),
+  const kept = () => localStorage.getItem(GALLERY_KEY) + localStorage.getItem(GONE_KEY),
+    sent = kept(),
+    list = readGallery(),
     merged = await serverCall('/sync', {
       cards: Object.fromEntries(list.map((x) => [thumbnailKey(x.setup), x])),
       gone: readStored(GONE_KEY, {}),
     }).catch((e) => alertTip(e.message, $('account')));
-  if (!merged?.cards) return;
+  if (!merged?.cards || kept() !== sent) return;
   const known = new Set(list.map((x) => thumbnailKey(x.setup)));
   writeGallery(
     [
